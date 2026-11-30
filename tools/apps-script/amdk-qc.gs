@@ -249,11 +249,11 @@ function siapkanSheet() {
   var akun = tab(TAB.akun, ['Nama', 'PIN', 'Peran', 'Aktif'], [220, 90, 120, 70]);
   akun.getRange('B:B').setNumberFormat('@');
   akun.getRange('C2:C200').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Operator', 'Koordinator'], true).build());
+  if (!akun.getRange('A2').getValue()) akun.getRange(2, 1, 2, 3).setValues([['Contoh Operator AMDK', '111111', 'Operator'], ['Contoh Koordinator AMDK', '222222', 'Koordinator']]);
   akun.getRange('D2:D200').insertCheckboxes();
-  if (akun.getLastRow() < 2) akun.getRange(2, 1, 2, 3).setValues([['Contoh Operator AMDK', '111111', 'Operator'], ['Contoh Koordinator AMDK', '222222', 'Koordinator']]);
 
   var baku = tab(TAB.baku, ['Kode', 'Parameter', 'Satuan', 'Min', 'Maks', 'Syarat (teks)', 'Dasar / Keterangan'], [70, 170, 110, 70, 70, 120, 380]);
-  if (baku.getLastRow() < 2) {
+  if (!baku.getRange('A2').getValue()) {
     var D = 'SNI 6241:2015 Air Demineral — PERIKSA terhadap teks SNI & izin edar BPOM';
     baku.getRange(2, 1, 13, 7).setValues([
       ['ph', 'pH', '-', 5.0, 7.5, '', D + ' (air mineral SNI 3553:2015: 6,0–8,5)'],
@@ -274,7 +274,7 @@ function siapkanSheet() {
   baku.getRange('D:E').setNumberFormat('0.###');
 
   var daftar = tab(TAB.daftar, ['Titik Sampel', 'Dinilai thd Baku Mutu?', '', 'Kemasan / Varian', '', 'Jenis Produk'], [240, 150, 20, 200, 20, 260]);
-  if (daftar.getLastRow() < 2) {
+  if (!daftar.getRange('A2').getValue()) {
     daftar.getRange(2, 1, 6, 2).setValues([
       ['Air baku (clearwell/reservoir)', 'Tidak'], ['Setelah filter (pasir/karbon)', 'Tidak'], ['Permeat RO', 'Tidak'],
       ['Tangki produk (setelah ozon)', 'Ya'], ['Produk jadi (kemasan)', 'Ya'], ['Air bilas / CIP', 'Tidak']]);

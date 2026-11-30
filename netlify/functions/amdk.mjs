@@ -1,6 +1,7 @@
 // QC BAKULA WATER: penghubung aplikasi /amdk (HP) ke Apps Script di Google Sheet "Logbook QC Mutu Air AMDK".
 // PIN, validasi, dan penulisan ke sheet dikerjakan di Apps Script (tools/apps-script/amdk-qc.gs).
-// URL Apps Script diisi di Netlify: Environment variables > AMDK_SCRIPT_URL.
+// URL Apps Script: env AMDK_SCRIPT_URL di Netlify (bila diisi), selain itu konstanta SCRIPT_URL di bawah.
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxZpGklV8_XEtY7NRmA9h6Z6rpol5t3Wyq-t_RaNypKauFmFYDmIYK3YUyr0IyxWye6/exec";
 const AKSI = new Set(["masuk", "konfig", "kirim_fisik", "kirim_mikro", "riwayat", "verifikasi"]);
 
 const json = (status, obj) => new Response(JSON.stringify(obj), {
@@ -9,7 +10,7 @@ const json = (status, obj) => new Response(JSON.stringify(obj), {
 
 export default async (req) => {
   if (req.method !== "POST") return json(405, { ok: false, err: "POST saja" });
-  const url = process.env.AMDK_SCRIPT_URL;
+  const url = process.env.AMDK_SCRIPT_URL || SCRIPT_URL;
   if (!url) return json(503, { ok: false, err: "Aplikasi belum tersambung ke Google Sheet (AMDK_SCRIPT_URL belum diisi)." });
   const body = await req.text();
   if (body.length > 20000) return json(413, { ok: false, err: "Data terlalu besar" });
