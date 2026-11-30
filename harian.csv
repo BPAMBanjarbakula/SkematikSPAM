@@ -27,4 +27,5 @@ tanggal,debit_dn900_ipa_pinus_lps,jam_data_dn900,debit_pematang_lps,jam_data_pem
 2026-11-27,532.8,24,87.9,24,60,680.6,58804,10.956,
 2026-11-28,555.1,24,87.8,24,60,702.9,60731,10.851,
 2026-11-29,570.5,24,87.9,24,60,718.4,62070,10.716,
-2026-11-30,563.7,24,87.7,10,60,711.4,61465,10.526,data Pematang tidak lengkap
+2026-11-30,563.7,24,87.7,10,60,711.4,61465,10.523,data Pematang tidak lengkap
+2026-12-01,551.7,1,87.6,1,60,699.3,60420,10.345,data DN900 tidak lengkap; data Pematang tidak lengkap
