@@ -1,0 +1,17 @@
+{
+ "name": "QC Bakula Water – Mutu Air AMDK",
+ "short_name": "QC Bakula",
+ "description": "Pencatatan & verifikasi uji mutu air AMDK Bakula Water, BPAM Banjarbakula",
+ "start_url": "/amdk/",
+ "scope": "/amdk/",
+ "id": "/amdk/",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0a5b7a",
+ "theme_color": "#0a5b7a",
+ "lang": "id",
+ "icons": [
+  { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+ ]
+}
