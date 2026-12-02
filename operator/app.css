@@ -292,3 +292,6 @@ h3.sec{margin:20px 2px 8px}
 .pill.no{background:rgba(255,135,135,.16);color:#ffa8a8}
 .sopi.st-late{border-color:rgba(255,135,135,.45)}.sopi.st-due{border-color:rgba(255,212,59,.4)}
 .jdw2{display:block;margin-top:3px;color:#99e9f2}.jdw3{margin-top:6px;font-size:12.5px;color:#99e9f2;background:rgba(59,201,219,.1);border-radius:10px;padding:6px 9px}
+.pand summary{cursor:pointer;font-weight:800;color:#fff;list-style:none}.pand summary small{font-weight:600;color:var(--mut);font-size:11px;margin-left:6px}
+.pkv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:10px 0 6px;font-size:13px}.pkv span{color:var(--mut)}.pkv b{color:#fff;font-weight:600}
+.plg{margin:6px 0 0;padding-left:20px;font-size:13.5px;line-height:1.5}.plg li{margin:3px 0}

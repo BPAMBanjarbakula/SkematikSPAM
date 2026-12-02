@@ -38,6 +38,7 @@ function tangani(p) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var cache = CacheService.getScriptCache();
+    if (p.aksi === 'rekap_publik') return rekapPublik(ss);   // agregat tanpa nama untuk WebGIS, tanpa PIN
     var gagal = Number(cache.get('pin_gagal') || 0);
     if (gagal >= MAKS_GAGAL) return { ok: false, err: 'Terlalu banyak PIN salah. Coba lagi 10 menit lagi.' };
     var akun = cariAkun(ss, p.pin);
@@ -389,4 +390,44 @@ function riwayatForm(ss, p) {
     out.push(o);
   });
   return { ok: true, daftar: out.slice(-(Number(p.maks) || 60)) };
+}
+
+
+// ---------- rekap publik untuk WebGIS GeoSPAM (tanpa nama petugas, tanpa teks bebas) ----------
+function rekapPublik(ss) {
+  var cache = CacheService.getScriptCache(), c = cache.get('rekap_publik_v1');
+  if (c) return JSON.parse(c);
+  var tz = zona(ss), HARI = 45, t0 = new Date(Date.now() - HARI * 864e5), f = function (d) { return Utilities.formatDate(d, tz, 'yyyy-MM-dd'); };
+  var out = { ok: true, dibuat: Utilities.formatDate(new Date(), tz, "yyyy-MM-dd'T'HH:mm"), hari: HARI, form: [], log: {}, kej: [] };
+  var sh = ss.getSheetByName(TAB_FORM);
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 8).getValues().forEach(function (r) {
+    if (!(r[0] instanceof Date) || r[0] < t0) return;
+    var g = String(r[6]), m = g.match(/^(\d+)\/(\d+)/), tm = g.match(/(\d+) temuan/);
+    out.form.push({ t: f(r[0]), k: String(r[1]), s: String(r[4]), ok: m ? +m[1] : null, n: m ? +m[2] : null, tem: tm ? +tm[1] : 0 });
+  });
+  ['intake', 'darurat', 'bgt'].forEach(function (u) { out.log[u] = rekapLog(ss, UNIT[u], t0, f); });
+  var kj = ss.getSheetByName(TAB_KEJADIAN);
+  if (kj && kj.getLastRow() > 1) kj.getRange(2, 1, kj.getLastRow() - 1, 6).getValues().forEach(function (r) {
+    if (!(r[0] instanceof Date) || r[0] < t0) return;
+    out.kej.push({ t: f(r[0]), lokasi: String(r[3]).slice(0, 60), jenis: String(r[5]).slice(0, 60) });
+  });
+  try { cache.put('rekap_publik_v1', JSON.stringify(out), 300); } catch (e) {}
+  return out;
+}
+function rekapLog(ss, U, t0, f) {
+  var sh = ss.getSheetByName(U.tab); if (!sh) return [];
+  var akhir = barisTerakhir(sh); if (akhir < BARIS_AWAL) return [];
+  var e = 11 + U.np * 5, v = sh.getRange(BARIS_AWAL, 1, akhir - BARIS_AWAL + 1, e + 2).getValues(), H = {};
+  var num = function (x) { var n = Number(String(x).replace(',', '.')); return x === '' || x === null || isNaN(n) ? null : n; };
+  v.forEach(function (r) {
+    if (!(r[0] instanceof Date) || r[0] < t0) return;
+    var t = f(r[0]), h = H[t] = H[t] || { t: t, jam: 0, dS: 0, dN: 0, aS: 0, aN: 0, on: 0, apS: 0, apN: 0 };
+    h.jam++;
+    var d = num(r[e + 1]); if (d !== null) { h.dS += d; h.dN++; }
+    var a = num(r[8]); if (a !== null) { h.aS += a; h.aN++; }
+    for (var j = 0; j < U.np; j++) { var c = 11 + j * 5; if (String(r[c]).toUpperCase() === 'ON') { h.on++; var pa = num(r[c + 3]); if (pa !== null) { h.apS += pa; h.apN++; } } }
+  });
+  var r1 = function (x) { return Math.round(x * 10) / 10; };
+  return Object.keys(H).sort().map(function (k) { var h = H[k];
+    return { t: k, jam: h.jam, debit: h.dN ? r1(h.dS / h.dN) : null, a: h.aN ? r1(h.aS / h.aN) : null, on: r1(h.on / h.jam), ap: h.apN ? r1(h.apS / h.apN) : null }; });
 }
