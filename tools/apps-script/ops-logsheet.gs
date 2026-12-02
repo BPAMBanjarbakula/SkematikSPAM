@@ -63,6 +63,8 @@ function tangani(p) {
       case 'jadwal': return jadwal(ss, p);
       case 'kirim_form': return kirimForm(ss, p, akun);
       case 'riwayat_form': return riwayatForm(ss, p);
+      case 'unggah_foto': return unggahFoto(ss, p, akun);
+      case 'lihat_foto': return lihatFoto(ss, p, akun);
     }
     return { ok: false, err: 'Aksi tidak dikenal' };
   } catch (err) {
@@ -373,7 +375,9 @@ function kirimForm(ss, p, akun) {
     if (n > 1 && p.id) { var ids = sh.getRange(2, 11, n - 1, 1).getValues(); for (var i = 0; i < ids.length; i++) if (ids[i][0] === p.id) return { ok: true, ulang: true }; }
     var isi = JSON.stringify(d.isi || {}).slice(0, 45000);
     sh.appendRow([keTanggal(ss, d.tanggal), d.kode, String(d.judul || '').slice(0, 200), String(d.lokasi || '').slice(0, 100), String(d.shift || ''), akun.nama,
-      String(d.ringkasan || '').slice(0, 300), String(d.temuan || '').slice(0, 2000), isi, new Date(), String(p.id || '')]);
+      String(d.ringkasan || '').slice(0, 300), String(d.temuan || '').slice(0, 2000), isi, new Date(), String(p.id || ''),
+      ((d.isi && d.isi.foto) || []).map(function (f) { return f.s + ': https://drive.google.com/file/d/' + f.id + '/view'; }).join('\n')]);
+    if (sh.getRange(1, 12).getValue() === '') sh.getRange(1, 12).setValue('Foto bukti (Drive, privat)').setFontWeight('bold');
     sh.getRange(sh.getLastRow(), 1).setNumberFormat('dd/MM/yyyy');
     return { ok: true };
   } finally { lock.releaseLock(); }
@@ -430,4 +434,48 @@ function rekapLog(ss, U, t0, f) {
   var r1 = function (x) { return Math.round(x * 10) / 10; };
   return Object.keys(H).sort().map(function (k) { var h = H[k];
     return { t: k, jam: h.jam, debit: h.dN ? r1(h.dS / h.dN) : null, a: h.aN ? r1(h.aS / h.aN) : null, on: r1(h.on / h.jam), ap: h.apN ? r1(h.apS / h.apN) : null }; });
+}
+
+
+// ---------- foto bukti form SOP: disimpan di folder Drive pemilik skrip (privat, tidak dibagikan) ----------
+var PROP_FOTO = 'folder_foto_sop';
+function folderFoto() {
+  var pr = PropertiesService.getScriptProperties(), id = pr.getProperty(PROP_FOTO), f = null;
+  if (id) { try { f = DriveApp.getFolderById(id); if (f.isTrashed()) f = null; } catch (e) { f = null; } }
+  if (!f) { f = DriveApp.createFolder('OPS Bakula - Foto Bukti Form SOP'); pr.setProperty(PROP_FOTO, f.getId()); }
+  return f;
+}
+function subFolder(parent, nama) { var it = parent.getFoldersByName(nama); return it.hasNext() ? it.next() : parent.createFolder(nama); }
+// Jalankan SEKALI dari editor (pilih fungsi izinkanFoto > Jalankan) agar Google meminta izin akses Drive.
+function izinkanFoto() { Logger.log('Folder foto: ' + folderFoto().getUrl()); }
+function unggahFoto(ss, p, akun) {
+  var x = p.foto || {};
+  if (!/^FM\.08[-.][A-Z]+-\d{2}$/.test(String(x.kode || ''))) return { ok: false, err: 'Kode form tidak dikenal' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(x.tanggal || ''))) return { ok: false, err: 'Tanggal tidak valid' };
+  if (['sebelum', 'sesudah', 'temuan'].indexOf(String(x.slot)) < 0) return { ok: false, err: 'Jenis foto tidak dikenal' };
+  var b64 = String(x.b64 || '');
+  if (b64.length < 2000 || b64.length > 3500000) return { ok: false, err: 'Ukuran foto tidak wajar' };
+  var cache = CacheService.getScriptCache(), kunci = 'foto_' + String(p.id || ''), ada = p.id ? cache.get(kunci) : null;
+  if (ada) return { ok: true, id: ada, ulang: true };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, err: 'Server sibuk, coba kirim lagi' };
+  try {
+    var nama = x.tanggal + '_' + x.kode.replace('FM.08-', '') + '_' + x.slot + '_' + String(akun.nama).replace(/[^\w ]/g, '').slice(0, 30) + '_' + String(p.id || '').slice(-6) + '.jpg';
+    var blob = Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', nama);
+    var file = subFolder(folderFoto(), x.tanggal.slice(0, 7)).createFile(blob);
+    file.setDescription(JSON.stringify({ petugas: akun.nama, kode: x.kode, tanggal: x.tanggal, slot: x.slot, meta: x.meta || {} }).slice(0, 2000));
+    if (p.id) cache.put(kunci, file.getId(), 21600);
+    return { ok: true, id: file.getId() };
+  } finally { lock.releaseLock(); }
+}
+function lihatFoto(ss, p, akun) {
+  var id = String(p.idFoto || '');
+  if (!/^[\w-]{20,}$/.test(id)) return { ok: false, err: 'ID foto tidak valid' };
+  var f; try { f = DriveApp.getFileById(id); } catch (e) { return { ok: false, err: 'Foto tidak ditemukan' }; }
+  var akar = folderFoto().getId(), dalam = false, pa = f.getParents();
+  while (pa.hasNext()) { var bulan = pa.next(), up = bulan.getParents(); while (up.hasNext()) if (up.next().getId() === akar) dalam = true; }
+  if (!dalam) return { ok: false, err: 'Foto bukan dari aplikasi ini' };
+  var d = {}; try { d = JSON.parse(f.getDescription() || '{}'); } catch (e) {}
+  if (!/koordinator|pengawas|kepala/i.test(akun.peran || '') && d.petugas !== akun.nama) return { ok: false, err: 'Foto hanya bisa dilihat petugas pengirim dan koordinator' };
+  return { ok: true, mime: 'image/jpeg', b64: Utilities.base64Encode(f.getBlob().getBytes()) };
 }

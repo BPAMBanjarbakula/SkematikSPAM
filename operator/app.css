@@ -350,3 +350,14 @@ html[data-tema="terang"] .promo{box-shadow:0 6px 18px rgba(15,36,64,.12)}
 /* grafik analisa ikut tema */
 .gq1{fill:var(--g1)}.gq2{fill:var(--g2)}.gq3{fill:var(--g3)}.gq4{stroke:var(--g4)}
 html:not([data-tema="terang"]) {--g1:rgba(255,255,255,.08);--g2:rgba(77,171,247,.35);--g3:#8ea3bb;--g4:#3bc9db}
+/* foto bukti */
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.fslot{display:flex;flex-direction:column;gap:6px}
+.fimg{position:relative;aspect-ratio:4/3;border-radius:12px;border:1.5px dashed var(--line);background:color-mix(in srgb,var(--fg) 4%,transparent);overflow:hidden;display:grid;place-items:center}
+.fslot.ada .fimg{border-style:solid;border-color:color-mix(in srgb,var(--ok) 60%,transparent)}
+.fslot.proses .fimg{opacity:.5}
+.fimg img{width:100%;height:100%;object-fit:cover;display:block}
+.fph{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--mut);text-align:center;padding:6px}.fph svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8}.fph b{font-size:12.5px;color:var(--tx2)}.fph small{font-size:11px}
+.fbtn{width:100%;text-align:center;cursor:pointer}.fdel{background:none;border:0;color:var(--ert);font-size:12.5px;font-weight:600;padding:2px}
+.fgal{position:absolute;left:6px;top:6px}
+.fdok{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:6px}.fdok figure{margin:0}.fdok img{width:100%;border-radius:6px;border:1px solid #ccc;display:block}.fdok figcaption{font-size:10.5px;color:#444;margin-top:2px}

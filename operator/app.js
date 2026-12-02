@@ -51,7 +51,7 @@
   function tutupSheet() { $("#sheet").classList.remove("on"); $("#ov").classList.remove("on"); }
   $("#ov").onclick = tutupSheet;
   function net() { var on = navigator.onLine; var e = $("#net"); e.textContent = on ? "● Online" : "● Offline"; e.classList.toggle("off", !on); }
-  window.addEventListener("online", function () { net(); kirimAntrean(); });
+  window.addEventListener("online", function () { net(); kirimAntrean(); setTimeout(kirimAntreanFoto, 1500); });
   window.addEventListener("offline", net);
 
   function panggil(data) {
@@ -80,7 +80,7 @@
   setInterval(kirimAntrean, 60000);
   function perbaruiInfoAntrean() { var e = $("#infoAntrean"); if (e) e.innerHTML = infoAntreanHtml(); }
   function infoAntreanHtml() {
-    var q = antrean().length, g = ambil("ops_gagal", []).length, s = "";
+    var q = antrean().length + (ambil("ops_fotoq", 0) || 0), g = ambil("ops_gagal", []).length, s = "";
     if (q) s += '<div class="note wr">⏳ ' + q + " kiriman menunggu sinyal. Akan terkirim otomatis.</div>";
     if (g) s += '<div class="note er">⚠ ' + g + ' kiriman ditolak server. <button class="btn sm sec" data-act="lihatGagal">Lihat</button></div>';
     return s;
@@ -259,8 +259,8 @@
       '<h3 class="sec">Rekap & analisa</h3><div class="rlist">' + (koor ? "" : rtile("formh", I.doc, "Form Harian", "Logsheet sehari dalam format form kertas · cetak/PDF", "c1")) +
       rtile("hasil", I.chart, "Hasil Pemeliharaan", "Status hari ini, kepatuhan jadwal, dan pengaruhnya ke operasi · WebGIS", "c6") +
       rtile("analisa", I.chart, "Analisa Logsheet", "Korelasi logsheet dengan data logger server", "c5") + "</div>" + promoHtml() +
-      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v4.4 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
-    kirimAntrean();
+      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v4.5 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+    kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
     if (!JAD || Date.now() - JAD.t > 30 * 6e4) muatJadwal(function () { if ($("#agBox")) beranda(); });
@@ -274,6 +274,7 @@
     pipe: '<svg viewBox="0 0 24 24"><path d="M2 9h8a3 3 0 0 1 3 3v9M2 15h5a1 1 0 0 1 1 1v5M17 3v4M21 3v4"/><path d="M13 21h8"/></svg>',
     sat: '<svg viewBox="0 0 24 24"><path d="M4 20a10 10 0 0 1 0-14M8 16a5 5 0 0 1 0-6"/><circle cx="12" cy="13" r="1.6"/><path d="M12 15v6"/></svg>',
     doc: '<svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h8"/></svg>',
+    cam: '<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
     cal: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
     intake: '<svg viewBox="0 0 24 24"><path d="M12 3c3.5 4.2 6 7.4 6 10.5A6 6 0 0 1 6 13.5C6 10.4 8.5 7.2 12 3z"/></svg>',
     bgt: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 5v4M12 15v4M5 12h4M15 12h4"/></svg>',
@@ -1060,11 +1061,12 @@
       h += '<div class="card"><h3>B. Identifikasi penyebab & dampak</h3>' + f.b.map(function (t, i) { var x = S.b[i] || {}; return '<div class="sitem" data-i="' + i + '"><div class="sit"><span>' + (i + 1) + "</span>" + esc(t) + '</div><textarea class="sbD" data-i="' + i + '" placeholder="Analisa penyebab / dampak faktual">' + esc(x.an || "") + '</textarea><label class="chk"><input type="checkbox" class="sbDs" data-i="' + i + '"' + (x.sel ? " checked" : "") + "> Selesai</label></div>"; }).join("") + "</div>";
       h += '<div class="card"><h3>C. Tindakan tanggap darurat & perbaikan</h3>' + f.c.map(function (t, i) { return item("c2", i, t, opsi, "Keterangan / instansi terkait"); }).join("") + "</div>";
     }
+    h += fotoHtml(f);
     h += '<div class="card"><label class="f">Catatan khusus / temuan<textarea id="sCat" placeholder="Opsional">' + esc(S.catatan) + "</textarea></label></div>" +
       '<div class="card"><h3>Riwayat ' + f.k.replace("FM.08-", "") + '</h3><div id="sRiw" class="muted">Memuat…</div></div>' +
       '<div class="bar"><div class="in"><button class="btn" data-act="sopKirim">Kirim ' + f.k.replace("FM.08-", "") + "</button></div></div>";
     app.innerHTML = h; window.scrollTo(0, 0); sopProg(); sopRiw(k);
-    sopIkat(f);
+    sopIkat(f); ikatFoto(f);
   }
   function cRow(x, i, ph) { return '<div class="crow" data-i="' + i + '"><span>' + (i + 1) + '</span><input class="scF" data-f="n" placeholder="' + esc(ph) + '" value="' + esc(x.n || "") + '"><input class="scF" data-f="j" placeholder="Jumlah" value="' + esc(x.j || "") + '"><input class="scF" data-f="u" placeholder="Keterangan / urgensi" value="' + esc(x.u || "") + '"></div>'; }
   function sopSimpan() { simpan("ops_draf_" + S.kode, S); }
@@ -1087,6 +1089,77 @@
     app.querySelectorAll(".sbD").forEach(function (x) { x.oninput = function () { var i = x.dataset.i; S.b[i] = S.b[i] || {}; S.b[i].an = x.value; sopSimpan(); }; });
     app.querySelectorAll(".sbDs").forEach(function (x) { x.onchange = function () { var i = x.dataset.i; S.b[i] = S.b[i] || {}; S.b[i].sel = x.checked; sopSimpan(); }; });
   }
+  // ---------- foto bukti pekerjaan (disimpan di Drive BPAM, bukan publik) ----------
+  // wajib: pembersihan = sebelum + sesudah; pekerjaan berkala = hasil; lainnya opsional. Slot "temuan" selalu opsional.
+  var FOTO = { "FM.08-TRS-03": ["sebelum", "sesudah"], "FM.08-TRS-06": ["sebelum", "sesudah"], "FM.08-TRS-14": ["sebelum", "sesudah"], "FM.08-TRS-09": ["sebelum", "sesudah"],
+    "FM.08-TRS-07": ["sesudah"], "FM.08-TRS-10": ["sesudah"], "FM.08-TRS-13": ["sesudah"], "FM.08-TU-02": ["sesudah"], "FM.08-TU-04": ["sesudah"], "FM.08-TU-25": ["sesudah"], "FM.08-TU-26": ["sesudah"] };
+  var SLOT = { sebelum: "Sebelum dikerjakan", sesudah: "Sesudah dikerjakan", temuan: "Temuan / kerusakan" };
+  function slotSop(k) { var w = FOTO[k] || []; return { wajib: w, semua: (w.length ? w : ["sesudah"]).concat(["temuan"]) }; }
+  // IndexedDB kecil untuk foto draf & antrean kirim (localStorage terlalu kecil untuk foto)
+  var IDB = null;
+  function idb() { if (IDB) return IDB; IDB = new Promise(function (ok, no) { var r = indexedDB.open("ops_bakula", 1); r.onupgradeneeded = function () { r.result.createObjectStore("foto"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; }); return IDB; }
+  function idbOp(mode, fn) { return idb().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("foto", mode), st = t.objectStore("foto"), r = fn(st); t.oncomplete = function () { ok(r && r.result); }; t.onerror = function () { no(t.error); }; }); }); }
+  function idbSet(k, v) { return idbOp("readwrite", function (st) { return st.put(v, k); }); }
+  function idbGet(k) { return idbOp("readonly", function (st) { return st.get(k); }); }
+  function idbDel(k) { return idbOp("readwrite", function (st) { return st.delete(k); }); }
+  function idbKeys() { return idbOp("readonly", function (st) { return st.getAllKeys(); }); }
+  function posisi() { return new Promise(function (ok) { if (!navigator.geolocation) return ok(null); var sel = false, t = setTimeout(function () { if (!sel) { sel = true; ok(null); } }, 7000);
+    navigator.geolocation.getCurrentPosition(function (p) { if (sel) return; sel = true; clearTimeout(t); ok({ lat: +p.coords.latitude.toFixed(6), lon: +p.coords.longitude.toFixed(6), acc: Math.round(p.coords.accuracy) }); },
+      function () { if (sel) return; sel = true; clearTimeout(t); ok(null); }, { enableHighAccuracy: true, timeout: 6500, maximumAge: 60000 }); }); }
+  // kecilkan foto (maks 1280 px) dan beri cap: kode, tahap, lokasi, petugas, waktu, GPS — agar bukti tidak bisa dipakai ulang
+  function olahFoto(file, f, slot) {
+    var akun = ambil("ops_akun", null) || {}, kini = new Date(), umur = Date.now() - (file.lastModified || Date.now()), galeri = umur > 30 * 6e4;
+    return Promise.all([new Promise(function (ok, no) { var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { no(new Error("Foto tidak terbaca")); }; im.src = u; }), posisi()]).then(function (z) {
+      var im = z[0], gps = z[1], sk = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.round(im.naturalWidth * sk), h = Math.round(im.naturalHeight * sk);
+      var cv = document.createElement("canvas"); cv.width = w; cv.height = h; var c = cv.getContext("2d"); c.drawImage(im, 0, 0, w, h); URL.revokeObjectURL(im.src);
+      var fs = Math.max(13, Math.round(w / 48)), baris = [f.k.replace("FM.08-", "") + " · " + SLOT[slot].toUpperCase() + " · " + (f.grup || ""),
+        (akun.nama || "") + " · " + ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"][kini.getDay()] + " " + dua(kini.getDate()) + "/" + dua(kini.getMonth() + 1) + "/" + kini.getFullYear() + " " + dua(kini.getHours()) + "." + dua(kini.getMinutes()) + " WITA",
+        (gps ? "GPS " + gps.lat + ", " + gps.lon + " (±" + gps.acc + " m)" : "GPS tidak aktif") + (galeri ? " · foto galeri, diambil " + new Date(file.lastModified).toLocaleString("id-ID", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "")];
+      var bh = Math.round(fs * 1.45 * baris.length + fs * .8); c.fillStyle = "rgba(0,0,0,.58)"; c.fillRect(0, h - bh, w, bh);
+      c.fillStyle = "#fff"; c.font = "600 " + fs + "px sans-serif"; c.textBaseline = "top"; baris.forEach(function (t, i) { c.fillText(t, Math.round(fs * .6), h - bh + Math.round(fs * .4) + i * Math.round(fs * 1.45)); });
+      return { url: cv.toDataURL("image/jpeg", 0.72), meta: { waktu: kini.getTime(), lat: gps ? gps.lat : null, lon: gps ? gps.lon : null, acc: gps ? gps.acc : null, galeri: galeri ? file.lastModified : 0, w: w, h: h } };
+    });
+  }
+  var FD = {};   // foto draf form yang sedang dibuka: slot -> {url, meta}
+  function fotoHtml(f) {
+    var sl = slotSop(f.k);
+    return '<div class="card"><h3>' + I.cam + ' Foto bukti <span class="tag">' + (sl.wajib.length ? "wajib " + sl.wajib.map(function (x) { return x; }).join(" & ") : "opsional") + '</span></h3>' +
+      '<p class="muted" style="margin:-4px 0 10px">Ambil langsung dari kamera di lokasi. Foto otomatis diberi cap waktu, nama, dan GPS, lalu disimpan di Drive BPAM (tidak publik).</p><div class="fgrid">' +
+      sl.semua.map(function (x) { var wj = sl.wajib.indexOf(x) >= 0;
+        return '<div class="fslot" id="fs_' + x + '"><div class="fimg">' + '<span class="fph">' + I.cam + "<b>" + SLOT[x] + "</b><small>" + (wj ? "wajib" : "opsional") + "</small></span></div>" +
+          '<label class="btn sec sm fbtn">Ambil foto<input type="file" accept="image/*" capture="environment" data-slot="' + x + '" hidden></label><button type="button" class="fdel" data-slot="' + x + '" hidden>Hapus</button></div>'; }).join("") + "</div></div>";
+  }
+  function gambarSlot(slot) { var e = $("#fs_" + slot); if (!e) return; var d = FD[slot];
+    e.querySelector(".fimg").innerHTML = d ? '<img src="' + d.url + '" alt="' + SLOT[slot] + '">' + (d.meta.galeri ? '<em class="pill wr fgal">dari galeri</em>' : "") : '<span class="fph">' + I.cam + "<b>" + SLOT[slot] + "</b><small>" + (slotSop(S.kode).wajib.indexOf(slot) >= 0 ? "wajib" : "opsional") + "</small></span>";
+    e.querySelector(".fbtn").firstChild.nodeValue = d ? "Ganti foto" : "Ambil foto"; e.querySelector(".fdel").hidden = !d; e.classList.toggle("ada", !!d); }
+  function ikatFoto(f) {
+    FD = {}; slotSop(f.k).semua.forEach(function (x) { idbGet("draf|" + f.k + "|" + x).then(function (d) { if (d && S && S.kode === f.k) { FD[x] = d; gambarSlot(x); } }).catch(function () {}); });
+    app.querySelectorAll(".fslot input[type=file]").forEach(function (inp) { inp.onchange = function () { var file = inp.files && inp.files[0], slot = inp.dataset.slot; if (!file) return;
+      var e = $("#fs_" + slot); e.classList.add("proses"); toast("Memproses foto…", 1500);
+      olahFoto(file, f, slot).then(function (d) { FD[slot] = d; gambarSlot(slot); e.classList.remove("proses"); idbSet("draf|" + f.k + "|" + slot, d).catch(function () {});
+        if (d.meta.galeri) toast("Foto ini dari galeri, bukan baru diambil. Sebaiknya ambil langsung dari kamera.", 5000); })
+        .catch(function (er) { e.classList.remove("proses"); toast(er.message || "Foto gagal diproses", 4000); }); inp.value = ""; }; });
+    app.querySelectorAll(".fdel").forEach(function (b) { b.onclick = function () { var slot = b.dataset.slot; delete FD[slot]; gambarSlot(slot); idbDel("draf|" + f.k + "|" + slot).catch(function () {}); }; });
+  }
+  // kirim paket form + foto; bila gagal/offline, paket disimpan di HP dan dicoba lagi otomatis
+  function kirimPaket(pk) {
+    var foto = pk.foto || [], hasil = [], i = 0;
+    var naik = function () { if (i >= foto.length) return Promise.resolve();
+      var x = foto[i];
+      return panggil({ aksi: "unggah_foto", id: pk.id + "-" + x.slot, foto: { kode: pk.data.kode, tanggal: pk.data.tanggal, slot: x.slot, meta: x.meta, b64: x.url.split(",")[1] } }).then(function (j) {
+        if (!j.ok) throw new Error(j.err || "Foto ditolak"); hasil.push({ s: x.slot, id: j.id, w: x.meta.waktu, lat: x.meta.lat, lon: x.meta.lon, gal: x.meta.galeri || 0 }); i++; return naik(); }); };
+    return naik().then(function () { pk.data.isi.foto = hasil; return panggil({ aksi: "kirim_form", id: pk.id, data: pk.data }); });
+  }
+  function simpanPaket(pk) { return idbSet("kirim|" + pk.id, pk).then(function () { var n = (ambil("ops_fotoq", 0) || 0) + 1; simpan("ops_fotoq", n); }); }
+  function kirimAntreanFoto() {
+    if (kirimAntreanFoto.jalan || !navigator.onLine || PRT || !window.indexedDB) return; kirimAntreanFoto.jalan = true;
+    idbKeys().then(function (ks) { ks = (ks || []).filter(function (k) { return String(k).indexOf("kirim|") === 0; }); simpan("ops_fotoq", ks.length);
+      var satu = function () { if (!ks.length) { kirimAntreanFoto.jalan = false; return; } var k = ks.shift();
+        return idbGet(k).then(function (pk) { return kirimPaket(pk).then(function (j) { if (!j.ok) throw new Error(j.err);
+          return idbDel(k).then(function () { simpan("ops_fotoq", Math.max(0, (ambil("ops_fotoq", 1) || 1) - 1)); toast("Terkirim dari antrean: " + pk.ket, 3500); RIW = null; return satu(); }); }); })
+          .catch(function () { kirimAntreanFoto.jalan = false; }); };
+      return satu(); }).catch(function () { kirimAntreanFoto.jalan = false; });
+  }
   function sopKirim() {
     var f = cariSop(S.kode), g = [], tem = [];
     var lbl = f.t === "r" ? { ok: "Ya/Baik", no: "Tidak/Rusak" } : f.t === "m" ? { ok: "Baik", nm: "Normal", no: "Rusak" } : f.t === "d" ? { ok: "Ya", no: "Tidak" } : { ok: "Selesai", no: "Belum/Tunda" };
@@ -1094,14 +1167,26 @@
     if (f.t === "b") f.b.forEach(function (o, i) { var x = S.b[i] || {}; if (!x.ada) return; if (!(x.id || "").trim() || !x.tk) g.push("Kerusakan " + o + ": isi identifikasi dan tingkat"); else tem.push(o + ": " + x.id + " (" + x.tk + ")" + (x.us ? " → " + x.us : "")); });
     if (f.t === "d") { if (!(S.lokasiD || "").trim()) g.push("Lokasi gangguan belum diisi"); if (!S.klas) g.push("Klasifikasi gangguan belum dipilih"); f.c.forEach(function (t, i) { if (!S.c2[i]) g.push("Tindakan C" + (i + 1) + " belum dipilih"); }); }
     if (!S.tanggal) g.push("Tanggal belum diisi");
+    slotSop(f.k).wajib.forEach(function (x) { if (!FD[x]) g.push("Foto " + SLOT[x].toLowerCase() + " belum diambil"); });
+    if (tem.length && !FD.temuan && (f.t === "r" || f.t === "m")) g.push("Ada kondisi Tidak/Rusak: ambil foto temuan sebagai bukti");
+    if (PRT) g.push("Mode pratinjau: data tidak bisa dikirim");
     if (g.length) { sheet("<h2>Belum bisa dikirim</h2><ul>" + g.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ul><button class="btn" onclick="document.getElementById(\'ov\').click()">Lengkapi</button>'); return; }
     var nOk = f.a.filter(function (t, i) { return S.a[i] === "ok" || S.a[i] === "nm"; }).length, ring = nOk + "/" + f.a.length + " " + (f.t === "b" ? "selesai" : f.t === "d" ? "dilaksanakan" : "baik") + (tem.length ? " · " + tem.length + " temuan" : "");
     var isi = { a: S.a, ak: S.ak, b: S.b, c: (S.c || []).filter(function (x) { return x && (x.n || "").trim(); }), c2: S.c2, c2k: S.c2k, catatan: S.catatan, lokasiD: S.lokasiD, klas: S.klas };
     var data = { tanggal: S.tanggal, kode: f.k, judul: f.j, lokasi: f.t === "d" ? S.lokasiD : f.lok, shift: S.shift, ringkasan: ring, temuan: tem.join("\n"), isi: isi };
-    kirim({ aksi: "kirim_form", data: data }, f.k + " " + tglIndo(S.tanggal)).then(function (j) {
-      if (!j.ok) { toast("Ditolak: " + j.err, 5000); return; }
-      localStorage.removeItem("ops_draf_" + f.k); RIW = null;
-      toast(j.antre ? "Tidak ada sinyal. Tersimpan di HP, dikirim otomatis nanti." : f.k + " terkirim · " + ring + ". Hasilnya bisa dilihat di menu Hasil Pemeliharaan.", 5000); sopMenu();
+    var pk = { id: uid(), ket: f.k + " " + tglIndo(S.tanggal), data: data, foto: Object.keys(FD).map(function (x) { return { slot: x, url: FD[x].url, meta: FD[x].meta }; }) };
+    var btn = document.querySelector('[data-act="sopKirim"]'); if (btn) { btn.disabled = true; btn.textContent = pk.foto.length ? "Mengunggah " + pk.foto.length + " foto…" : "Mengirim…"; }
+    var bersih = function () { localStorage.removeItem("ops_draf_" + f.k); slotSop(f.k).semua.forEach(function (x) { idbDel("draf|" + f.k + "|" + x).catch(function () {}); }); FD = {}; RIW = null; };
+    var keAntre = function (alasan) { return simpanPaket(pk).then(function () { bersih(); toast(alasan + " Form dan foto tersimpan di HP, dikirim otomatis saat sinyal/server siap.", 6000); sopMenu(); })
+      .catch(function () { if (btn) { btn.disabled = false; btn.textContent = "Kirim " + f.k.replace("FM.08-", ""); } toast("Gagal menyimpan di HP. Coba kirim lagi.", 5000); }); };
+    if (!navigator.onLine) { keAntre("Tidak ada sinyal."); return; }
+    kirimPaket(pk).then(function (j) {
+      if (!j.ok) throw new Error(j.err || "ditolak");
+      bersih(); toast(f.k + " terkirim · " + ring + (pk.foto.length ? " · " + pk.foto.length + " foto" : "") + ". Hasilnya bisa dilihat di menu Hasil Pemeliharaan.", 5000); sopMenu();
+    }).catch(function (e) {
+      var m = String(e && e.message || e);
+      if (/PIN|Tidak berhak|tidak valid|Kode form/i.test(m)) { if (btn) { btn.disabled = false; btn.textContent = "Kirim " + f.k.replace("FM.08-", ""); } toast("Ditolak: " + m, 6000); return; }
+      keAntre(/Aksi tidak dikenal/.test(m) ? "Server foto belum aktif." : "Sinyal/server bermasalah.");
     });
   }
   var VSOP = {};
@@ -1112,7 +1197,7 @@
     Promise.all([panggil({ aksi: "riwayat_form", kode: k, maks: 10, lengkap: 1 }), muatVerifSop()]).then(function (z) {
       var j = z[0], e = $("#sRiw"); if (!e) return; if (!j.ok) { e.textContent = j.err; return; }
       var L = (j.daftar || []).slice().reverse(); sopRiw.L = L;
-      e.innerHTML = L.length ? L.map(function (x, i) { return '<button class="sriw" data-ri="' + i + '"><b>' + tglIndo(x.tanggal) + " · " + esc(x.shift || "") + " " + lencanaSop(x) + "</b><small>" + esc(x.petugas) + " · " + esc(x.ringkasan) + '</small><span>Lihat ›</span></button>'; }).join("") : "Belum ada isian.";
+      e.innerHTML = L.length ? L.map(function (x, i) { return '<button class="sriw" data-ri="' + i + '"><b>' + tglIndo(x.tanggal) + " · " + esc(x.shift || "") + " " + lencanaSop(x) + "</b><small>" + esc(x.petugas) + " · " + esc(x.ringkasan) + ((x.isi && x.isi.foto && x.isi.foto.length) ? " · 📷 " + x.isi.foto.length : "") + '</small><span>Lihat ›</span></button>'; }).join("") : "Belum ada isian.";
       e.querySelectorAll(".sriw").forEach(function (b) { b.onclick = function () { sopCetak(cariSop(k), L[b.dataset.ri]); }; });
     }).catch(function () { var e = $("#sRiw"); if (e) e.textContent = "Perlu internet untuk melihat riwayat."; });
   }
@@ -1137,6 +1222,9 @@
       body += tbl("B. Formulir Isian (FI) Identifikasi Penyebab & Dampak Gangguan Air Baku", ["No", "Aspek Identifikasi Gangguan", "Analisa Penyebab / Dampak Faktual", "Status"], f.b.map(function (t, i) { var y = (I2.b || {})[i] || {}; return "<tr><td>" + (i + 1) + '</td><td class="l">' + esc(t) + '</td><td class="l">' + esc(y.an || "") + "</td><td>" + (y.sel ? "☑" : "☐") + " Selesai</td></tr>"; }).join(""));
       body += tbl("C. Monitoring Tindakan Tanggap Darurat dan Perbaikan", ["No", "Langkah Tanggap Darurat & Perbaikan Fisik", "Status Pelaksanaan", "Keterangan / Instansi Terkait"], rowsA("c2", f.c));
     }
+    if ((I2.foto || []).length) body += '<p class="fmsub">Dokumentasi foto</p><div class="fdok">' + I2.foto.map(function (z) { var w = new Date(z.w || 0);
+      return '<figure><img data-fid="' + esc(z.id) + '" alt="' + esc(SLOT[z.s] || z.s) + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><figcaption><b>' + esc(SLOT[z.s] || z.s) + "</b> · " + dua(w.getHours()) + "." + dua(w.getMinutes()) +
+        (z.lat ? " · " + z.lat + ", " + z.lon : " · tanpa GPS") + (z.gal ? " · dari galeri" : "") + "</figcaption></figure>"; }).join("") + "</div>";
     if (I2.catatan) body += '<p class="fmsub">Catatan khusus / temuan</p><p style="font-size:11.5px;margin:2px 0 6px">' + esc(I2.catatan) + "</p>";
     var vv = VSOP[kunciSop(x)];
     body += '<div class="fmttd"><div><b>Mengetahui,</b><p>' + esc(f.tahu) + "</p>" + (vv ? "<p>" + esc(vv.nama) + ' <span class="' + (vv.status === "Disetujui" ? "ok" : "wr") + '">' + esc(vv.status) + "</span></p>" + (vv.catatan ? "<p><small>" + esc(vv.catatan) + "</small></p>" : "") : '<p class="kosong">(menunggu verifikasi koordinator)</p>') + '</div><div><b>Dibuat oleh,</b><p>' + esc(f.oleh) + "</p><p>" + esc(x.petugas) + ' <span class="ok">✓ via aplikasi ' + esc(x.waktu || "") + "</span></p></div></div>";
@@ -1145,6 +1233,7 @@
       '<label class="f" style="margin-top:10px">Catatan / instruksi tindak lanjut<textarea id="vsCat" placeholder="mis. jadwalkan penggantian aki minggu ini"></textarea></label><button class="btn" id="vsKirim" style="margin-top:10px">Simpan verifikasi</button></div>' : "";
     app.innerHTML = '<button class="back noprint" data-sop="' + f.k + '">‹ ' + f.k.replace("FM.08-", "") + '</button><div class="row noprint" style="margin:6px 0 10px"><button class="btn sec" data-act="fhCetak">Cetak / simpan PDF</button></div>' + setuju + '<div class="fm">' + body + "</div>";
     window.scrollTo(0, 0);
+    app.querySelectorAll("img[data-fid]").forEach(function (im) { panggil({ aksi: "lihat_foto", idFoto: im.dataset.fid }).then(function (j) { if (j.ok) im.src = "data:" + (j.mime || "image/jpeg") + ";base64," + j.b64; else im.alt = j.err; }).catch(function () { im.alt = "Foto perlu internet"; }); });
     if (setuju) {
       $("#vsSt").querySelectorAll("button").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); $("#vsSt").querySelectorAll("button").forEach(function (y) { y.classList.toggle("on", y === b); }); }; });
       $("#vsKirim").onclick = function () {
