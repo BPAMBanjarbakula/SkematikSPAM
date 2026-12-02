@@ -455,3 +455,16 @@ em.agp{font-style:normal}.sopi .agp{margin-top:6px}
 @media print{.lap{page:lapf;border-radius:0;padding:0}.lpst{break-inside:avoid}}
 @media screen{.lap{overflow-x:auto}.lap .lpt{min-width:560px}}
 .lpt td:first-child{white-space:nowrap}
+
+/* ===== Header v5.7: wordmark ops bakula (roda katup sebagai "o") di pita petrol, sama untuk tema terang & gelap ===== */
+.top.hdr,html[data-tema="terang"] .top.hdr{background:#0F3D3E;border-bottom:0;box-shadow:0 3px 0 #FF6B1A,0 8px 20px rgba(15,61,62,.22);backdrop-filter:none;-webkit-backdrop-filter:none;color:#FBF6EE;gap:8px}
+.hdr .wm{flex:1;min-width:0;display:flex;flex-direction:column}
+.hdr .wmt{display:flex;align-items:baseline;color:#FBF6EE;font-size:29px;line-height:1;white-space:nowrap;letter-spacing:-.045em}
+.hdr .wheel{width:.76em;height:.76em;flex:0 0 auto;margin-right:.04em;align-self:baseline;transform:translateY(.07em)}
+.hdr .wmt .ps{font-weight:900}.hdr .wmt .bk{font-weight:400;margin-left:.2em;letter-spacing:-.035em}
+.hdr #sub{display:block;color:#FBF6EE;opacity:.72;font-size:11.5px;margin-top:4px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr .logo,html[data-tema="terang"] .hdr .logo{height:30px;background:#fff;border-radius:7px;padding:2px 4px;box-shadow:none;flex:0 0 auto}
+.hdr .tema,html[data-tema="terang"] .hdr .tema{background:rgba(251,246,238,.1);border:1px solid rgba(251,246,238,.22);color:#FBF6EE}
+.hdr .tema svg{stroke:#FBF6EE}
+.hdr .net{flex:0 0 auto}
+@media (max-width:440px){.hdr .logo{display:none}.hdr .wmt{font-size:27px}}
