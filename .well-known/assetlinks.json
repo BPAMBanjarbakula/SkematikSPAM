@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "id.bpambanjarbakula.opsbakula",
+    "sha256_cert_fingerprints": ["C2:CA:9D:BA:1F:C2:C5:B5:22:8C:FE:3A:43:3A:39:91:E8:11:7F:A1:18:B8:DC:C4:9C:86:45:A3:2D:BD:AF:D7"]
+  }
+}]
