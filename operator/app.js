@@ -273,7 +273,7 @@
       qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + qtile("petunjuk", I.info, "Petunjuk", "Cara memakai aplikasi", "c0") + "</div>" +
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v5.9 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v6.0 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -1031,8 +1031,12 @@
       var peran = P.sp === "s" ? (bersama ? ["saya", "Anda + rekan shift"] : ["sama", "Petugas shift ini"]) : P.sp === "k" ? ["sama", "Bersama Koordinator" + (f.tim === "me" ? " & teknisi M&E" : "")] : saya ? ["saya", "Tugas Anda"] : jaga ? ["saya", "Anda jaga pos & logsheet"] : w.utama ? ["rekan", "Dikerjakan " + w.utama] : ["sama", "Petugas shift ini"];
       var ket = (jaga ? esc(w.utama) + " ke lapangan; Anda tetap di pos mengisi logsheet." : saya && w.jaga ? "Rekan " + esc(w.jaga) + " jaga pos selama Anda di lapangan." : !saya && !jaga && w.utama && P.sp !== "k" && P.sp !== "s" ? "Anda cadangan bila " + esc(w.utama) + " berhalangan." : "") +
         (f.p === "B" ? (ket ? " " : "") + "Cukup sekali di tgl " + MGR[f.mg][0] + "–" + (f.mg === 4 ? "akhir bulan" : MGR[f.mg][1]) + "." : "");
-      L.push({ jam: jm.split("–")[0], sampai: jm.split("–")[1] || "", judul: AKSI[f.k] || f.j, kode: f.k.replace("FM.08-", ""), ket: ket, peran: peran, sop: f.k, st: st, mulai: a, selesai: b });
+      ket = (ket ? ket + " " : "") + "Selesai dikerjakan → isi form " + f.k.replace("FM.08-", "") + " + foto.";
+      L.push({ jam: jm.split("–")[0], sampai: jm.split("–")[1] || "", judul: "Isi form: " + (AKSI[f.k] || f.j), kode: f.k.replace("FM.08-", ""), ket: ket, peran: peran, sop: f.k, st: st, mulai: a, selesai: b });
     });
+    var daftarForm = L.filter(function (x) { return x.sop && x.peran && x.peran[0] !== "rekan"; });
+    if (daftarForm.length) { var jSel = nx.k === "P" ? "14.30" : nx.k === "S" ? "22.30" : "06.30";
+      L.push({ jam: jSel, judul: "Pastikan semua form SOP shift ini terkirim", ket: daftarForm.map(function (x) { return x.kode; }).join(", ") + " · cek menu Form SOP, tidak ada yang berstatus Kerjakan/Terlewat sebelum serah terima.", act: "sop" }); }
     var urut = function (x) { var m = mnt(x.jam) || 0; return nx.k === "M" && m < 720 ? m + 1440 : m; };
     L.sort(function (x, y) { return urut(x) - urut(y); });
     var hariIni = S.aktif && nx.t === tgl || (S.aktif && nx.k === "M");
@@ -1050,6 +1054,7 @@
       (tugasSaya ? " · " + tugasSaya + " pekerjaan pemeliharaan" : " · tidak ada pemeliharaan terjadwal");
     var rekan = petugasShift(UNAMA[tim], nx.t, nx.k).filter(function (n) { return !samaNama(n, akun.nama); });
     sub += rekan.length ? "<br>Rekan satu shift: <b>" + esc(rekan.join(", ")) + "</b>" : "<br>Anda bertugas sendiri di shift ini.";
+    if (daftarForm.length) sub += '<br>Form SOP yang diisi: <b>' + daftarForm.map(function (x) { return x.kode; }).join(", ") + "</b>";
     return '<div class="card agd' + (S.aktif ? " on" : "") + '"><h3>' + I.cal + " " + judul + '</h3><p class="agh">' + sub + "</p>" +
       (telat.length ? '<div class="note er" style="margin:0 0 8px">Belum dikirim dari jadwal sebelumnya: ' + telat.map(function (f) { return '<a data-sop="' + f.k + '">' + esc(AKSI[f.k] || f.k) + "</a>"; }).join(", ") + ".</div>" : "") +
       '<ol class="agl">' + L.map(item).join("") + "</ol>" +
