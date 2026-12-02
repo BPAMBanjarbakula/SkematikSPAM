@@ -505,11 +505,17 @@ function gantiPin(ss, p, akun) {
 
 
 // =================== LAPORAN BULANAN OTOMATIS (pemicu tiap tgl 3, pukul 06) ===================
-// Menyusun "Laporan Bulanan Pemeliharaan SPAM" format BPAM (Folio, KOP, tabel capaian, temuan, dokumentasi foto terpilih, ttd),
-// menyimpan Word + PDF ke Drive › 01 BPAM Banjarbakula › 2026 › Dokumen Lainnya › Laporan Bulanan Pemeliharaan SPAM (OPS Bakula),
+// Menyusun "Laporan Bulanan Operasi & Pemeliharaan SPAM" (PDF, Folio, KOP, ttd Ade): kegiatan SOP, analisa mesin & pompa Intake/BGT,
+// analisa hidrologi & hidrometri (AWLR, logger debit, hujan, debit sungai), kesimpulan, dokumentasi foto; menyimpan PDF ke Drive › 01 BPAM Banjarbakula › 2026 › Dokumen Lainnya › Laporan Bulanan Pemeliharaan SPAM (OPS Bakula),
 // lalu membuang folder foto yang sudah berumur 6 bulan ke Trash (bisa dipulihkan 30 hari). Jejak dicatat di tab Log_Laporan.
 var LB = { folder: '1h5hByIYkzxPKKkF-3LpDdZRYqLOfIjTY', kop: '1oWLJ9QxyZaNxGQbZkS4ZENQdcVh3LI5Q', tpl: '19egoCjQFsftDzN5mN9reZpy3-wzfOvQAdlI7X-FRl3I', mulai: '2026-12-03',
-  kiri: ['Mengetahui,', 'Kepala Seksi Distribusi', 'WAHIDAH, S.A.P.', 'NIP. 19770105 199703 2 002'], kanan: ['', 'Koordinator Transmisi Air Baku', 'BOBI YANUAR, S.T.', ''] };
+  ttdAde: '1pfWyLxhfjtTrIfyMRqBDUN2_-ccDDb__',  // TTD Ade Nafis Prawira - biru (transparan).png
+  kiri: ['Mengetahui,', 'Kepala Seksi Distribusi', 'WAHIDAH, S.A.P.', 'NIP. 19770105 199703 2 002'],
+  kanan: ['Disusun oleh,', 'Pengelola Sumber Daya Air Ahli Pertama', 'ADE NAFIS PRAWIRA, S.T.', 'NIP. 19980618 202421 1 008'],
+  awlr: { waspada: 9.00, siaga: 8.85, awas: 8.70, tinggi: 10.40 }, prased: 60,
+  hujan: 'https://api.open-meteo.com/v1/forecast?latitude=-3.4568&longitude=114.962&daily=precipitation_sum&timezone=Asia%2FSingapore',
+  sungai: 'https://flood-api.open-meteo.com/v1/flood?latitude=-3.475&longitude=114.925&daily=river_discharge',
+  onpoint: 'https://raw.githubusercontent.com/BPAMBanjarbakula/SkematikSPAM/telemetri/arsip/onpoint_harian.csv' };
 var LB_BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 var LB_PER = { H: 'Harian', M: 'Mingguan', B: 'Bulanan', I: 'Insidental' };
 var LB_MG = { 1: [1, 7], 2: [8, 14], 3: [15, 21], 4: [22, 31] };
@@ -564,6 +570,57 @@ function lbTabel(b, head, rows, lebar, kiri) {
   lebar.forEach(function (w, i) { t.setColumnWidth(i, w); });
   return t;
 }
+// ---- pengumpul data untuk laporan ----
+function lbNum(x) { if (x === '' || x === null || x === undefined) return null; var n = Number(String(x).replace(',', '.')); return isNaN(n) ? null : n; }
+function lbStat(a) { a = a.filter(function (x) { return x !== null && !isNaN(x); }); if (!a.length) return null;
+  var s = 0; a.forEach(function (x) { s += x; }); return { n: a.length, rata: s / a.length, min: Math.min.apply(null, a), maks: Math.max.apply(null, a) }; }
+function lbF(x, d) { if (x === null || x === undefined || isNaN(x)) return '–'; return Number(x).toFixed(d == null ? 1 : d).replace('.', ','); }
+function lbRibu(x) { if (x === null || x === undefined || isNaN(x)) return '–'; return Math.round(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function lbLogsheet(ss, key, bln) {   // ringkasan mesin & pompa per unit dari logsheet jam-jaman
+  var U = UNIT[key], sh = ss.getSheetByName(U.tab), z = zona(ss); if (!sh) return null;
+  var akhir = barisTerakhir(sh); if (akhir < BARIS_AWAL) return null;
+  var d = ss.getSheetByName(TAB_DAFTAR).getRange('E2:E9').getValues(), bMin = lbNum(d[U.iBatas][0]), bMaks = lbNum(d[U.iBatas + 1][0]), faktor = lbNum(d[U.iFaktor][0]);
+  var n = akhir - BARIS_AWAL + 1, v = sh.getRange(BARIS_AWAL, 1, n, U.app + U.nApp - 1).getValues(), jt = sh.getRange(BARIS_AWAL, 2, n, 1).getDisplayValues();
+  var R = { jam: 0, P: [], v: [], cos: [], hz: [], lw: [], wb: [], awlr: [], dn: [], pm: [], ekstra: [], cosRendah: 0, bMin: bMin, bMaks: bMaks, faktor: faktor };
+  for (var j = 0; j < U.np; j++) R.P.push({ on: 0, rusak: 0, a: [], tek: [], hz: [], luar: 0 });
+  for (var i = 0; i < n; i++) { if (!(v[i][0] instanceof Date) || Utilities.formatDate(v[i][0], z, 'yyyy-MM') !== bln) continue;
+    var o = baris(ss, U, v[i], jt[i][0]); R.jam++;
+    R.v.push(lbNum(o.v)); var c = lbNum(o.cos); R.cos.push(c); if (c !== null && c < 0.85) R.cosRendah++; R.hz.push(lbNum(o.hz));
+    R.lw.push(lbNum(o.lwbp)); R.wb.push(lbNum(o.wbp)); R.ekstra.push(lbNum(o[U.ekstra[0]]));
+    o.pompa.forEach(function (pp, m) { var st = String(pp.st || '').toUpperCase(), P = R.P[m];
+      if (st === 'ON') { P.on++; var a = lbNum(pp.a); P.a.push(a); P.tek.push(lbNum(pp.tek)); P.hz.push(lbNum(pp.hz)); if (a !== null && ((bMin && a < bMin) || (bMaks && a > bMaks))) P.luar++; }
+      else if (st === 'RUSAK') P.rusak++; });
+    U.otoKol.forEach(function (kk, m) { var x = lbNum(v[i][U.app + 2 + m]); if (kk === 'awlr') R.awlr.push(x); else if (kk === 'dn900') R.dn.push(x); else R.pm.push(x); });
+  }
+  var selisih = function (a) { a = a.filter(function (x) { return x !== null && x > 0; }); return a.length > 1 ? Math.max.apply(null, a) - Math.min.apply(null, a) : null; };
+  var dl = selisih(R.lw), dw = selisih(R.wb); R.kwh = dl !== null && faktor ? (dl + (dw || 0)) * faktor : null;
+  return R;
+}
+function lbKejadian(ss, bln) { var sh = ss.getSheetByName(TAB_KEJADIAN), z = zona(ss), out = []; if (!sh || sh.getLastRow() < 2) return out;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 9).getValues().forEach(function (r) { if (!(r[0] instanceof Date) || Utilities.formatDate(r[0], z, 'yyyy-MM') !== bln) return;
+    out.push({ t: Utilities.formatDate(r[0], z, 'dd/MM'), lok: String(r[3] || ''), aset: String(r[4] || ''), jenis: String(r[5] || ''), uraian: String(r[6] || '').slice(0, 160), tindakan: String(r[7] || '').slice(0, 120) }); });
+  return out; }
+function lbGenset(ss, bln) { var sh = ss.getSheetByName(TAB_GENSET), z = zona(ss), G = {}; if (!sh || sh.getLastRow() < 2) return G;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 11).getValues().forEach(function (r) { if (!(r[0] instanceof Date) || Utilities.formatDate(r[0], z, 'yyyy-MM') !== bln) return;
+    var k = String(r[2] || 'BGT 1'), g = G[k] = G[k] || { hm: [], solar: 0, n: 0 }; g.n++; var hm = lbNum(r[3]); if (hm !== null) g.hm.push(hm); g.solar += lbNum(r[10]) || 0; });
+  return G; }
+function lbAmbil(url) { try { var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true }); return r.getResponseCode() === 200 ? r.getContentText() : null; } catch (e) { return null; } }
+function lbHidro(bln, hariIni) {   // hujan (Open-Meteo arsip), debit sungai (GloFAS), logger debit harian (Onpoint)
+  var y = +bln.slice(0, 4), m = +bln.slice(5), akhir = new Date(y, m, 0).getDate(), t0 = bln + '-01', t1 = bln + '-' + ('0' + akhir).slice(-2);
+  if (t1 >= hariIni) { var kmr = new Date(hariIni + 'T12:00:00'); kmr.setDate(kmr.getDate() - 1); t1 = Utilities.formatDate(kmr, 'Asia/Makassar', 'yyyy-MM-dd'); }
+  var H = { hujan: [], sungai: [], dn: [], pm: [], volDn: 0, volPm: 0, hariLogger: 0, t0: t0, t1: t1 };
+  if (t1 < t0) return H;
+  var j = lbAmbil(LB.hujan + '&start_date=' + t0 + '&end_date=' + t1);
+  try { var o = JSON.parse(j); (o.daily.time || []).forEach(function (t, i) { H.hujan.push({ t: t, v: lbNum(o.daily.precipitation_sum[i]) }); }); } catch (e) {}
+  j = lbAmbil(LB.sungai + '&start_date=' + t0 + '&end_date=' + t1);
+  try { var q = JSON.parse(j); (q.daily.time || []).forEach(function (t, i) { H.sungai.push({ t: t, v: lbNum(q.daily.river_discharge[i]) }); }); } catch (e) {}
+  var csv = lbAmbil(LB.onpoint);
+  if (csv) csv.split(/\r?\n/).slice(1).forEach(function (ln) { var c = ln.split(','); if (!c[0] || c[0] < t0 || c[0] > t1) return;
+    var dn = lbNum(c[1]), pm = lbNum(c[10]); if (dn !== null) { H.dn.push(dn); H.volDn += lbNum(c[5]) || dn * 86.4; } if (pm !== null) { H.pm.push(pm); H.volPm += lbNum(c[14]) || pm * 86.4; } H.hariLogger++; });
+  return H;
+}
+function lbPoin(b, teks, o) { var li = b.appendListItem(teks); li.setGlyphType(DocumentApp.GlyphType.BULLET); lbGaya(li, o || { sa: 2 }); li.setIndentStart(18).setIndentFirstLine(6); return li; }
+
 function buatLaporanBulanan(bln, hapus) {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), z = zona(ss), hariIni = Utilities.formatDate(new Date(), z, 'yyyy-MM-dd');
   var log = tabLog(ss, 'Log_Laporan', ['Bulan', 'Dibuat', 'Word', 'PDF', 'Form SOP', 'Foto dimuat', 'Foto bulan ini', 'Status']);
@@ -575,73 +632,127 @@ function buatLaporanBulanan(bln, hapus) {
     D.push({ t: Utilities.formatDate(r[0], z, 'yyyy-MM-dd'), k: String(r[1]), shift: String(r[4]), p: String(r[5]), ring: String(r[6]), tem: String(r[7] || ''), isi: isi }); });
   var per = function (k) { return D.filter(function (x) { return x.k === k; }).sort(function (a, b) { return a.t < b.t ? -1 : 1; }); };
   var sop = LB_SOP.filter(function (f) { return f.t !== 'k'; }), kbr = LB_SOP.filter(function (f) { return f.t === 'k'; });
-  var totJ = 0, totT = 0, totTem = 0, totF = 0, nForm = 0;
+  var totJ = 0, totT = 0, totTem = 0, totF = 0, nForm = 0, rendah = [];
   var baris = sop.map(function (f) { var L = per(f.k), jd = lbJadwal(f, bln, hariIni), tg = {}, tem = 0, nf = 0;
     L.forEach(function (x) { tg[x.t] = 1; var m = x.ring.match(/(\d+) temuan/); if (m) tem += +m[1]; nf += ((x.isi || {}).foto || []).length; });
     var isi = f.p === 'H' ? Object.keys(tg).length : L.length, cap = jd ? Math.min(100, Math.round(isi / jd * 100)) : null;
-    if (jd) { totJ += jd; totT += Math.min(isi, jd); } totTem += tem; totF += nf; nForm += L.length;
+    if (jd) { totJ += jd; totT += Math.min(isi, jd); if (cap < 80) rendah.push(f.k.replace('FM.08-', '')); } totTem += tem; totF += nf; nForm += L.length;
     return [f.k.replace('FM.08-', ''), f.n, LB_PER[f.p], jd == null ? '–' : String(jd), String(isi), cap == null ? '–' : cap + '%', String(tem)]; });
   var bKbr = kbr.map(function (f) { var L = per(f.k), jd = lbJadwal(f, bln, hariIni), tg = {}; L.forEach(function (x) { tg[x.t] = 1; }); var n = Object.keys(tg).length;
     return [f.k.replace('FM.08-', ''), f.n, String(jd), String(n), jd ? Math.min(100, Math.round(n / jd * 100)) + '%' : '–']; });
   var capT = totJ ? Math.round(totT / totJ * 100) : null;
-  // ---- dokumen dari templat (footer "Halaman x dari y" sudah ada di templat) ----
-  var out = DriveApp.getFolderById(LB.folder), nama = 'Laporan Bulanan Pemeliharaan SPAM - ' + nBln;
+  var LG = { intake: lbLogsheet(ss, 'intake', bln), bgt: lbLogsheet(ss, 'bgt', bln) }, KJ = lbKejadian(ss, bln), GS = lbGenset(ss, bln), HD = lbHidro(bln, hariIni);
+  // ---- dokumen dari templat (footer "Halaman x dari y") ----
+  var out = DriveApp.getFolderById(LB.folder), nama = 'Laporan Bulanan Operasi dan Pemeliharaan SPAM - ' + nBln;
   [nama, nama + '.pdf', nama + '.docx'].forEach(function (nm) { var it = out.getFilesByName(nm); while (it.hasNext()) it.next().setTrashed(true); });
   var salin = DriveApp.getFileById(LB.tpl).makeCopy(nama, out), doc = DocumentApp.openById(salin.getId()), b = doc.getBody();
   b.setPageWidth(612).setPageHeight(936).setMarginLeft(85.04).setMarginRight(56.69).setMarginTop(42.5).setMarginBottom(42.5);
   var ft = doc.getFooter(); if (ft) for (var q = 0; q < ft.getNumChildren(); q++) { var fp = ft.getChild(q); if (fp.getType() !== DocumentApp.ElementType.PARAGRAPH) continue;
-    fp = fp.asParagraph(); fp.editAsText().replaceText('\t', '     |     '); fp.setAlignment(DocumentApp.HorizontalAlignment.CENTER); if (fp.getText()) fp.editAsText().setFontFamily('Arial').setFontSize(8).setForegroundColor('#555555'); }
+    fp = fp.asParagraph(); fp.editAsText().replaceText('Laporan Bulanan Pemeliharaan SPAM · OPS Bakula', 'Laporan Bulanan O&P SPAM ' + nBln); fp.editAsText().replaceText('\t', '     |     ');
+    fp.setAlignment(DocumentApp.HorizontalAlignment.CENTER); if (fp.getText()) fp.editAsText().setFontFamily('Arial').setFontSize(8).setForegroundColor('#555555'); }
   var p0 = b.getChild(0).asParagraph(), kop = p0.appendInlineImage(DriveApp.getFileById(LB.kop).getBlob()), lebarIsi = 612 - 85.04 - 56.69;
   kop.setHeight(Math.round(lebarIsi * kop.getHeight() / kop.getWidth())).setWidth(Math.round(lebarIsi)); p0.setAlignment(DocumentApp.HorizontalAlignment.CENTER).setSpacingAfter(6);
   var C = DocumentApp.HorizontalAlignment.CENTER, J = DocumentApp.HorizontalAlignment.JUSTIFY;
-  lbGaya(b.appendParagraph('LAPORAN BULANAN PEMELIHARAAN SPAM'), { sz: 12, b: 1, al: C, sa: 0, sb: 6 });
-  lbGaya(b.appendParagraph('Operasi dan Pemeliharaan Transmisi Air Baku SPAM Regional Banjarbakula'), { sz: 11, al: C, sa: 0 });
-  lbGaya(b.appendParagraph('Bulan ' + nBln), { sz: 11, b: 1, al: C, sa: 2 });
+  var bab = function (t) { lbGaya(b.appendParagraph(t), { b: 1, sb: 10, sa: 4 }); }, sub = function (t) { lbGaya(b.appendParagraph(t), { b: 1, sb: 6, sa: 3 }); }, par = function (t) { return lbGaya(b.appendParagraph(t), { al: J }); };
+  lbGaya(b.appendParagraph('LAPORAN BULANAN OPERASI DAN PEMELIHARAAN SPAM'), { sz: 12, b: 1, al: C, sa: 0, sb: 6 });
+  lbGaya(b.appendParagraph('Intake Mandikapau, BGT 1, dan Transmisi Air Baku SPAM Regional Banjarbakula'), { al: C, sa: 0 });
+  lbGaya(b.appendParagraph('Bulan ' + nBln), { b: 1, al: C, sa: 2 });
   b.appendHorizontalRule();
-  lbGaya(b.appendParagraph('A. Ringkasan'), { b: 1, sb: 6 });
-  lbGaya(b.appendParagraph('Selama bulan ' + nBln + ' tercatat ' + nForm + ' form SOP pemeliharaan yang diisi operator melalui aplikasi OPS Bakula' +
-    (capT == null ? '' : ', dengan capaian pelaksanaan sesuai jadwal sebesar ' + capT + '%') + '. Ditemukan ' + totTem + ' kondisi tidak baik/rusak yang memerlukan tindak lanjut, dan terkumpul ' + totF +
-    ' foto bukti pekerjaan. Jadwal dihitung sejak SOP berlaku tanggal 3 Desember 2026.'), { al: J });
-  lbGaya(b.appendParagraph('B. Capaian Jadwal Form SOP Pemeliharaan'), { b: 1, sb: 6 });
+  // I
+  bab('I. PENDAHULUAN');
+  par('Laporan ini menyajikan hasil kegiatan operasi dan pemeliharaan sarana air baku SPAM Regional Banjarbakula selama bulan ' + nBln + ', meliputi pelaksanaan Form SOP pemeliharaan, analisa kinerja mesin dan pompa di Intake Mandikapau dan BGT 1, serta analisa hidrologi dan hidrometri. Data bersumber dari aplikasi OPS Bakula (logsheet jam-jaman dan Form SOP), telemetri WebGIS GeoSPAM Bakula (AWLR Bendung Karang Intan dan logger debit Onpoint), serta data cuaca dan debit sungai Open-Meteo. Jadwal SOP berlaku sejak 3 Desember 2026.');
+  // II
+  bab('II. HASIL KEGIATAN PEMELIHARAAN');
+  sub('A. Capaian jadwal Form SOP');
+  par('Tercatat ' + nForm + ' form SOP pemeliharaan yang diisi' + (capT == null ? '' : ' dengan capaian pelaksanaan sesuai jadwal ' + capT + '%') + ', ' + totTem + ' temuan kondisi tidak baik/rusak, dan ' + totF + ' foto bukti pekerjaan.');
   lbTabel(b, ['Kode', 'Pekerjaan', 'Periode', 'Jadwal', 'Terisi', 'Capaian', 'Temuan'], baris, [52, 190, 58, 44, 42, 46, 38], [1]);
-  lbGaya(b.appendParagraph('C. Kebersihan Pos Intake dan BGT'), { b: 1, sb: 8 });
+  sub('B. Kebersihan pos Intake dan BGT');
   lbTabel(b, ['Kode', 'Kebersihan', 'Jadwal (hari)', 'Terisi', 'Capaian'], bKbr, [52, 250, 62, 52, 54], [1]);
-  lbGaya(b.appendParagraph('D. Temuan dan Tindak Lanjut'), { b: 1, sb: 8 });
+  sub('C. Temuan dan kejadian');
   var tem = D.filter(function (x) { return x.tem && !/-KBR-/.test(x.k); });
-  if (!tem.length) lbGaya(b.appendParagraph('Tidak ada temuan kerusakan pada bulan ini.'), {});
-  else lbTabel(b, ['Tanggal', 'Form', 'Temuan / kondisi', 'Petugas'], tem.map(function (x) { return [x.t.slice(8) + '/' + x.t.slice(5, 7), x.k.replace('FM.08-', ''), x.tem.replace(/\n/g, '; '), x.p]; }), [46, 52, 280, 92], [2, 3]);
-  lbGaya(b.appendParagraph('E. Dokumentasi Pelaksanaan (foto terpilih)'), { b: 1, sb: 8 });
-  lbGaya(b.appendParagraph('Foto dipilih otomatis dari foto bukti operator: diambil langsung dari kamera, memiliki koordinat GPS, paling tajam, dan mewakili butir serta tanggal yang berbeda; temuan kerusakan diutamakan.'), { sz: 9, i: 1, c: '#444444', al: J });
+  var rowsTK = tem.map(function (x) { return [x.t.slice(8) + '/' + x.t.slice(5, 7), 'Form ' + x.k.replace('FM.08-', ''), x.tem.replace(/\n/g, '; '), x.p]; })
+    .concat(KJ.map(function (k) { return [k.t, k.jenis + (k.lok ? ' · ' + k.lok : ''), k.uraian + (k.tindakan ? ' → ' + k.tindakan : ''), k.aset || '–']; }));
+  if (!rowsTK.length) par('Tidak ada temuan kerusakan maupun kejadian gangguan yang dilaporkan pada bulan ini.');
+  else lbTabel(b, ['Tanggal', 'Sumber', 'Uraian / tindakan', 'Petugas / aset'], rowsTK, [46, 80, 252, 92], [1, 2, 3]);
+  // III
+  bab('III. ANALISA MESIN DAN POMPA');
+  var rek = [];
+  [['intake', 'A. Intake Mandikapau'], ['bgt', 'B. BGT 1']].forEach(function (u) { var R = LG[u[0]]; sub(u[1]);
+    if (!R || !R.jam) { par('Belum ada data logsheet pada bulan ini.'); return; }
+    var hariB = Math.max(1, Math.round(R.jam / 24 * 10) / 10);
+    var rows = R.P.map(function (P, m) { var a = lbStat(P.a), t = lbStat(P.tek), h = lbStat(P.hz), pct = R.jam ? Math.round(P.on / R.jam * 100) : 0, luar = P.on ? Math.round(P.luar / P.on * 100) : 0;
+      if (luar > 10) rek.push('Pompa ' + (m + 1) + ' ' + (u[0] === 'bgt' ? 'BGT 1' : 'Intake') + ' sering beroperasi di luar batas arus (' + luar + '% jam operasi); periksa impeller, saringan isap, dan beban motor.');
+      if (P.rusak) rek.push('Pompa ' + (m + 1) + ' ' + (u[0] === 'bgt' ? 'BGT 1' : 'Intake') + ' tercatat RUSAK ' + P.rusak + ' jam; pastikan perbaikan dan uji jalan sebelum dioperasikan kembali.');
+      return ['Pompa ' + (m + 1), String(P.on), pct + '%', a ? lbF(a.rata) : '–', a ? lbF(a.maks) : '–', P.on ? luar + '%' : '–', t ? lbF(t.rata, 2) : '–', h ? lbF(h.rata) : '–', P.rusak ? String(P.rusak) : '0']; });
+    lbTabel(b, ['Pompa', 'Jam ON', 'Porsi', 'Arus rata (A)', 'Arus maks (A)', 'Di luar batas', 'Tekanan (bar)', 'Frek. (Hz)', 'Jam rusak'], rows, [54, 42, 40, 54, 54, 50, 52, 44, 44], [0]);
+    var vv = lbStat(R.v), cc = lbStat(R.cos), hz = lbStat(R.hz), vol = u[0] === 'intake' ? (HD.volDn + HD.volPm + LB.prased * 86.4 * HD.hariLogger) : HD.volPm;
+    var kwhm3 = R.kwh && vol ? R.kwh / vol : null;
+    par('Data tercatat ' + R.jam + ' jam (±' + lbF(hariB) + ' hari). Batas arus operasi ' + lbF(R.bMin, 0) + '–' + lbF(R.bMaks, 0) + ' A. Tegangan panel rata-rata ' + lbF(vv && vv.rata, 0) + ' V (' + lbF(vv && vv.min, 0) + '–' + lbF(vv && vv.maks, 0) + ' V), faktor daya (cos φ) rata-rata ' + lbF(cc && cc.rata, 2) +
+      (R.cosRendah ? ' dengan ' + R.cosRendah + ' jam di bawah 0,85' : '') + '. ' + (R.kwh ? 'Pemakaian energi menurut stan kWh meter ±' + lbRibu(R.kwh) + ' kWh' + (kwhm3 ? ' atau ±' + lbF(kwhm3, 3) + ' kWh/m³ air yang dipompa' : '') + '.' : 'Energi belum dapat dihitung (stan kWh atau faktor kali meter belum lengkap).'));
+    if (cc && cc.rata < 0.85) rek.push('Faktor daya ' + (u[0] === 'bgt' ? 'BGT 1' : 'Intake') + ' rata-rata ' + lbF(cc.rata, 2) + ' (< 0,85): berpotensi denda kVARh PLN; periksa/tambah kapasitor bank.');
+    var g = GS[u[0] === 'bgt' ? 'BGT 1' : 'Intake Mandi Kapau'] || GS[u[0] === 'bgt' ? 'BGT 1' : 'Intake'];
+    if (g) par('Genset: ' + g.n + ' pencatatan operasi' + (g.hm.length > 1 ? ', bertambah ' + lbF(Math.max.apply(null, g.hm) - Math.min.apply(null, g.hm)) + ' jam (hour meter)' : '') + (g.solar ? ', solar ±' + lbF(g.solar, 0) + ' L' : '') + '.');
+  });
+  // IV
+  bab('IV. ANALISA HIDROLOGI DAN HIDROMETRI');
+  var aw = lbStat(LG.intake ? LG.intake.awlr : []), hj = lbStat(HD.hujan.map(function (x) { return x.v; })), sg = lbStat(HD.sungai.map(function (x) { return x.v; })), dn = lbStat(HD.dn), pm = lbStat(HD.pm);
+  var awA = LG.intake ? LG.intake.awlr.filter(function (x) { return x !== null; }) : [], jW = awA.filter(function (x) { return x < LB.awlr.waspada; }).length, jA = awA.filter(function (x) { return x < LB.awlr.awas; }).length, jT = awA.filter(function (x) { return x >= LB.awlr.tinggi; }).length;
+  var hHujan = HD.hujan.filter(function (x) { return x.v !== null && x.v >= 1; }).length, totH = 0; HD.hujan.forEach(function (x) { totH += x.v || 0; });
+  var hMaks = HD.hujan.reduce(function (m, x) { return x.v !== null && (!m || x.v > m.v) ? x : m; }, null);
+  var volTot = HD.volDn + HD.volPm + LB.prased * 86.4 * HD.hariLogger, debIntake = dn || pm ? (dn ? dn.rata : 0) + (pm ? pm.rata : 0) + LB.prased : null;
+  lbTabel(b, ['Parameter', 'Rata-rata', 'Minimum', 'Maksimum', 'Keterangan'], [
+    ['Muka air Bendung Karang Intan (m, AWLR)', aw ? lbF(aw.rata, 2) : '–', aw ? lbF(aw.min, 2) : '–', aw ? lbF(aw.maks, 2) : '–', aw ? aw.n + ' jam data; < waspada kering ' + jW + ' jam' : 'logsheet belum memuat AWLR'],
+    ['Curah hujan harian (mm)', hj ? lbF(hj.rata) : '–', hj ? lbF(hj.min) : '–', hj ? lbF(hj.maks) : '–', hj ? 'total ' + lbF(totH, 0) + ' mm; ' + hHujan + ' hari hujan' : 'data belum tersedia'],
+    ['Debit sungai model GloFAS (m³/dtk)', sg ? lbF(sg.rata) : '–', sg ? lbF(sg.min) : '–', sg ? lbF(sg.maks) : '–', 'Sungai Riam Kanan/Martapura, estimasi model'],
+    ['Debit logger DN900 (L/dtk)', dn ? lbF(dn.rata) : '–', dn ? lbF(dn.min) : '–', dn ? lbF(dn.maks) : '–', 'volume ' + lbRibu(HD.volDn) + ' m³'],
+    ['Debit logger Offtake Pematang (L/dtk)', pm ? lbF(pm.rata) : '–', pm ? lbF(pm.min) : '–', pm ? lbF(pm.maks) : '–', 'volume ' + lbRibu(HD.volPm) + ' m³'],
+    ['Debit pengambilan intake (L/dtk)', debIntake ? lbF(debIntake) : '–', '–', '–', 'DN900 + Pematang + prased ±' + LB.prased + ' L/dtk']], [150, 52, 52, 56, 160], [0, 4]);
+  par('Periode data ' + HD.t0.slice(8) + '–' + HD.t1.slice(8) + ' ' + nBln + '. ' +
+    (aw ? 'Muka air bendung rata-rata ' + lbF(aw.rata, 2) + ' m; ' + (jA ? jA + ' jam berada di bawah ambang awas kering (' + lbF(LB.awlr.awas, 2) + ' m)' : jW ? jW + ' jam berada di bawah ambang waspada kering (' + lbF(LB.awlr.waspada, 2) + ' m)' : 'seluruh pembacaan di atas ambang waspada kering') + (jT ? ' dan ' + jT + ' jam di atas ' + lbF(LB.awlr.tinggi, 2) + ' m (waspada tinggi)' : '') + '. ' : '') +
+    (hj ? 'Total hujan ' + lbF(totH, 0) + ' mm dalam ' + hHujan + ' hari hujan' + (hMaks ? ', tertinggi ' + lbF(hMaks.v) + ' mm pada ' + hMaks.t.slice(8) + '/' + hMaks.t.slice(5, 7) : '') + '. ' : '') +
+    (volTot ? 'Volume pengambilan air baku tercatat ±' + lbRibu(volTot) + ' m³ (' + HD.hariLogger + ' hari data logger).' : ''));
+  if (jA) rek.push('Muka air bendung sempat di bawah ambang awas kering: koordinasikan pola operasi PLTA Riam Kanan dengan BWS Kalimantan III dan siapkan Intake Darurat.');
+  else if (jW) rek.push('Muka air bendung sempat di bawah ambang waspada kering: pantau AWLR harian dan bersihkan bar screen lebih sering saat debit rendah.');
+  if (jT) rek.push('Muka air bendung tinggi: periksa sampah/lumpur di bar screen dan bak intake setelah banjir.');
+  // V
+  bab('V. KESIMPULAN DAN REKOMENDASI');
+  if (capT != null) lbPoin(b, 'Capaian pelaksanaan Form SOP pemeliharaan ' + capT + '%' + (rendah.length ? '; form dengan capaian di bawah 80%: ' + rendah.join(', ') + ' — perlu pengingat dan pengawasan Koordinator.' : '.'));
+  lbPoin(b, totTem ? totTem + ' temuan kerusakan perlu ditindaklanjuti dan dicatat penyelesaiannya pada bulan berikutnya.' : 'Tidak ada temuan kerusakan pada form SOP.');
+  if (KJ.length) lbPoin(b, KJ.length + ' kejadian gangguan dilaporkan; rincian di Bab II.C.');
+  rek.forEach(function (r) { lbPoin(b, r); });
+  if (!rek.length) lbPoin(b, 'Kinerja mesin, pompa, dan kondisi hidrometri dalam batas normal; operasi dan pemeliharaan dilanjutkan sesuai jadwal SOP.');
+  // VI
+  bab('VI. DOKUMENTASI');
+  lbGaya(b.appendParagraph('Foto dipilih otomatis dari foto bukti operator: diambil langsung dari kamera, memiliki koordinat GPS, paling tajam, dan mewakili tanggal berbeda; foto kerusakan diutamakan.'), { sz: 9, i: 1, c: '#444444', al: J });
   var nFoto = 0, adaFoto = D.some(function (x) { return ((x.isi || {}).foto || []).length; });
-  LB_SOP.forEach(function (f) { var L = per(f.k); if (!L.length) return; var pk = lbPilihFoto(f, L, f.t === 'k' ? 1 : 4); if (!pk.length) return;
+  LB_SOP.forEach(function (f) { var L = per(f.k); if (!L.length) return; var pk = lbPilihFoto(f, L, f.t === 'k' ? 1 : 2); if (!pk.length) return;
     lbGaya(b.appendParagraph(f.k.replace('FM.08-', '') + ' · ' + f.j + ' (' + f.g + ')'), { sz: 10, b: 1, sb: 6, sa: 2 });
-    var sel = []; for (var i = 0; i < pk.length; i += 2) sel.push([' ', ' ']);
-    var t = b.appendTable(sel); t.setBorderWidth(0);
-    pk.forEach(function (o, j) { var cell = t.getRow(Math.floor(j / 2)).getCell(j % 2), p = cell.getChild(0).asParagraph(); p.setText('');
+    var t = b.appendTable([[' ', ' ']]); t.setBorderWidth(0);
+    pk.forEach(function (o, j) { var cell = t.getRow(0).getCell(j % 2), p = cell.getChild(0).asParagraph(); p.setText('');
       try { var im = p.appendInlineImage(o.f.getBlob()), w = 228; im.setHeight(Math.round(w * im.getHeight() / im.getWidth())).setWidth(w); } catch (e) { return; }
       p.setAlignment(C); nFoto++;
-      var bt = o.i >= 0 ? 'Butir ' + (f.no ? f.no[o.i] : o.i + 1) + ': ' + String(f.a[o.i] || '').slice(0, 70) : ({ sebelum: 'Sebelum dikerjakan', sesudah: 'Sesudah dikerjakan', sesudah2: 'Sesudah dikerjakan', temuan: 'Temuan' }[o.s] || o.s);
+      var bt = { sebelum: 'Sebelum dikerjakan', sesudah: 'Sesudah dikerjakan', sesudah2: 'Sesudah dikerjakan', temuan: 'Temuan' }[o.s] || 'Pelaksanaan';
       lbGaya(cell.appendParagraph('Foto ' + nFoto + '. ' + bt + (o.rusak ? ' (temuan)' : '') + ' — ' + o.t.slice(8) + '/' + o.t.slice(5, 7) + '/' + o.t.slice(0, 4) + ', ' + o.p), { sz: 8, i: 1, al: C, ls: 1, sa: 4 }); });
-    for (var r = 0; r < t.getNumRows(); r++) for (var c2 = 0; c2 < 2; c2++) t.getRow(r).getCell(c2).setPaddingLeft(2).setPaddingRight(2);
+    t.getRow(0).getCell(0).setPaddingLeft(2).setPaddingRight(2); t.getRow(0).getCell(1).setPaddingLeft(2).setPaddingRight(2);
     t.setColumnWidth(0, 235).setColumnWidth(1, 235); });
-  if (!nFoto) lbGaya(b.appendParagraph('Belum ada foto bukti pada bulan ini.'), {});
-  lbGaya(b.appendParagraph('Demikian laporan ini disusun sebagai bahan evaluasi kinerja operasi dan pemeliharaan SPAM. Foto bukti selengkapnya telah diarsipkan; yang dimuat dalam laporan ini adalah foto terpilih yang paling mewakili pelaksanaan pekerjaan.'), { al: J, sb: 10 });
+  if (!nFoto) par('Belum ada foto bukti pada bulan ini.');
+  par('Demikian laporan ini disusun sebagai bahan evaluasi kinerja operasi dan pemeliharaan SPAM Regional Banjarbakula.').setSpacingBefore(10);
+  // ---- tanda tangan: kiri Mengetahui Kasi Distribusi (basah), kanan Disusun oleh Ade (ttd gambar) ----
   var tgl = Utilities.formatDate(new Date(), z, 'd') + ' ' + LB_BLN[+Utilities.formatDate(new Date(), z, 'M') - 1] + ' ' + Utilities.formatDate(new Date(), z, 'yyyy');
-  var kanan = LB.kanan.slice(); kanan[0] = 'Banjarbaru, ' + tgl;
   var tt = b.appendTable([[' ', ' ']]); tt.setBorderWidth(0); tt.setColumnWidth(0, 235).setColumnWidth(1, 235);
-  [LB.kiri, kanan].forEach(function (L, ci) { var cell = tt.getRow(0).getCell(ci); cell.getChild(0).asParagraph().setText(L[0] || ' ');
-    lbGaya(cell.getChild(0).asParagraph(), { al: C, sa: 0, sb: 36 });
-    lbGaya(cell.appendParagraph(L[1]), { al: C, sa: 0 });
-    lbGaya(cell.appendParagraph(' '), { al: C, sa: 0, sb: 48 });
+  [[LB.kiri, '', false], [LB.kanan, 'Banjarbaru, ' + tgl, true]].forEach(function (X, ci) { var L = X[0], cell = tt.getRow(0).getCell(ci), p1 = cell.getChild(0).asParagraph();
+    p1.setText(X[1] || ' '); lbGaya(p1, { al: C, sa: 0, sb: 30 });
+    lbGaya(cell.appendParagraph(L[0]), { al: C, sa: 0 }); lbGaya(cell.appendParagraph(L[1]), { al: C, sa: 0 });
+    var ps = cell.appendParagraph(''); ps.setAlignment(C).setSpacingBefore(0).setSpacingAfter(0);
+    if (X[2]) { try { var ti = ps.appendInlineImage(DriveApp.getFileById(LB.ttdAde).getBlob()), tw = 120; ti.setHeight(Math.round(tw * ti.getHeight() / ti.getWidth())).setWidth(tw); } catch (e) { ps.setSpacingBefore(52); } }
+    else ps.setSpacingBefore(52);
     var nm = cell.appendParagraph(L[2]); lbGaya(nm, { b: 1, al: C, sa: 0 }); nm.editAsText().setUnderline(true);
     if (L[3]) lbGaya(cell.appendParagraph(L[3]), { al: C, sa: 0 }); });
   doc.saveAndClose();
-  // ---- ekspor Word + PDF, hapus salinan Google Doc ----
+  // ---- simpan PDF saja; salinan Google Doc dibuang ----
   var pdf = out.createFile(salin.getAs('application/pdf').setName(nama + '.pdf'));
-  var docx = out.createFile(UrlFetchApp.fetch('https://docs.google.com/document/d/' + salin.getId() + '/export?format=docx', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } }).getBlob().setName(nama + '.docx'));
   salin.setTrashed(true);
-  // ---- buang folder foto bulan ini ke Trash (hanya bila laporan sudah tersimpan) ----
-  // foto disimpan 6 bulan: saat laporan bulan M dibuat, yang dibuang adalah folder foto bulan M-6
+  // foto disimpan 6 bulan: saat laporan bulan M dibuat, yang dibuang adalah folder foto bulan M-6 (hanya bila laporan bulan itu sudah ada)
   var dh = new Date(+bln.slice(0, 4), +bln.slice(5) - 1 - 6, 15), blnHapus = Utilities.formatDate(dh, 'Asia/Makassar', 'yyyy-MM');
   var status = 'Laporan dibuat (uji, foto tidak dihapus)', fb = folderFoto().getFoldersByName(blnHapus), nBulan = 0;
   if (hapus) {
@@ -649,11 +760,11 @@ function buatLaporanBulanan(bln, hapus) {
     if (pdf.getSize() < 5000 || (adaFoto && !nFoto)) status = 'GAGAL: laporan/foto tidak lengkap, foto TIDAK dihapus';
     else if (fb.hasNext() && !adaLapLama) status = 'Laporan dibuat; folder foto ' + blnHapus + ' TIDAK dihapus karena laporan bulan itu belum ada';
     else { status = 'Laporan dibuat; foto ' + bln + ' disimpan 6 bulan; folder foto ' + blnHapus + ' tidak ada';
-      while (fb.hasNext()) { var fol = fb.next(), it = fol.getFiles(), sub = fol.getFolders(); while (sub.hasNext()) { var sf = sub.next().getFiles(); while (sf.hasNext()) { sf.next(); nBulan++; } } while (it.hasNext()) { it.next(); nBulan++; }
+      while (fb.hasNext()) { var fol = fb.next(), it = fol.getFiles(), sb = fol.getFolders(); while (sb.hasNext()) { var sf = sb.next().getFiles(); while (sf.hasNext()) { sf.next(); nBulan++; } } while (it.hasNext()) { it.next(); nBulan++; }
         fol.setTrashed(true); status = 'Laporan dibuat; folder foto ' + blnHapus + ' (' + nBulan + ' foto, umur 6 bulan) dibuang ke Trash'; } } }
-  log.appendRow([bln, new Date(), docx.getUrl(), pdf.getUrl(), nForm, nFoto, nBulan || '', status]);
-  try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'OPS Bakula: Laporan Bulanan Pemeliharaan SPAM ' + nBln,
-    'Laporan bulanan sudah dibuat otomatis.\n\nWord: ' + docx.getUrl() + '\nPDF: ' + pdf.getUrl() + '\n\nForm SOP: ' + nForm + ' · foto dimuat: ' + nFoto + '\nStatus: ' + status +
+  log.appendRow([bln, new Date(), '', pdf.getUrl(), nForm, nFoto, nBulan || '', status]);
+  try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'OPS Bakula: Laporan Bulanan O&P SPAM ' + nBln,
+    'Laporan bulanan (PDF) sudah dibuat otomatis:\n' + pdf.getUrl() + '\n\nForm SOP: ' + nForm + ' · foto dimuat: ' + nFoto + '\nStatus: ' + status +
     '\n\nFoto disimpan 6 bulan; folder foto yang dibuang masih bisa dipulihkan dari Trash Google Drive selama 30 hari.'); } catch (e) {}
   return status + ' · ' + pdf.getUrl();
 }
