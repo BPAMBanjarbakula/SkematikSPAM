@@ -753,7 +753,7 @@ function buatLaporanBulanan(bln, hapus) {
     lbGaya(cell.appendParagraph(L[0]), { al: C, sa: 0 }); lbGaya(cell.appendParagraph(L[1]), { al: C, sa: 0 });
     var ps = cell.appendParagraph(''); ps.setAlignment(C).setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1);
     if (X[2] && ttdBlob) { var ti = ps.appendInlineImage(ttdBlob), r0 = ti.getHeight() / ti.getWidth(); ttdW = Math.min(160, Math.round(ttdH / r0)); ti.setWidth(ttdW).setHeight(Math.round(ttdW * r0)); ttdH = Math.round(ttdW * r0); }
-    else { ps.setText(' '); ps.editAsText().setFontSize(1); ps.setSpacingBefore(Math.max(0, ttdH - 2)); }
+    else { ps.setText(' '); ps.editAsText().setFontSize(1); ps.setSpacingBefore(Math.max(0, ttdH - 14)); }
     var nm = cell.appendParagraph(L[2]); lbGaya(nm, { b: 1, al: C, sa: 0 }); nm.editAsText().setUnderline(true);
     if (L[3]) { var np = cell.appendParagraph(L[3]); lbGaya(np, { al: C, sa: 0 }); np.editAsText().setUnderline(false); } });
   var akhirP = b.getChild(b.getNumChildren() - 1); if (akhirP.getType() === DocumentApp.ElementType.PARAGRAPH) { akhirP = akhirP.asParagraph(); akhirP.setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1); if (!akhirP.getText()) { akhirP.setText(' '); akhirP.editAsText().setFontSize(1); } }
