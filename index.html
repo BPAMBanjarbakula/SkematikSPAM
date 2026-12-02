@@ -2206,7 +2206,7 @@ if(P<2){var l=document.createElement("link");l.rel="stylesheet";l.href="https://
       <h2>Sumber data</h2>
       <ul class="muted" style="padding-left:18px;margin:0">
         <li>Geometri: SHP Tracking Jaringan Pipa BPAM Banjarbakula (QGIS, Jan 2023) dan track GPS 16 Jan 2023.</li>
-        <li>Telemetri: AWLR Bendung Karang Intan (BWS Kalimantan III, per 5 menit) dan logger flowmeter Onpoint DN900 &amp; Offtake Pematang (per jam, via laporan otomatis Telegram).</li>
+        <li>Telemetri: AWLR Bendung Karang Intan (BWS Kalimantan III, per 5 menit) dan logger flowmeter Onpoint DN900 &amp; Offtake Pematang (per 15 menit, langsung dari server logger Onpoint; cadangan laporan otomatis Telegram).</li>
         <li>Atribut: RPAM BPAM 2024, Sekilas BPAM Banjarbakula (2023), RKBMD 2026, data teknis SIPA, data BPKP, profil diameter dari Seksi Distribusi.</li>
         <li>Panjang dihitung geodesik (elipsoid WGS84) dari geometri.</li>
         <li>Kinerja tampilan menyesuaikan perangkat secara otomatis (Penuh, Hemat, Ringan); bisa diatur di tab Layer.</li>
@@ -3051,7 +3051,7 @@ Object.assign(window, {liveIcon, setLive, nf, I, esc, WIDE0});
   $("#tlGo").onclick = () => { map.flyTo(LL, 16, {duration:1.4}); map.once("moveend", () => mk.openPopup()); };
 })();
 
-// ---------- flowmeter Onpoint (dibaca dari grup Telegram oleh GitHub Actions tiap jam)
+// ---------- flowmeter Onpoint (API logger Onpoint; cadangan: grup Telegram via GitHub Actions)
 (function(){
   const URLF = "https://raw.githubusercontent.com/BPAMBanjarbakula/SkematikSPAM/telemetri/flow.json";
   const ST = {
@@ -3120,12 +3120,12 @@ Object.assign(window, {liveIcon, setLive, nf, I, esc, WIDE0});
   }
   function popup(id){
     const s = ST[id], st = D && D.stations[id], l = st && st.last;
-    if (!l) return `<div class="pp"><div class="phd" style="--c:#1c7ed6"><span class="pic" style="background:#1c7ed6">FM</span><div><h3>${s.nama}</h3><div class="sub">Logger Onpoint</div></div></div><div class="pbd"><div class="note">Data belum tersedia. Sambungan Telegram sedang disiapkan.</div></div></div>`;
+    if (!l) return `<div class="pp"><div class="phd" style="--c:#1c7ed6"><span class="pic" style="background:#1c7ed6">FM</span><div><h3>${s.nama}</h3><div class="sub">Logger Onpoint</div></div></div><div class="pbd"><div class="note">Data belum tersedia. Server logger Onpoint dan cadangan Telegram belum menjawab.</div></div></div>`;
     const age = (Date.now() - l.t)/36e5;
     const sinyal = l.rssi == null ? "–" : `${nf(l.rssi,0)} dBm (${l.rssi >= -75 ? "baik" : l.rssi >= -85 ? "cukup" : "lemah"})`;
     const DZ = id === "dn900" ? darurat() : null;
     const rows = [["Debit", `<b>${nf(l.flow,1)} L/dtk</b>`]].concat(DZ ? [["Intake darurat", DZ.st === "darurat" ? `<b style="color:#e8590c">BEROPERASI</b> ±${DZ.n} pompa` : DZ.st === "henti" ? `<b style="color:#e03131">intake utama berhenti</b>` : "siaga"]] : []).concat([["Total volume", l.cons != null ? nf(l.cons,0) + " m³" : "–"], ["Pembacaan", fmtT(l.t) + (age > 3 ? ' <span style="color:#f59f00">' + I("warn") + "</span>" : "")], ["Baterai logger", l.batt != null ? nf(l.batt,2) + " V" : "–"], ["Sinyal", sinyal], ["Suhu logger", l.temp != null ? nf(l.temp,1) + " °C" : "–"]]);
-    return `<div class="pp"><div class="phd" style="--c:#1c7ed6"><span class="pic" style="background:#1c7ed6">FM</span><div><h3>${s.nama}</h3><div class="sub">Telemetri debit · per jam</div></div></div><div class="pbd"><div class="chips"><span class="chip">LIVE</span><span class="chip">Onpoint</span></div><div class="awc fwc"><div class="awtab"><button data-r="1">24 jam</button><button data-r="7" class="on">7 hari</button><button data-r="30">30 hari</button></div><div class="awtr">Memuat tren…</div><svg class="fwSvg" viewBox="0 0 300 132" preserveAspectRatio="none"></svg></div><table>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table><p style="font-size:12px;color:var(--muted);margin:8px 0 0">${s.ket}</p><div class="src">Sumber: logger Onpoint (laporan otomatis grup Telegram BPAM Banjarbakula), diperbarui tiap jam</div></div></div>`;
+    return `<div class="pp"><div class="phd" style="--c:#1c7ed6"><span class="pic" style="background:#1c7ed6">FM</span><div><h3>${s.nama}</h3><div class="sub">Telemetri debit · per 15 menit</div></div></div><div class="pbd"><div class="chips"><span class="chip">LIVE</span><span class="chip">Onpoint</span></div><div class="awc fwc"><div class="awtab"><button data-r="1">24 jam</button><button data-r="7" class="on">7 hari</button><button data-r="30">30 hari</button></div><div class="awtr">Memuat tren…</div><svg class="fwSvg" viewBox="0 0 300 132" preserveAspectRatio="none"></svg></div><table>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table><p style="font-size:12px;color:var(--muted);margin:8px 0 0">${s.ket}</p><div class="src">Sumber: ${D && D.src === "onpoint" ? "server logger Onpoint (bpambanjarbakula.onpoint.co.id), data per 15 menit, diperbarui tiap jam" : "logger Onpoint lewat laporan otomatis grup Telegram (cadangan), per jam"}</div></div></div>`;
   }
   function render(){
     const rows = [];
@@ -3402,7 +3402,24 @@ Object.assign(window, {liveIcon, setLive, nf, I, esc, WIDE0});
   $("#nrcClose").onclick = nrcClose; $("#nrc").addEventListener("click", e => { if (e.target.id === "nrc") nrcClose(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && window.__nrcOpen) nrcClose(); });
   $("#tlNrc").onclick = () => window.nrcOpen();
-  async function load(){ try{ const r = await fetch(URLF + "?t=" + Math.floor(Date.now()/3e5), {cache:"no-store"}); if (r.ok){ D = await r.json(); render(); } }catch(e){} }
+  // sumber utama: API logger Onpoint (data 15 menit) lewat fungsi Netlify; cadangan: flow.json dari grup Telegram
+  const URLO = "https://geospambanjarbakula.netlify.app/.netlify/functions/onpoint?mode=flow";
+  const getJ = (u, ms) => Promise.race([fetch(u, {cache:"no-store"}).then(r => r.ok ? r.json() : null), new Promise(r => setTimeout(() => r(null), ms))]).catch(() => null);
+  async function load(){
+    try{
+      const [tg, op] = await Promise.all([getJ(URLF + "?t=" + Math.floor(Date.now()/3e5), 15000), getJ(URLO + "&t=" + Math.floor(Date.now()/3e5), 25000)]);
+      let N = tg ? Object.assign({}, tg, {src:"telegram"}) : null;
+      if (op && op.stations){
+        N = N || {stations:{}, harian:{}};
+        N.stations = Object.assign({}, N.stations);
+        Object.entries(op.stations).forEach(([k, v]) => { const o = N.stations[k];
+          if (v && v.last && (!o || !o.last || v.last.t >= o.last.t)) N.stations[k] = v; });
+        N.harian = Object.assign({}, N.harian || {}, op.harian || {});
+        N.updated = Math.max(N.updated || 0, op.updated || 0); N.src = "onpoint";
+      }
+      if (N){ D = N; render(); }
+    }catch(e){}
+  }
   load(); setInterval(load, 10*60e3);
 })();
 
