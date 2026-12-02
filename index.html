@@ -989,6 +989,12 @@ body:not(.dark) .wxd,body:not(.dark) .wxfoot div{background:rgba(11,58,99,.06)}
 .pp table.bkkor td small{display:block;font-size:9.5px;opacity:.6}
 .pp table.bkkor tr.now td{background:rgba(250,176,5,.14);font-weight:600}
 .pp table.bkkor tr.obs td{background:rgba(77,171,247,.12)}
+.pp .hcs{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 4px}
+.pp .hc{font-size:10.5px;padding:2px 7px;border-radius:999px;border:1px solid rgba(255,255,255,.14);white-space:nowrap}
+.pp .hc.ok{color:#8ce99a;background:rgba(55,178,77,.12);border-color:rgba(55,178,77,.35)}
+.pp .hc.warn{color:#ffd43b;background:rgba(250,176,5,.12);border-color:rgba(250,176,5,.4)}
+.pp .hc.bad{color:#ffa8a8;background:rgba(224,49,49,.14);border-color:rgba(224,49,49,.45)}
+.al .alpos{display:block;font-size:10.5px;opacity:.7;margin-top:1px}
 </style>
 <style>
 :root{
@@ -3118,6 +3124,33 @@ Object.assign(window, {liveIcon, setLive, nf, I, esc, WIDE0});
     const d = series.map((p,i) => (i?"L":"M") + X(p.t).toFixed(1) + "," + Y(p.flow).toFixed(1)).join("");
     return `<svg viewBox="0 0 300 80" preserveAspectRatio="none" style="width:100%;height:80px;display:block;margin:6px 0"><defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4dabf7" stop-opacity=".4"/><stop offset="1" stop-color="#4dabf7" stop-opacity="0"/></linearGradient></defs><path d="${d}L300,80L0,80Z" fill="url(#fg)"/><path d="${d}" fill="none" stroke="#1c7ed6" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div style="display:flex;justify-content:space-between;font-size:10.5px;color:#868e96"><span>${fmtT(xs[0])}</span><span>min ${nf(Math.min(...ys),0)} · maks ${nf(Math.max(...ys),0)} L/dtk</span></div>`;
   }
+  // ===== arsip harian logger Onpoint (cabang telemetri, diperbarui tiap jam oleh GitHub Actions)
+  const URLH = "https://raw.githubusercontent.com/BPAMBanjarbakula/SkematikSPAM/telemetri/arsip/onpoint_harian.csv";
+  let ARH = null;
+  async function loadArsip(){ try{ const r = await fetch(URLH + "?t=" + Math.floor(Date.now()/36e5), {cache:"no-store"}); if (!r.ok) return;
+    const L = (await r.text()).trim().split(/\r?\n/), H = L.shift().split(",");
+    ARH = L.map(x => { const v = x.split(","), o = {}; H.forEach((h,i) => o[h] = v[i] === "" || v[i] == null ? null : (i ? +v[i] : v[i])); return o; });
+    window.__opHarian = ARH; if (window.alertsRefresh) window.alertsRefresh(); }catch(e){} }
+  // ambang resmi Onpoint (onpoint.alarm.threshold): sinyal & suhu logger
+  const SIG = r => r == null ? null : r >= -65 ? ["sangat baik","ok"] : r >= -75 ? ["baik","ok"] : r >= -85 ? ["cukup","ok"] : r >= -110 ? ["lemah","warn"] : ["tidak ada","bad"];
+  const SUHU = c => c == null ? null : c > 41 ? ["bahaya","bad"] : c > 36 ? ["waspada","warn"] : ["normal","ok"];
+  const BATT_LO = 6.6; // perkiraan batas bawah baterai logger (perlu dikonfirmasi vendor Onpoint)
+  function sehat(id){
+    const st = D && D.stations[id], l = st && st.last; if (!l) return null;
+    const H = (ARH || []).filter(r => r[id + "_jam_data"] != null);
+    const k7 = H.slice(-8, -1), avail = k7.length ? k7.reduce((a,r) => a + Math.min(24, r[id + "_jam_data"] || 0), 0) / (k7.length*24) * 100 : null;
+    const b30 = H.slice(-31, -24).map(r => r[id + "_baterai_min_v"]).filter(v => v != null), bNow = l.batt;
+    const bTr = b30.length && bNow != null ? bNow - b30.reduce((a,b) => a+b, 0)/b30.length : null;
+    // volume dari totalizer
+    const S = (st.series || []).filter(p => p.cons != null), dk = t => new Date(t + 8*36e5).toISOString().slice(0,10), today = dk(Date.now());
+    const prevLast = S.filter(p => dk(p.t) < today).slice(-1)[0], volToday = prevLast && l.cons != null ? l.cons - prevLast.cons : null;
+    const yRec = H.filter(r => r.tanggal < today).slice(-1)[0];
+    const mon = today.slice(0,7), volMon = H.filter(r => r.tanggal.startsWith(mon) && r.tanggal < today).reduce((a,r) => a + (r[id + "_volume_m3"] || 0), 0) + (volToday || 0);
+    const ly = H.filter(r => r.tanggal.startsWith((+mon.slice(0,4) - 1) + mon.slice(4))).map(r => r[id + "_debit_rata_lps"]).filter(v => v != null);
+    return {sig:SIG(l.rssi), suhu:SUHU(l.temp), sub:l.sub === "Sub", batt:bNow, bTr, bLow: bNow != null && bNow < BATT_LO, avail, volToday, yRec, volMon, mon,
+      lyAvg: ly.length >= 10 ? ly.reduce((a,b) => a+b, 0)/ly.length : null, since: H.length ? H.find(r => (r[id + "_jam_data"] || 0) > 0) : null};
+  }
+  window.__loggerSehat = sehat;
   function popup(id){
     const s = ST[id], st = D && D.stations[id], l = st && st.last;
     if (!l) return `<div class="pp"><div class="phd" style="--c:#1c7ed6"><span class="pic" style="background:#1c7ed6">FM</span><div><h3>${s.nama}</h3><div class="sub">Logger Onpoint</div></div></div><div class="pbd"><div class="note">Data belum tersedia. Server logger Onpoint dan cadangan Telegram belum menjawab.</div></div></div>`;
@@ -3125,7 +3158,20 @@ Object.assign(window, {liveIcon, setLive, nf, I, esc, WIDE0});
     const sinyal = l.rssi == null ? "–" : `${nf(l.rssi,0)} dBm (${l.rssi >= -75 ? "baik" : l.rssi >= -85 ? "cukup" : "lemah"})`;
     const DZ = id === "dn900" ? darurat() : null;
     const rows = [["Debit", `<b>${nf(l.flow,1)} L/dtk</b>`]].concat(DZ ? [["Intake darurat", DZ.st === "darurat" ? `<b style="color:#e8590c">BEROPERASI</b> ±${DZ.n} pompa` : DZ.st === "henti" ? `<b style="color:#e03131">intake utama berhenti</b>` : "siaga"]] : []).concat([["Total volume", l.cons != null ? nf(l.cons,0) + " m³" : "–"], ["Pembacaan", fmtT(l.t) + (age > 3 ? ' <span style="color:#f59f00">' + I("warn") + "</span>" : "")], ["Baterai logger", l.batt != null ? nf(l.batt,2) + " V" : "–"], ["Sinyal", sinyal], ["Suhu logger", l.temp != null ? nf(l.temp,1) + " °C" : "–"]]);
-    return `<div class="pp"><div class="phd" style="--c:#1c7ed6"><span class="pic" style="background:#1c7ed6">FM</span><div><h3>${s.nama}</h3><div class="sub">Telemetri debit · per 15 menit</div></div></div><div class="pbd"><div class="chips"><span class="chip">LIVE</span><span class="chip">Onpoint</span></div><div class="awc fwc"><div class="awtab"><button data-r="1">24 jam</button><button data-r="7" class="on">7 hari</button><button data-r="30">30 hari</button></div><div class="awtr">Memuat tren…</div><svg class="fwSvg" viewBox="0 0 300 132" preserveAspectRatio="none"></svg></div><table>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table><p style="font-size:12px;color:var(--muted);margin:8px 0 0">${s.ket}</p><div class="src">Sumber: ${D && D.src === "onpoint" ? "server logger Onpoint (bpambanjarbakula.onpoint.co.id), data per 15 menit, diperbarui tiap jam" : "logger Onpoint lewat laporan otomatis grup Telegram (cadangan), per jam"}</div></div></div>`;
+    const K = sehat(id), chip = (t, c) => `<span class="hc ${c}">${t}</span>`, BL = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+    const kes = K ? `<div class="bkh">Kesehatan logger</div><div class="hcs">` +
+      (K.sig ? chip("Sinyal " + K.sig[0], K.sig[1]) : "") + (K.suhu ? chip("Suhu " + K.suhu[0], K.suhu[1]) : "") +
+      chip(K.sub ? "Terendam air" : "Tidak terendam", K.sub ? "bad" : "ok") +
+      (K.batt != null ? chip("Baterai " + nf(K.batt,2) + " V" + (K.bTr != null && Math.abs(K.bTr) >= 0.05 ? (K.bTr < 0 ? " ▼" : " ▲") + nf(Math.abs(K.bTr),2) + " /30 hr" : ""), K.bLow ? "warn" : "ok") : "") +
+      (K.avail != null ? chip("Data 7 hari " + nf(K.avail,0) + "%", K.avail >= 95 ? "ok" : K.avail >= 80 ? "warn" : "bad") : "") +
+      (age > 3 ? chip("Terlambat " + nf(age,0) + " jam", "bad") : "") + `</div>` +
+      `<div class="bkh">Volume (totalizer)</div><table>` +
+      `<tr><td>Hari ini s.d. ${fmtJam(l.t)}</td><td><b>${K.volToday != null ? nf(K.volToday,0) + " m³" : "–"}</b></td></tr>` +
+      (K.yRec ? `<tr><td>Kemarin (${K.yRec.tanggal.slice(8)}/${K.yRec.tanggal.slice(5,7)})</td><td>${K.yRec[id + "_volume_m3"] != null ? nf(K.yRec[id + "_volume_m3"],0) + " m³" : "–"} · rata-rata ${nf(K.yRec[id + "_debit_rata_lps"],1)} L/dtk</td></tr>` : "") +
+      `<tr><td>Bulan ${BL[+K.mon.slice(5)-1]} (berjalan)</td><td>${nf(K.volMon,0)} m³</td></tr>` +
+      (K.lyAvg != null ? `<tr><td>${BL[+K.mon.slice(5)-1]} tahun lalu</td><td>rata-rata ${nf(K.lyAvg,1)} L/dtk</td></tr>` : "") +
+      `</table>` : "";
+    return `<div class="pp"><div class="phd" style="--c:#1c7ed6"><span class="pic" style="background:#1c7ed6">FM</span><div><h3>${s.nama}</h3><div class="sub">Telemetri debit · per 15 menit</div></div></div><div class="pbd"><div class="chips"><span class="chip">LIVE</span><span class="chip">Onpoint</span></div><div class="awc fwc"><div class="awtab"><button data-r="1">24 jam</button><button data-r="7" class="on">7 hari</button><button data-r="30">30 hari</button></div><div class="awtr">Memuat tren…</div><svg class="fwSvg" viewBox="0 0 300 132" preserveAspectRatio="none"></svg></div><table>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>${kes}<p style="font-size:12px;color:var(--muted);margin:8px 0 0">${s.ket}</p><div class="src">Sumber: ${D && D.src === "onpoint" ? "server logger Onpoint (bpambanjarbakula.onpoint.co.id), data per 15 menit, diperbarui tiap jam" : "logger Onpoint lewat laporan otomatis grup Telegram (cadangan), per jam"}</div></div></div>`;
   }
   function render(){
     const rows = [];
@@ -3170,12 +3216,26 @@ Object.assign(window, {liveIcon, setLive, nf, I, esc, WIDE0});
         if (d <= -0.2) al.push(["bad", id, `Debit ${nm} turun ${nf(-d*100,0)}% dari rata-rata 24 jam`]);
         else if (d >= 0.25) al.push(["warn", id, `Debit ${nm} naik ${nf(d*100,0)}% dari rata-rata 24 jam`]); }
       if (l.rssi != null && l.rssi < -95) al.push(["warn", id, `Sinyal logger ${nm} sangat lemah (${nf(l.rssi,0)} dBm)`]);
+      const K = sehat(id);
+      if (K){
+        if (K.sub) al.push(["bad", id, `Logger ${nm} terendam air · periksa bak/panel logger`]);
+        if (K.suhu && K.suhu[1] === "bad") al.push(["warn", id, `Suhu logger ${nm} ${nf(l.temp,1)} °C (${K.suhu[0]}) · beri peneduh/ventilasi`]);
+        if (K.bLow) al.push(["warn", id, `Baterai logger ${nm} rendah (${nf(K.batt,2)} V) · siapkan penggantian`]);
+        else if (K.bTr != null && K.bTr <= -0.25) al.push(["warn", id, `Baterai logger ${nm} turun ${nf(-K.bTr,2)} V dalam 30 hari`]);
+        if (K.avail != null && K.avail < 80) al.push(["warn", id, `Data logger ${nm} hanya ${nf(K.avail,0)}% lengkap dalam 7 hari`]);
+      }
     });
     if (DZ && DZ.st === "darurat") al.push(["warn","dn900",`Intake darurat beroperasi ±${DZ.n} pompa · ${nf(DZ.q,0)} L/dtk masuk IPA sejak ${fmtJam(DZ.tOn)} WITA`]);
     if (DZ && DZ.st === "henti") al.push(["bad","dn900",`Intake utama berhenti sejak ${fmtJam(DZ.t0)} WITA · belum ada aliran ke IPA Pinus`]);
     if (DZ && DZ.st === "rendah") al.push(["bad","dn900",`Debit masuk IPA rendah ${nf(DZ.q,0)} L/dtk setelah gangguan intake`]);
     (window.__extAlerts || []).forEach(a => al.push(a));
-    $("#tlAl").innerHTML = al.map(([k,id,t]) => `<div class="al ${k}" data-id="${id}">${I(k === "bad" ? "warn" : "info")}<span>${t}</span></div>`).join("");
+    const POS = (id, t) => /Baterai|Sinyal|Suhu logger|terendam|Data logger|terputus|tidak mengirim/.test(t) ? "POS.08.PRO-04 Pemeliharaan M&E (instrumen)" :
+      /darurat/i.test(t) ? "POS.08.TRS-03 Pengoperasian Intake Darurat · TRS-09" :
+      id === "dn900" ? "POS.08.TRS-09 Penanggulangan Darurat Air Baku · TRS-05" :
+      id === "pematang" ? "POS.08.TRS-07 Pengoperasian BGT · TU-02" :
+      id === "awlr" ? "POS.08.TRS-01 Pengoperasian Intake Bendung · TRS-09" : "";
+    window.__posRef = POS;
+    $("#tlAl").innerHTML = al.map(([k,id,t]) => { const ps = POS(id, t); return `<div class="al ${k}" data-id="${id}">${I(k === "bad" ? "warn" : "info")}<span>${t}${ps ? `<small class="alpos">${ps}</small>` : ""}</span></div>`; }).join("");
     document.querySelectorAll(".lv").forEach(e => e.classList.remove("warn"));
     al.forEach(([k,id]) => { const b = document.getElementById("lv_" + id); if (b && k === "bad") b.closest(".lv").classList.add("warn"); });
     $("#tele").classList.toggle("hasal", al.some(a => a[0] === "bad"));
@@ -3419,6 +3479,7 @@ Object.assign(window, {liveIcon, setLive, nf, I, esc, WIDE0});
       }
       if (N){ D = N; render(); }
     }catch(e){}
+    if (!ARH || Date.now() - (loadArsip.t || 0) > 36e5){ loadArsip.t = Date.now(); loadArsip(); }
   }
   load(); setInterval(load, 10*60e3);
 })();
@@ -4772,9 +4833,10 @@ window.anlOpen = function(){ const m = document.getElementById("anl"); m.hidden 
       {n:"Hujan pos PCH Liang Anggang", b:"LIVE", m:"ARR HGT645 · harian", cols:["Tanggal","Hujan (mm)"], get:async () => daily(await hy(), "pg", 1)},
       {n:"Hujan pos ULM Banjarbaru", b:"LIVE", m:"ARR HGT205 · harian", cols:["Tanggal","Hujan (mm)"], get:async () => daily(await hy(), "pu", 1)}]},
     {g:"BPAM Banjarbakula · flowmeter & laboratorium", items:[
-      {n:"Debit IPA Pinus (flowmeter DN900)", b:"LIVE", m:"Telemetri flowmeter · per jam · 7 hari", cols:["Waktu (WITA)","Debit (L/dtk)","Totalizer (m³)"], get:async () => { const D = window.__teleD && window.__teleD(); if (!D) throw new Error("telemetri belum dimuat"); return D.stations.dn900.series.slice().reverse().map(p => [W8(p.t), nf(p.flow,1), nf(p.cons,0)]); }},
-      {n:"Debit PTAM Bandarmasih (Pematang)", b:"LIVE", m:"Telemetri flowmeter · per jam · 7 hari", cols:["Waktu (WITA)","Debit (L/dtk)","Totalizer (m³)"], get:async () => { const D = window.__teleD && window.__teleD(); if (!D) throw new Error("telemetri belum dimuat"); return D.stations.pematang.series.slice().reverse().map(p => [W8(p.t), nf(p.flow,1), nf(p.cons,0)]); }},
+      {n:"Debit IPA Pinus (flowmeter DN900)", b:"LIVE", m:"Server logger Onpoint · per 15 menit · 7 hari (arsip lengkap per bulan di cabang telemetri › arsip/onpoint)", cols:["Waktu (WITA)","Debit (L/dtk)","Totalizer (m³)"], get:async () => { const D = window.__teleD && window.__teleD(); if (!D) throw new Error("telemetri belum dimuat"); return D.stations.dn900.series.slice().reverse().map(p => [W8(p.t), nf(p.flow,1), nf(p.cons,0)]); }},
+      {n:"Debit PTAM Bandarmasih (Pematang)", b:"LIVE", m:"Server logger Onpoint · per 15 menit · 7 hari", cols:["Waktu (WITA)","Debit (L/dtk)","Totalizer (m³)"], get:async () => { const D = window.__teleD && window.__teleD(); if (!D) throw new Error("telemetri belum dimuat"); return D.stations.pematang.series.slice().reverse().map(p => [W8(p.t), nf(p.flow,1), nf(p.cons,0)]); }},
       {n:"Rekap debit harian intake", b:"LIVE", m:"Rata-rata harian DN900, Pematang, muka air bendung", cols:["Tanggal","DN900 (L/dtk)","Pematang (L/dtk)","Muka air (m)"], get:async () => { const D = window.__teleD && window.__teleD(); if (!D) throw new Error("telemetri belum dimuat"); return Object.entries(D.harian || {}).sort().reverse().map(([k,v]) => [k, nf(v.dn900 && v.dn900.q,1), nf(v.pematang && v.pematang.q,1), nf(v.lvl)]); }},
+      {n:"Arsip harian logger Onpoint (sejak Jul 2023)", b:"ARSIP", m:"Server Onpoint · debit rata/min/maks, volume totalizer, baterai, sinyal, suhu per hari · DN900 sejak Nov 2025, Pematang sejak Jul 2023", cols:["Tanggal","DN900 rata (L/dtk)","DN900 volume (m³)","DN900 jam data","Pematang rata (L/dtk)","Pematang volume (m³)","Pematang jam data","Baterai DN900 (V)","Baterai Pematang (V)"], get:async () => { const H = window.__opHarian; if (!H) throw new Error("arsip belum dimuat"); return H.slice().reverse().map(r => [r.tanggal, nf(r.dn900_debit_rata_lps,1), nf(r.dn900_volume_m3,0), nf(r.dn900_jam_data,1), nf(r.pematang_debit_rata_lps,1), nf(r.pematang_volume_m3,0), nf(r.pematang_jam_data,1), nf(r.dn900_baterai_min_v,2), nf(r.pematang_baterai_min_v,2)]); }},
       {n:"Kualitas air harian (Lab BPAM)", b:"LAB", m:"Air baku intake & Reservoir 1000/2000 · harian Mei–Sep 2026 · Google Sheet lab + laporan Mei", cols:["Tanggal","Kekeruhan air baku (NTU)","Warna air baku (TCU)","Kekeruhan R1000","Kekeruhan R2000","Sisa klor R1000 (mg/L)","Sisa klor R2000 (mg/L)"], get:async () => (await kq()).H.rows.slice().reverse().map(r => [r.k, nf(r.b.tu), nf(r.b.wa,1), nf(r.r1.tu), nf(r.r2.tu), nf(r.r1.cl), nf(r.r2.cl)])},
       {n:"Kualitas air curah di offtaker (mingguan)", b:"LAB", m:"PTAM Intan Banjar · pH, kekeruhan, sisa klor, Fe, Mn", cols:["Periode","Titik","pH","Kekeruhan (NTU)","Sisa klor (mg/L)","Besi (mg/L)","Mangan (mg/L)"], get:async () => (await kq()).M.flatMap(w => w.pts.map(p => [w.lbl, p.nm, nf(p.ph), nf(p.tu), nf(p.cl), nf(p.fe,3), nf(p.mn,3)]))}]},
     {g:"Laboratorium eksternal terakreditasi", items:[

@@ -79,3 +79,6 @@ label.f.err input{border-color:var(--er);background:var(--erb)}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%) translateY(20px);opacity:0;z-index:30;background:#0f1f33;color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;max-width:90vw;transition:.2s;pointer-events:none}
 .toast.on{opacity:1;transform:translateX(-50%)}
 .q{display:flex;align-items:center;gap:8px;font-size:14px}
+.card.live .lvv{display:flex;flex-direction:column;gap:2px}
+.card.live .lvv b{font-size:18px}
+.card.live .lvv small{font-size:11px;opacity:.7}

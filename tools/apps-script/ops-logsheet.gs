@@ -152,7 +152,7 @@ function kirimIntake(ss, p, akun) {
     var blokA = n ? sh.getRange(BARIS_AWAL, 1, n, 2).getValues() : [];
     var blokJ = n ? sh.getRange(BARIS_AWAL, 2, n, 1).getDisplayValues() : [];
     var blokD = n ? sh.getRange(BARIS_AWAL, 4, n, 31).getValues() : [];
-    var blokK = n ? sh.getRange(BARIS_AWAL, 37, n, 3).getValues() : [];
+    var blokK = n ? sh.getRange(BARIS_AWAL, 37, n, 6).getValues() : [];
 
     // kiriman ulang dari antrean HP: anggap sudah tersimpan
     for (var i = 0; i < n; i++) if (p.id && blokK[i][0] === p.id) return { ok: true, ulang: true };
@@ -171,7 +171,10 @@ function kirimIntake(ss, p, akun) {
       barisD.push(q.st, on ? angka(q.tek) : '', on ? angka(q.v) : '', on ? angka(q.a) : '', on ? angka(q.hz) : '');
     }
     barisD.push(angka(d.tekJar), angka(d.debit), String(d.catatan || '').slice(0, 500));
-    var barisK = [String(p.id || Utilities.getUuid()), new Date(), 'Aplikasi OPS'];
+    // AN:AP = data otomatis dari server saat operator mengirim (AWLR BWS & logger Onpoint), untuk dicocokkan dengan bacaan manual
+    var oto = d.otomatis || {};
+    var barisK = [String(p.id || Utilities.getUuid()), new Date(), 'Aplikasi OPS', angka(oto.awlr), angka(oto.dn900), angka(oto.pematang)];
+    if (sh.getRange(BARIS_AWAL - 1, 40).getValue() === '') sh.getRange(BARIS_AWAL - 1, 40, 1, 3).setValues([['Muka air bendung AWLR (m)', 'Debit DN900 logger (L/dtk)', 'Debit Pematang logger (L/dtk)']]);
 
     var kBaru = kunci(ss, d.tanggal, jam / 24);
     var kAkhir = n ? kunci(ss, blokA[n - 1][0], blokJ[n - 1][0]) : -1;
@@ -179,7 +182,7 @@ function kirimIntake(ss, p, akun) {
       var r = akhir + 1;
       sh.getRange(r, 1, 1, 2).setValues([barisA]);
       sh.getRange(r, 4, 1, 31).setValues([barisD]);
-      sh.getRange(r, 37, 1, 3).setValues([barisK]);
+      sh.getRange(r, 37, 1, 6).setValues([barisK]);
     } else {
       // kiriman terlambat (misalnya dari antrean offline): sisipkan lalu urutkan ulang
       var semua = [];
@@ -191,7 +194,7 @@ function kirimIntake(ss, p, akun) {
       semua.sort(function (u, w) { return u.k === w.k ? 0 : (u.k < w.k ? -1 : 1); });
       sh.getRange(BARIS_AWAL, 1, n + 1, 2).setValues(semua.map(function (o) { return o.a; }));
       sh.getRange(BARIS_AWAL, 4, n + 1, 31).setValues(semua.map(function (o) { return o.d; }));
-      sh.getRange(BARIS_AWAL, 37, n + 1, 3).setValues(semua.map(function (o) { return o.x; }));
+      sh.getRange(BARIS_AWAL, 37, n + 1, 6).setValues(semua.map(function (o) { return o.x; }));
     }
     SpreadsheetApp.flush();
     return { ok: true };

@@ -111,10 +111,42 @@
   }
 
   // ---------- beranda ----------
+  // ---------- data otomatis dari server (AWLR BWS & logger Onpoint) ----------
+  var LIVE = ambil("ops_live", null);
+  var POS_URL = "https://geospambanjarbakula.netlify.app/.netlify/functions/onpoint?mode=latest";
+  function jamWita(ms) { var d = new Date(ms + 8 * 36e5); return dua(d.getUTCHours()) + "." + dua(d.getUTCMinutes()); }
+  function muatLive(cb) {
+    if (!navigator.onLine) { if (cb) cb(); return; }
+    var hari = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10), L = { t: Date.now() };
+    var a = fetch(POS_URL, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+      (j.channels || []).forEach(function (c) {
+        var lg = c.logger_id && c.logger_id[0], tt = c.last_date ? Date.parse(c.last_date.replace(" ", "T") + "Z") : null, v = parseFloat(c.last_value);
+        if (c.name === "Flow" && lg === 2) { L.dn900 = v; L.tDn = tt; }
+        if (c.name === "Flow" && lg === 1) { L.pematang = v; L.tPm = tt; }
+      });
+    }).catch(function () {});
+    var b = fetch("/api/awlr/GetChartDataAwlr", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ deviceId: "HGT1486", selectedTime: "minute", filterDate: hari, stationType: "AWLR" }) })
+      .then(function (r) { return r.json(); }).then(function (j) {
+        var rows = (j.data || []).filter(function (x) { return x.waterLevel != null; }).sort(function (x, y) { return Date.parse(y.readingAtUtc) - Date.parse(x.readingAtUtc); });
+        if (rows[0]) { L.awlr = +rows[0].waterLevel; L.tAw = Date.parse(rows[0].readingAtUtc); }
+      }).catch(function () {});
+    Promise.all([a, b]).then(function () { if (L.dn900 != null || L.awlr != null) { LIVE = L; simpan("ops_live", L); } if (cb) cb(); });
+  }
+  function liveHtml() {
+    if (!LIVE) return '<div class="card"><h3>📡 Data otomatis server</h3><p class="muted">Memuat… (perlu internet)</p></div>';
+    var umur = (Date.now() - LIVE.t) / 6e4, v = function (x, d) { return x == null || isNaN(x) ? "–" : x.toFixed(d).replace(".", ","); };
+    return '<div class="card live"><h3>📡 Data otomatis server <span class="tag">' + (umur > 30 ? "diambil " + Math.round(umur) + " mnt lalu" : "terbaru") + "</span></h3>" +
+      '<div class="grid g3"><div class="lvv"><small>Muka air bendung</small><b>' + v(LIVE.awlr, 2) + " m</b><small>" + (LIVE.tAw ? jamWita(LIVE.tAw) + " · AWLR BWS" : "") + "</small></div>" +
+      '<div class="lvv"><small>Debit masuk IPA (DN900)</small><b>' + v(LIVE.dn900, 0) + " L/dtk</b><small>" + (LIVE.tDn ? jamWita(LIVE.tDn) + " · logger" : "") + "</small></div>" +
+      '<div class="lvv"><small>Debit Pematang</small><b>' + v(LIVE.pematang, 0) + " L/dtk</b><small>" + (LIVE.tPm ? jamWita(LIVE.tPm) + " · logger" : "") + "</small></div></div>" +
+      '<p class="muted" style="margin-top:6px">Ikut tersimpan otomatis bersama logsheet jam ini. Bila debit anjlok atau muka air siaga, ikuti POS.08.TRS-09 (Penanggulangan Darurat Air Baku).</p></div>';
+  }
+
   function beranda() {
     var akun = ambil("ops_akun", null); if (!akun) return layarMasuk();
     $("#sub").textContent = akun.nama + " · " + (akun.peran || "Operator");
-    app.innerHTML = '<h2>Selamat bertugas</h2><div id="infoAntrean">' + infoAntreanHtml() + "</div>" +
+    app.innerHTML = '<h2>Selamat bertugas</h2><div id="infoAntrean">' + infoAntreanHtml() + "</div><div id=\"liveBox\">" + liveHtml() + "</div>" +
       '<div class="tiles">' +
       '<button class="tile" data-act="intake"><span class="ic">💧</span><span><b>Logsheet Intake</b><small>Intake Mandi Kapau · pembacaan per jam</small></span></button>' +
       '<button class="tile" data-act="kejadian"><span class="ic">⚠️</span><span><b>Lapor Kejadian</b><small>Trip pompa, PLN padam, kebocoran, perbaikan</small></span></button>' +
@@ -123,6 +155,7 @@
       "</div>" +
       '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">Versi 1 · Intake</span></div>';
     kirimAntrean();
+    muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
   }
 
   // ---------- logsheet intake ----------
@@ -177,11 +210,13 @@
         inp("p" + i + "tek", "Tekanan (kg/cm²)", p.tek) + inp("p" + i + "a", "Arus (A)", p.a) + inp("p" + i + "v", "Tegangan (V)", p.v) + inp("p" + i + "hz", "Frekuensi (Hz)", p.hz) +
         "</div></div></div>";
     }
+    h += '<div id="liveBox">' + liveHtml() + "</div>";
     h += '<div class="card"><h3>🚰 Jaringan</h3><div class="grid">' + inp("tekJar", "Tekanan jaringan (kg/cm²)", F.tekJar) + inp("debit", "Debit (L/dtk)", F.debit, { hint: "isi bila flowmeter terbaca" }) + "</div></div>" +
       '<div class="card"><label class="f">Catatan (opsional)<textarea id="catatan" placeholder="Kondisi khusus, bunyi tidak normal, dsb.">' + esc(F.catatan) + "</textarea></label></div>" +
       '<div class="bar"><div class="in"><button class="btn sec" data-act="bersihkan" style="flex:0 0 32%">Kosongkan</button><button class="btn" data-act="kirimIntake">Kirim jam ' + dua(Number(F.jam)) + ".00</button></div></div>";
     app.innerHTML = h;
     gambarChips(); cekLangsung();
+    if (!LIVE || Date.now() - LIVE.t > 10 * 6e4) muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
   }
   function gambarChips() {
     var e = $("#chips"); if (!e) return;
@@ -307,6 +342,7 @@
       }
       this.disabled = true;
       var data = JSON.parse(JSON.stringify(F)); data.jam = Number(data.jam);
+      if (LIVE && Date.now() - LIVE.t < 90 * 6e4) data.otomatis = { awlr: LIVE.awlr, dn900: LIVE.dn900, pematang: LIVE.pematang, t: LIVE.t };
       var ket = "Intake " + tglIndo(F.tanggal) + " jam " + dua(F.jam) + ".00";
       kirim({ aksi: "kirim_intake", data: data }, ket).then(function (j) {
         tutupSheet();
