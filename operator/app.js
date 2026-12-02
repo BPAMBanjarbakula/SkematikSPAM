@@ -273,7 +273,7 @@
       qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + qtile("petunjuk", I.info, "Petunjuk", "Cara memakai aplikasi", "c0") + "</div>" +
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v5.8 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v5.9 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -1188,14 +1188,15 @@
   // foto per butir: slot p0, p1, … tepat di bawah tiap poin pekerjaan. Kebersihan harian (KBR) wajib 1 foto untuk tiap butir yang Sudah/Dikerjakan.
   // Aturan foto: kebersihan harian (KBR) = 1–2 foto umum (maks 2). Form SOP pemeliharaan SPAM (TRS/TU) = foto di tiap butir yang dikerjakan
   // (bahan Laporan Bulanan); butir Rusak juga wajib foto. Form darurat: foto per butir opsional.
-  function adaButir(k) { var f = cariSop(k); return !!f && f.t !== "k"; }
-  function butirWajib(k) { var f = cariSop(k); return !!f && f.t !== "k" && f.t !== "d"; }
-  function butirPerluFoto(f, v) { return f.t !== "k" && f.t !== "d" && (v === "ok" || v === "nm" || (v === "no" && (f.t === "r" || f.t === "m"))); }
+  // Aturan foto (2 Des 2026): semua form cukup MAKS. 2 foto di bawah form, tidak per butir.
+  // Pembersihan lapangan (sebelum di FOTO) = sebelum + sesudah wajib; darurat = opsional; lainnya = 1 sesudah wajib + 1 opsional.
+  function adaButir() { return false; }
+  function butirWajib() { return false; }
+  function butirPerluFoto() { return false; }
   function slotSop(k) {
-    var f = cariSop(k) || { a: [] }, w = (FOTO[k] || []).filter(function (x) { return f.t === "k" || x === "sebelum"; });
-    var umum = f.t === "k" ? ["sesudah", "sesudah2", "temuan"] : w.concat(f.t === "d" ? ["sesudah", "temuan"] : ["temuan"]);
-    var butir = adaButir(k) ? f.a.map(function (t, i) { return "p" + i; }) : [];
-    return { wajib: w, umum: umum, butir: butir, semua: umum.concat(butir) }; }
+    var f = cariSop(k) || { a: [] }, seb = (FOTO[k] || []).indexOf("sebelum") >= 0;
+    var umum = seb ? ["sebelum", "sesudah"] : ["sesudah", "sesudah2"], w = f.t === "d" ? [] : seb ? ["sebelum", "sesudah"] : ["sesudah"];
+    return { wajib: w, umum: umum, butir: [], semua: umum }; }
   function slotNama(x, f) { var m = /^p(\d+)$/.exec(x || ""); if (!m) return SLOT[x] || x; f = f || cariSop(S && S.kode) || {}; return "Butir " + (f.no ? f.no[+m[1]] : +m[1] + 1); }
   function slotWajibTeks(x) { return /^p\d+$/.test(x) ? (butirWajib(S.kode) ? "wajib" : "opsional") : slotSop(S.kode).wajib.indexOf(x) >= 0 ? "wajib" : "opsional"; }
   function fotoMini(k, i) { var x = "p" + i;
@@ -1229,8 +1230,8 @@
   var FD = {};   // foto draf form yang sedang dibuka: slot -> {url, meta}
   function fotoHtml(f) {
     var sl = slotSop(f.k);
-    return '<div class="card"><h3>' + I.cam + ' Foto bukti <span class="tag">' + (f.t === "k" ? "wajib 1 · maks. 2" : butirWajib(f.k) ? "per butir" + (sl.wajib.length ? " + foto sebelum" : "") : "opsional") + '</span></h3>' +
-      '<p class="muted" style="margin:-4px 0 10px">' + (butirWajib(f.k) ? "Foto bukti diambil di tiap butir di atas (wajib untuk butir yang dikerjakan atau rusak) dan masuk Laporan Bulanan. " : f.t === "k" ? "Cukup 1–2 foto hasil kebersihan yang paling mewakili. " : "Foto per butir bisa diambil di bawah tiap poin di atas. ") + 'Ambil langsung dari kamera di lokasi. Foto otomatis diberi cap waktu, nama, dan GPS, lalu disimpan di Drive BPAM (tidak publik).</p><div class="fgrid">' +
+    return '<div class="card"><h3>' + I.cam + ' Foto bukti <span class="tag">' + (sl.wajib.length ? "wajib " + sl.wajib.length + " · maks. 2" : "opsional · maks. 2") + '</span></h3>' +
+      '<p class="muted" style="margin:-4px 0 10px">' + (f.t === "k" ? "Cukup 1–2 foto hasil kebersihan yang paling mewakili. " : "Maksimal 2 foto yang paling mewakili pekerjaan (bila ada kerusakan, foto kerusakannya). Foto masuk Laporan Bulanan. ") + 'Ambil langsung dari kamera di lokasi. Foto otomatis diberi cap waktu, nama, dan GPS, lalu disimpan di Drive BPAM (tidak publik).</p><div class="fgrid">' +
       sl.umum.map(function (x) { var wj = sl.wajib.indexOf(x) >= 0;
         return '<div class="fslot" id="fs_' + x + '"><div class="fimg">' + '<span class="fph">' + I.cam + "<b>" + SLOT[x] + "</b><small>" + (wj ? "wajib" : "opsional") + "</small></span></div>" +
           '<label class="btn sec sm fbtn">Ambil foto<input type="file" accept="image/*" capture="environment" data-slot="' + x + '" hidden></label><button type="button" class="fdel" data-slot="' + x + '" hidden>Hapus</button></div>'; }).join("") + "</div></div>";
@@ -1277,7 +1278,7 @@
     slotSop(f.k).wajib.forEach(function (x) { if (!FD[x]) g.push("Foto " + SLOT[x].toLowerCase() + " belum diambil"); });
     f.a.forEach(function (t, i) { if (butirPerluFoto(f, S.a[i]) && !FD["p" + i]) g.push("Foto butir " + (f.no ? f.no[i] : i + 1) + " belum diambil"); });
     var fotoNo = f.a.some(function (t, i) { return S.a[i] === "no" && FD["p" + i]; });
-    if (tem.length && !FD.temuan && !fotoNo && (f.t === "r" || f.t === "m")) g.push("Ada kondisi Tidak/Rusak: ambil foto pada butir itu atau foto temuan sebagai bukti");
+    if (tem.length && !Object.keys(FD).length && (f.t === "r" || f.t === "m")) g.push("Ada kondisi Tidak/Rusak: ambil foto kerusakannya sebagai bukti");
     if (PRT) g.push("Mode pratinjau: data tidak bisa dikirim");
     if (g.length) { sheet("<h2>Belum bisa dikirim</h2><ul>" + g.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ul><button class="btn" onclick="document.getElementById(\'ov\').click()">Lengkapi</button>'); return; }
     var nOk = f.a.filter(function (t, i) { return S.a[i] === "ok" || S.a[i] === "nm"; }).length, ring = nOk + "/" + f.a.length + " " + (f.t === "k" ? "bersih" : f.t === "b" ? "selesai" : f.t === "d" ? "dilaksanakan" : "baik") + (tem.length ? " · " + tem.length + " temuan" : "");
@@ -1356,11 +1357,10 @@
         L.forEach(function (x) { var I2 = x.isi || {}, fo = {}; (I2.foto || []).forEach(function (z) { (fo[z.s] = fo[z.s] || []).push(z); }); var v = VSOP[kunciSop(x)];
           var lb = f.t === "m" ? { ok: "Baik", nm: "Normal", no: "Rusak" } : f.t === "b" ? { ok: "Selesai", no: "Belum/Tunda" } : f.t === "d" ? { ok: "Ya", no: "Tidak" } : { ok: "Ya/Baik", no: "Tidak/Rusak" };
           h += '<div class="lpx"><p class="lpm"><b>' + HRN[new Date(x.tanggal + "T12:00:00").getDay()] + ", " + tglIndo(x.tanggal) + "</b> · shift " + esc(x.shift || "") + " · " + esc(x.petugas || "") + " · " + esc(x.ringkasan || "") + (v ? ' · <span class="' + (v.status === "Disetujui" ? "cok" : "cwr") + '">' + esc(v.status) + " (" + esc(v.nama) + ")</span>" : ' · <span class="cwr">belum diverifikasi</span>') + "</p>" +
-            '<table class="lpt lpb"><tr><th>No</th><th>Butir pekerjaan</th><th>Hasil</th><th>Keterangan</th>' + (foto ? "<th>Foto bukti</th>" : "") + "</tr>" +
+            '<table class="lpt lpb"><tr><th>No</th><th>Butir pekerjaan</th><th>Hasil</th><th>Keterangan</th></tr>' +
             f.a.map(function (t, i) { var hv = (I2.a || {})[i] || "", ft = fo["p" + i] || [];
-              return "<tr><td>" + (f.no ? f.no[i] : i + 1) + '</td><td class="l">' + esc(t) + '</td><td class="' + (hv === "no" ? "cno" : "cok") + '">' + (lb[hv] || "–") + '</td><td class="l">' + esc(((I2.ak || {})[i]) || "") + "</td>" +
-                (foto ? '<td class="lpfo">' + (ft.length ? ft.map(function (z) { return '<img data-fid="' + esc(z.id) + '" alt="foto butir">'; }).join("") : '<span class="cwr">tidak ada</span>') + "</td>" : "") + "</tr>"; }).join("") + "</table>";
-          var lain = Object.keys(fo).filter(function (k) { return !/^p\d+$/.test(k); });
+              return "<tr><td>" + (f.no ? f.no[i] : i + 1) + '</td><td class="l">' + esc(t) + '</td><td class="' + (hv === "no" ? "cno" : "cok") + '">' + (lb[hv] || "–") + '</td><td class="l">' + esc(((I2.ak || {})[i]) || "") + "</td></tr>"; }).join("") + "</table>";
+          var lain = Object.keys(fo);
           if (foto && lain.length) h += '<div class="lpfl">' + lain.map(function (k) { return fo[k].map(function (z) { return '<figure><img data-fid="' + esc(z.id) + '" alt=""><figcaption>' + esc(slotNama(k, f)) + "</figcaption></figure>"; }).join(""); }).join("") + "</div>";
           if (x.temuan) h += '<p class="lptem"><b>Temuan:</b> ' + esc(x.temuan).replace(/\n/g, "<br>") + "</p>";
           if (I2.catatan) h += '<p class="lptem"><b>Catatan:</b> ' + esc(I2.catatan) + "</p>";
