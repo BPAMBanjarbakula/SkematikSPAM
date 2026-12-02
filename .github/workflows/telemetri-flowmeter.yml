@@ -1,4 +1,4 @@
-name: Telemetri flowmeter (Telegram Onpoint)
+name: Telemetri flowmeter (Onpoint + Telegram)
 on:
   schedule:
     - cron: "25 * * * *"   # tiap jam menit ke-25 (laporan Onpoint masuk grup sekitar menit ke-18)
@@ -20,7 +20,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install telethon==1.36.0
-      - name: Baca grup Telegram
+      - name: Baca grup Telegram (cadangan)
+        continue-on-error: true
         env:
           TG_API_ID: ${{ secrets.TG_API_ID }}
           TG_API_HASH: ${{ secrets.TG_API_HASH }}
@@ -28,11 +29,14 @@ jobs:
           TG_GROUP: ${{ secrets.TG_GROUP }}
           TG_ALERT_CHAT: ${{ secrets.TG_ALERT_CHAT }}
         run: python main/tools/telegram_flow.py data/flow.json
+      - name: Arsip data server Onpoint (15 menit + harian)
+        continue-on-error: true
+        run: python main/tools/onpoint_arsip.py data
       - name: Simpan ke cabang telemetri
         run: |
           cd data
           git config user.name "geospam-bot"; git config user.email "geospam-bot@users.noreply.github.com"
-          git add flow.json harian.csv
+          git add flow.json harian.csv arsip
           git diff --cached --quiet && exit 0
           git commit -m "Data flowmeter $(date -u +%FT%TZ)"
           # coba ulang bila server GitHub sedang gangguan sesaat (mis. galat 503)
