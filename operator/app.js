@@ -179,7 +179,8 @@
   function petugasTeks(kode, tglLap, jam) { var p = petugas(kode, tglLap, jam); return p.length ? p.join(", ") : (JAD ? "tidak ada di jadwal" : "memuat jadwal…"); }
   function jadwalHtml() {
     var akun = ambil("ops_akun", null) || {}, now = new Date(), tgl = isoTgl(now), h = now.getHours(), cur = shiftDari(tgl, h);
-    if (!JAD || !JAD.rows.length) return '<div class="card"><h3>' + I.cal + ' Jadwal shift</h3><p class="muted">' + (JAD ? "Jadwal bulan ini belum diisi di tab Jadwal_Shift." : "Memuat jadwal…") + "</p></div>";
+    if (!JAD) return "";
+    if (!JAD.rows.length) return bolehVerif() ? '<div class="note wr" style="margin-bottom:12px">Jadwal shift bulan ini belum diisi di tab Jadwal_Shift.</div>' : "";
     var units = /bgt/i.test(akun.lokasi || "") && !/intake/i.test(akun.lokasi || "") ? ["BGT 1"] : /intake/i.test(akun.lokasi || "") && !/bgt/i.test(akun.lokasi || "") ? ["Intake"] : ["Intake", "BGT 1"];
     var kol = [["P", tgl], ["S", tgl], ["M", tgl]];
     var tab = '<table class="jdw"><tr><th></th>' + kol.map(function (c) { return '<th class="' + (c[0] === cur.k && c[1] === cur.t ? "now" : "") + '">' + KODE[c[0]] + "<small>" + (c[0] === "P" ? "07–15" : c[0] === "S" ? "15–23" : "23–07") + "</small></th>"; }).join("") + "</tr>" +
@@ -196,27 +197,35 @@
       '<p class="muted" style="margin:-4px 0 8px">Bertugas sekarang (' + KODE[cur.k].toLowerCase() + "): " + bertugas + "</p>" + tab + saya + "</div>";
   }
 
+  function panggilan(n) { var t = String(n || "").replace(/[.,]/g, " ").split(/\s+/).filter(Boolean); return (t[0] && t[0].length <= 2 && t[1] ? t[1] : t[0]) || ""; }
+  function rtile(act, ic, judul, ket, kelas, badge) {
+    return '<button class="rtile ' + (kelas || "") + '" data-act="' + act + '"><span class="ic">' + ic + '</span><span class="rt"><b>' + judul + (badge ? ' <em class="bdg">' + badge + "</em>" : "") + "</b><small>" + ket + '</small></span><span class="chev">›</span></button>';
+  }
   function beranda() {
     var akun = ambil("ops_akun", null); if (!akun) return layarMasuk();
     $("#sub").textContent = akun.nama + " · " + (akun.peran || "Operator");
-    var jam = new Date().getHours(), sapa = jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 18 ? "Selamat sore" : "Selamat malam";
-    app.innerHTML = '<section class="hero"><small>' + tglIndo(isoTgl(new Date())) + " · shift " + shift(jam).toLowerCase() + "</small><h2>" + sapa + ", " + esc(String(akun.nama).split(" ")[0]) + "</h2>" +
-      '<p>Catat pembacaan per jam. Data masuk ke logsheet resmi dan dianalisa otomatis.</p></section>' +
+    var now = new Date(), jam = now.getHours(), sapa = jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 18 ? "Selamat sore" : "Selamat malam";
+    var lok = akun.lokasi || "", diBgt = /bgt/i.test(lok) && !/intake/i.test(lok), diInt = /intake/i.test(lok) && !/bgt/i.test(lok), utama = diBgt ? "bgt" : "intake";
+    var L = {
+      intake: rtile("intake", I.intake, "Intake Mandi Kapau", "FM.08-TRS-01 · per jam mulai 07.00", "c1"),
+      bgt: rtile("bgt", I.bgt, "BGT 1", "FM.08-TRS-12 · per jam mulai 08.00 · Pematang otomatis", "c2"),
+      genset: rtile("genset", I.genset, "Genset", "FM.08-TRS-02 / 04 / 11 · hanya saat genset jalan", "c3"),
+      darurat: DARURAT_AKTIF ? rtile("darurat", I.intake, "Intake Darurat", "FM.08-TRS-05 · saat intake darurat dioperasikan", "c4", "Siaga") : ""
+    };
+    var urut = diBgt ? ["bgt", "genset"] : diInt ? ["intake", "genset", "darurat"] : ["intake", "bgt", "genset", "darurat"];
+    var koor = bolehVerif();
+    app.innerHTML = '<section class="hero"><small>' + tglIndo(isoTgl(now)) + " · shift " + shift(jam).toLowerCase() + "</small><h2>" + sapa + ", " + esc(panggilan(akun.nama)) + "</h2>" +
+      (koor ? "<p>Pantau logsheet operator, verifikasi harian, dan form SOP dari satu tempat.</p>" :
+        '<button class="btn hb" data-act="' + utama + '">Isi logsheet ' + (utama === "bgt" ? "BGT 1" : "Intake") + " jam " + dua(jam) + ".00 ›</button>") + "</section>" +
       '<div id="infoAntrean">' + infoAntreanHtml() + '</div><div id="jdwBox">' + jadwalHtml() + '</div><div id="liveBox">' + liveHtml() + "</div>" +
-      '<h3 class="sec">Logsheet per jam</h3><div class="tiles">' +
-      tile("intake", I.intake, "Intake Mandi Kapau", "FM.08-TRS-01 · mulai 07.00", "c1") +
-      tile("bgt", I.bgt, "BGT 1", "FM.08-TRS-12 · mulai 08.00", "c2", "Operasi") +
-      tile("genset", I.genset, "Genset", "FM.08-TRS-02 / 04 / 11 · saat genset jalan", "c3") +
-      (DARURAT_AKTIF ? tile("darurat", I.intake, "Intake Darurat", "FM.08-TRS-05 · saat intake darurat dioperasikan", "c4", "Siaga") : tile("", I.intake, "Intake Darurat", "FM.08-TRS-05 · menunggu aktivasi server", "c0", "Segera")) +
-      tile("", I.bgt, "BGT 2", "Belum beroperasi · form disiapkan", "c0", "Nonaktif") +
-      '</div><h3 class="sec">Laporan & analisa</h3><div class="tiles">' +
-      tile("sop", I.check, "Form SOP 2026", "Pemeliharaan rutin/berkala, monitoring pipa, tanggap darurat", "c6", "17 form") +
-      tile("kejadian", I.warn, "Lapor Kejadian", "Trip pompa, PLN padam, kebocoran", "c4") +
-      tile("formh", I.doc, "Form Harian", "Logsheet sehari dalam format form kertas, siap cetak", "c1") +
-      tile("analisa", I.chart, "Analisa Harian", "Korelasi logsheet dengan data server", "c5") +
-      (bolehVerif() ? tile("verif", I.check, "Verifikasi Harian", "Paraf koordinator / pengawas", "c6") : "") +
-      "</div>" + promoHtml() +
-      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v3.3 · bagian dari GeoSPAM Bakula</span></div>';
+      (koor ? '<h3 class="sec">Koordinator</h3><div class="rlist">' + rtile("verif", I.check, "Verifikasi Harian", "Jam kosong per petugas, persetujuan logsheet & form SOP", "c6") + rtile("formh", I.doc, "Form Harian", "Logsheet sehari dalam format form kertas · cetak/PDF", "c1") + "</div>" : "") +
+      '<h3 class="sec">Logsheet per jam</h3><div class="rlist">' + urut.map(function (k) { return L[k]; }).join("") + "</div>" +
+      '<h3 class="sec">Pemeliharaan & kejadian</h3><div class="rlist">' +
+      rtile("sop", I.check, "Form SOP 2026", "17 form pemeliharaan rutin/berkala, monitoring pipa, tanggap darurat", "c6") +
+      rtile("kejadian", I.warn, "Lapor Kejadian", "Trip pompa, PLN padam, kebocoran, gangguan lain", "c4") + "</div>" +
+      '<h3 class="sec">Rekap & analisa</h3><div class="rlist">' + (koor ? "" : rtile("formh", I.doc, "Form Harian", "Logsheet sehari dalam format form kertas · cetak/PDF", "c1")) +
+      rtile("analisa", I.chart, "Analisa Harian", "Korelasi logsheet dengan data logger server", "c5") + "</div>" + promoHtml() +
+      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v3.4 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean();
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!JAD || Date.now() - JAD.t > 30 * 6e4) muatJadwal(function () { var e = $("#jdwBox"); if (e) e.innerHTML = jadwalHtml(); });

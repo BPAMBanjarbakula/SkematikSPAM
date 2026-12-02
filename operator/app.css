@@ -268,3 +268,16 @@ table.fms td{white-space:normal;word-break:break-word}
 .sriw b .pill{font-size:10.5px}
 #vsSt button.on[data-v=Disetujui]{background:var(--ok);border-color:var(--ok);color:#fff}#vsSt button.on[data-v="Perlu perbaikan"]{background:#e8590c;border-color:#e8590c;color:#fff}
 table.fms td.l:first-child{font-weight:600}
+/* ===== v3.4 beranda: daftar ringkas ===== */
+.hero .btn.hb{margin-top:12px;width:100%;font-size:16px;padding:14px}
+.rlist{display:flex;flex-direction:column;gap:8px}
+.rtile{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 12px 12px 12px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--tx);transition:border-color .12s,transform .12s}
+.rtile:hover{border-color:rgba(59,201,219,.45)}.rtile:active{transform:scale(.99)}
+.rtile .ic{flex:0 0 40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--c,#3bc9db);background:color-mix(in srgb,var(--c,#3bc9db) 16%,transparent)}
+.rtile .ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rtile .rt{flex:1;min-width:0}.rtile b{display:flex;align-items:center;gap:6px;font-size:15px;color:#fff}
+.rtile small{display:block;font-size:12px;color:var(--mut);line-height:1.35;margin-top:2px}
+.rtile .chev{color:var(--mut);font-size:22px;line-height:1}
+.rtile.c1{--c:#3bc9db}.rtile.c2{--c:#4dabf7}.rtile.c3{--c:#ffd43b}.rtile.c4{--c:#ff8787}.rtile.c5{--c:#b197fc}.rtile.c6{--c:#69db7c}
+h3.sec{margin:20px 2px 8px}
+.foot .muted{font-size:11.5px;line-height:1.4}
