@@ -891,7 +891,7 @@
       if (!ikut) return;
       var P = PAND[f.k] || {}, w = siapaSop(f, nx.t), saya = samaNama(w.utama, akun.nama), jaga = samaNama(w.jaga, akun.nama), st = nx.t === tgl ? statusSop(f) : "jadwal";
       var peran = P.sp === "k" ? "bersama Koordinator" + (f.tim === "me" ? "/teknisi M&E" : "") : saya ? "<b>Anda</b>" + (w.jaga ? " (rekan jaga pos: " + esc(w.jaga) + ")" : "") : jaga ? "<b>Anda jaga pos</b> & isi logsheet, " + esc(w.utama) + " ke lapangan" : w.utama ? "dikerjakan " + esc(w.utama) + " · Anda cadangan" : "petugas shift ini";
-      L.push([(P.jm || "").split("–")[0].replace(/\D*$/, ""), "<b>" + f.k.replace("FM.08-", "") + "</b> " + esc(f.j.replace(/^Pemeliharaan |^Monitoring /, "")) + '<small>' + peran + " · " + esc(P.jm || "") + "</small>", st === "ok" ? "ok" : saya || jaga || P.sp === "k" ? "me" : "", f.k]);
+      L.push([(P.jm || "").split("–")[0].replace(/\D*$/, ""), "<b>" + f.k.replace("FM.08-", "") + "</b> " + esc(f.j.replace(/^Pemeliharaan |^Monitoring /, "")) + '<small>' + peran + " · " + esc(P.jm || "") + (f.p === "B" ? " · cukup sekali di tgl " + MGR[f.mg][0] + "–" + (f.mg === 4 ? "akhir bulan" : MGR[f.mg][1]) + ", bila belum dikerjakan" : "") + "</small>", st === "ok" ? "ok" : saya || jaga || P.sp === "k" ? "me" : "", f.k]);
     });
     L.sort(function (a, b) { return (a[0] || "99") < (b[0] || "99") ? -1 : (a[0] || "99") > (b[0] || "99") ? 1 : 0; });
     var ada = L.filter(function (x) { return x[3] && x[3].indexOf("FM") === 0; }).length;
