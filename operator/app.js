@@ -273,7 +273,7 @@
       qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + qtile("petunjuk", I.info, "Petunjuk", "Cara memakai aplikasi", "c0") + "</div>" +
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v6.0 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v6.1 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -1429,8 +1429,8 @@
 
   // ---------- promosi GeoSPAM ----------
   var GEOSPAM = "https://geospambakula.netlify.app/";
-  function duoLogo() { // logo OPS Bakula berdampingan dengan GeoSPAM (seperti cover RPAM)
-    return '<div class="duo"><img src="ops-bakula-logo.png" alt="OPS Bakula"><i></i><a href="' + GEOSPAM + '" target="_blank" rel="noopener"><img src="geospam-logo-kecil.png" alt="GeoSPAM Bakula"></a></div>'; }
+  function duoLogo() { // logo OPS Bakula berdampingan dengan RPAM dan GeoSPAM (seperti cover RPAM)
+    return '<div class="duo"><img src="ops-bakula-logo.png" alt="OPS Bakula"><i></i><img src="rpam-logo-kecil.png" alt="RPAM BPAM Banjarbakula"><i></i><a href="' + GEOSPAM + '" target="_blank" rel="noopener"><img src="geospam-logo-kecil.png" alt="GeoSPAM Bakula"></a></div>'; }
   function promoHtml() {
     return '<a class="promo" href="' + GEOSPAM + '" target="_blank" rel="noopener">' +
       '<img class="shot" src="geospam_promo.jpg" alt="Tampilan GeoSPAM Bakula" loading="lazy">' +

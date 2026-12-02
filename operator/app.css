@@ -432,7 +432,7 @@ em.agp{font-style:normal}.sopi .agp{margin-top:6px}
 .qnote button{font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:99px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 5%,transparent);color:var(--tx2)}
 
 .lops{width:min(270px,80%);height:auto;border-radius:18px;margin:0 auto 6px;display:block;box-shadow:0 10px 28px rgba(0,0,0,.28)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.duo{display:flex;align-items:center;justify-content:center;gap:12px;margin:22px 0 4px}.duo img{height:42px;width:auto;border-radius:10px;display:block;box-shadow:0 4px 14px rgba(0,0,0,.22)}.duo i{width:1px;height:34px;background:var(--line)}
+.duo{display:flex;align-items:center;justify-content:center;gap:10px;margin:22px 0 4px}.duo>img,.duo>a{flex:0 1 150px;min-width:0}.duo img{width:100%;height:auto;border-radius:8px;display:block;box-shadow:0 4px 14px rgba(0,0,0,.22)}.duo i{flex:none;width:1px;height:30px;background:var(--line)}
 .duot{text-align:center;font-size:11px;color:var(--mut);margin:4px 0 10px}
 
 .fmini{flex-direction:row;align-items:center;gap:10px;margin-top:8px}.fmini .fimg{width:76px;flex:0 0 76px;border-radius:10px}.fmini .fph svg{width:18px;height:18px}.fmini .fph small{font-size:10px;line-height:1.1}.fmini .fbtn{width:auto;flex:0 0 auto}.fmini .fdel{flex:0 0 auto}
