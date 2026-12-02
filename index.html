@@ -4051,7 +4051,7 @@ document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
         <h3>4. Apakah pemeliharaan berpengaruh ke operasi? <span class="hyb es">ANALISA</span></h3>
         <div class="hyart" id="omA4"><b>Artinya:</b> memuat…</div>
         <div id="omC"></div>
-        <details class="hytek"><summary>Penjelasan teknis</summary><p>Perbandingan rata-rata harian dari logsheet per jam (arus pompa dan debit) antara hari ketika form pemeliharaan rutin dikirim dan hari ketika tidak dikirim, dihitung sejak aplikasi dipakai (2 Desember 2026). Korelasi Pearson (r) dihitung antara persentase tugas harian yang dikerjakan dan jumlah kejadian/gangguan yang dilaporkan pada hari yang sama. Analisa hanya ditampilkan bila tiap kelompok berisi minimal 7 hari. Korelasi menunjukkan hubungan, belum tentu sebab-akibat: hujan deras, misalnya, bisa menambah sampah sekaligus menurunkan debit. Data agregat diambil maksimal 45 hari terakhir dan disimpan sementara 5 menit di server.</p></details>
+        <details class="hytek"><summary>Penjelasan teknis</summary><p>Perbandingan rata-rata harian dari logsheet per jam (arus pompa dan debit) antara hari ketika form pemeliharaan rutin dikirim dan hari ketika tidak dikirim, dihitung sejak jadwal berlaku (3 Desember 2026). Korelasi Pearson (r) dihitung antara persentase tugas harian yang dikerjakan dan jumlah kejadian/gangguan yang dilaporkan pada hari yang sama. Analisa hanya ditampilkan bila tiap kelompok berisi minimal 7 hari. Korelasi menunjukkan hubungan, belum tentu sebab-akibat: hujan deras, misalnya, bisa menambah sampah sekaligus menurunkan debit. Data agregat diambil maksimal 45 hari terakhir dan disimpan sementara 5 menit di server.</p></details>
         <h3>5. Temuan dan kejadian terakhir</h3>
         <div id="omT"></div>
         <p class="anlsrc">Sumber: Google Sheet "Logsheet Operasional Intake dan BGT" (tab Input_FormSOP, Input_Intake, Input_Darurat, Input_BGT, Kejadian) melalui aplikasi OPS Bakula. Jadwal mengikuti POS.08 BPAM Banjarbakula Edisi 1 (4 September 2026) dan IK.09 terkait.</p>
@@ -5316,7 +5316,7 @@ body.dark .omtb th{background:#122238;color:#9fb3c8}body.dark .omtb td,body.dark
 </style>
 <script>/* Panel Operasi & Pemeliharaan: rekap Form SOP 2026 + logsheet dari OPS Bakula (agregat tanpa nama, aksi rekap_publik) */
 (function(){
-const MULAI = "2026-12-02";
+const MULAI = "2026-12-03";  // hari penuh pertama operator memakai jadwal SOP
 const F = [ // jadwal sama dengan aplikasi operator (operator/app.js: SOP + PAND)
   {k:"FM.08-TRS-03",n:"Rutin Intake Bendung (sampah bar screen, rumput, alat ukur)",g:"Intake Bendung",p:"H",sh:"P",jm:"08.15–09.30",o:"Operator Intake"},
   {k:"FM.08-TRS-14",n:"Rutin BGT 1 (kebersihan, ventilasi, kebocoran)",g:"BGT 1",p:"H",sh:"P",jm:"08.30–09.30",o:"Operator BGT"},
