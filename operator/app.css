@@ -361,3 +361,55 @@ html:not([data-tema="terang"]) {--g1:rgba(255,255,255,.08);--g2:rgba(77,171,247,
 .fbtn{width:100%;text-align:center;cursor:pointer}.fdel{background:none;border:0;color:var(--ert);font-size:12.5px;font-weight:600;padding:2px}
 .fgal{position:absolute;left:6px;top:6px}
 .fdok{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:6px}.fdok figure{margin:0}.fdok img{width:100%;border-radius:6px;border:1px solid #ccc;display:block}.fdok figcaption{font-size:10.5px;color:#444;margin-top:2px}
+/* ===== v4.6 perapian estetik ===== */
+main{padding:14px 14px 24px}
+.card{border-radius:18px;padding:16px}
+.card h3{font-size:15px;letter-spacing:-.005em}
+h3.sec{display:flex;align-items:center;gap:8px;margin:22px 4px 10px}
+h3.sec:after{content:"";flex:1;height:1px;background:var(--line)}
+/* menu cepat 2 kolom */
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qtile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:14px 13px 13px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--tx);box-shadow:var(--shd);transition:transform .12s,border-color .12s;min-height:116px}
+.qtile:active{transform:scale(.98)}.qtile:hover{border-color:color-mix(in srgb,var(--c,#3bc9db) 55%,transparent)}
+.qtile .ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:var(--c,#3bc9db);background:color-mix(in srgb,var(--c,#3bc9db) 15%,transparent);margin-bottom:8px}
+.qtile .ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.qtile b{font-size:14.5px;line-height:1.25;color:var(--tx2);font-weight:700}
+.qtile small{font-size:11.5px;line-height:1.3;color:var(--mut)}
+.qtile .bdg{position:absolute;top:12px;right:12px;font-style:normal;font-size:10.5px;font-weight:800;border-radius:99px;padding:2px 8px;background:color-mix(in srgb,var(--c,#3bc9db) 18%,transparent);color:var(--c,#3bc9db)}
+.qtile.c1{--c:#3bc9db}.qtile.c2{--c:#4dabf7}.qtile.c3{--c:#fab005}.qtile.c4{--c:#ff8787}.qtile.c5{--c:#b197fc}.qtile.c6{--c:#51cf66}
+html[data-tema="terang"] .qtile.c1{--c:#0c8599}html[data-tema="terang"] .qtile.c2{--c:#1c7ed6}html[data-tema="terang"] .qtile.c3{--c:#e67700}html[data-tema="terang"] .qtile.c4{--c:#e03131}html[data-tema="terang"] .qtile.c5{--c:#7048e8}html[data-tema="terang"] .qtile.c6{--c:#2f9e44}
+/* agenda sebagai garis waktu */
+.agd h3{margin-bottom:4px}
+.agh{color:var(--mut);font-size:13px;margin:0 0 12px}.agh b{color:var(--tx2)}
+.agl{position:relative;gap:2px}
+.agl:before{content:"";position:absolute;left:60px;top:10px;bottom:10px;width:2px;border-radius:2px;background:var(--line)}
+.agl li{position:relative;background:none;border:0;border-radius:14px;padding:10px 8px 10px 0;gap:0;align-items:flex-start}
+.agl li[data-sop]:hover,.agl li[data-act]:hover{background:color-mix(in srgb,var(--fg) 4%,transparent)}
+.agl li:after{content:"";position:absolute;left:55px;top:15px;width:12px;height:12px;border-radius:50%;background:var(--card);border:2px solid var(--lnc,#8ea3bb);box-sizing:border-box}
+.agl li.pr-saya{background:color-mix(in srgb,var(--ac,#3bc9db) 9%,transparent);border:0}.agl li.pr-saya:after{border-color:var(--ac,#3bc9db);background:var(--ac,#3bc9db)}
+.agl li.now{background:color-mix(in srgb,#fab005 12%,transparent);border:0}.agl li.now:after{border-color:#fab005;background:#fab005;box-shadow:0 0 0 4px color-mix(in srgb,#fab005 25%,transparent)}
+.agl li.done:after{border-color:var(--ok);background:var(--ok)}
+.agj{flex:0 0 52px;text-align:right;padding-right:6px;font-size:13.5px}
+.agt{flex:1;min-width:0;padding-left:26px}
+.agl .pill{margin-top:2px}.agl .sa{margin-left:6px;margin-top:2px}
+.agf{border-top:1px dashed var(--line);padding-top:10px;margin-top:10px}
+/* baris SOP: ikon kecil */
+.jdw2 svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;vertical-align:-2px;margin-right:4px}
+/* layar masuk */
+.login{text-align:center;padding:26px 18px 20px;margin-top:10px}
+.login .llogo{height:52px;background:#fff;border-radius:12px;padding:4px 8px;box-shadow:0 0 0 1px var(--line)}
+.login h2{margin:12px 0 4px;font-size:22px;letter-spacing:.02em}
+.login .lsub{margin:16px 0 4px;font-weight:700;color:var(--tx2);font-size:14px}
+.pad button{border-radius:16px;font-size:22px;font-weight:600}
+/* kartu data live & jadwal sedikit lebih ringan */
+#liveBox .card,#jdwBox .card{box-shadow:none}
+.foot{margin-top:18px}
+@media (min-width:560px){.qgrid{grid-template-columns:repeat(3,1fr)}}
+.qgrid>.qtile:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;min-height:0;flex-wrap:wrap}
+.qgrid>.qtile:last-child:nth-child(odd) .ic{margin:0}
+.qgrid>.qtile:last-child:nth-child(odd) b{flex:1 1 auto}
+.qgrid>.qtile:last-child:nth-child(odd) small{flex-basis:100%;padding-left:52px;margin-top:-6px}
+.sj small+small{margin-top:1px}
+.sopi{padding:13px 12px;border-radius:16px}
+@media (min-width:560px){.qgrid>.qtile:last-child:nth-child(odd){grid-column:auto;flex-direction:column;align-items:flex-start}.qgrid>.qtile:last-child:nth-child(odd) small{padding-left:0;margin-top:0}}
+em.agp{font-style:normal}.sopi .agp{margin-top:6px}

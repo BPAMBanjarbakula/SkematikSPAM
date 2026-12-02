@@ -96,7 +96,7 @@
   function layarMasuk() {
     $("#sub").textContent = "Logsheet operator SPAM";
     var pin = "";
-    app.innerHTML = '<div class="card" style="text-align:center"><h2>Masuk</h2><p class="muted">Masukkan PIN operator Anda</p>' +
+    app.innerHTML = '<div class="card login"><img src="logo-bpam-light.png" alt="" class="llogo"><h2>OPS Bakula</h2><p class="muted">Logsheet & pemeliharaan operator SPAM Regional Banjarbakula</p><p class="lsub">Masukkan PIN Anda</p>' +
       '<div class="pin" id="dots"></div><div class="pad" id="pad"></div><p class="muted" id="pesan" style="margin-top:14px"></p></div>' +
       '<p class="muted" style="text-align:center">PIN diberikan oleh koordinator. Lupa PIN? Hubungi koordinator.</p>';
     var tombol = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "OK"];
@@ -206,13 +206,16 @@
   }
 
   function panggilan(n) { var t = String(n || "").replace(/[.,]/g, " ").split(/\s+/).filter(Boolean); return (t[0] && t[0].length <= 2 && t[1] ? t[1] : t[0]) || ""; }
+  function qtile(act, ic, judul, ket, kelas, badge) {
+    return '<button class="qtile ' + (kelas || "") + '" data-act="' + act + '"><span class="ic">' + ic + "</span>" + (badge ? '<em class="bdg">' + badge + "</em>" : "") + "<b>" + judul + "</b><small>" + ket + "</small></button>";
+  }
   function rtile(act, ic, judul, ket, kelas, badge) {
     return '<button class="rtile ' + (kelas || "") + '" data-act="' + act + '"><span class="ic">' + ic + '</span><span class="rt"><b>' + judul + (badge ? ' <em class="bdg">' + badge + "</em>" : "") + "</b><small>" + ket + '</small></span><span class="chev">›</span></button>';
   }
   function tugasHtml() {
     if (!RIW || bolehVerif() || (shiftSaya() || {}).nx) return ""; var L = tugasKini().sort(function (a, b) { return sayaPetugas(b) - sayaPetugas(a); }); if (!L.length) return "";
     return '<h3 class="sec">Tugas pemeliharaan shift ini</h3><div class="soplist" id="tugasBox">' + L.map(function (f) { var st = statusSop(f);
-      return '<button class="sopi st-' + st + '" data-sop="' + f.k + '"><span class="sk">' + f.k.replace("FM.08-", "") + '</span><span class="sj"><b>' + esc(f.j) + "</b><small>" + esc(jadwalTeks(f)) + '<span class="jdw2">👷 ' + (sayaPetugas(f) ? "<b>Anda</b>" : esc(siapaSop(f).teks)) + '</span></small></span><em class="pill ' + STLBL[st][0] + '">' + STLBL[st][1] + "</em></button>"; }).join("") + "</div>";
+      return '<button class="sopi st-' + st + '" data-sop="' + f.k + '"><span class="sk">' + f.k.replace("FM.08-", "") + '</span><span class="sj"><b>' + esc(f.j) + "</b><small>" + esc(jadwalTeks(f)) + '<span class="jdw2">' + I.org + (sayaPetugas(f) ? "<b>Anda</b>" : esc(siapaSop(f).teks)) + '</span></small></span><em class="pill ' + STLBL[st][0] + '">' + STLBL[st][1] + "</em></button>"; }).join("") + "</div>";
   }
   // status shift operator dari tab Jadwal_Shift: shift yang sedang berjalan atau berikutnya
   function shiftSaya() {
@@ -245,21 +248,28 @@
       genset: rtile("genset", I.genset, "Genset", "FM.08-TRS-02 / 04 / 11 · hanya saat genset jalan", "c3"),
       darurat: DARURAT_AKTIF ? rtile("darurat", I.intake, "Intake Darurat", "FM.08-TRS-05 · saat intake darurat dioperasikan", "c4", "Siaga") : ""
     };
+    var Q = {
+      intake: qtile("intake", I.intake, "Logsheet Intake", "Per jam mulai 07.00", "c1"),
+      bgt: qtile("bgt", I.bgt, "Logsheet BGT 1", "Per jam mulai 08.00", "c2"),
+      genset: qtile("genset", I.genset, "Genset", "Saat genset jalan", "c3"),
+      darurat: DARURAT_AKTIF ? qtile("darurat", I.intake, "Intake Darurat", "Saat dioperasikan", "c4", "Siaga") : ""
+    };
     var urut = diBgt ? ["bgt", "genset"] : diInt ? ["intake", "genset", "darurat"] : ["intake", "bgt", "genset", "darurat"];
     var koor = bolehVerif();
     app.innerHTML = '<section class="hero"><small>' + ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][now.getDay()] + ", " + tglIndo(isoTgl(now)) + " · pukul " + dua(jam) + "." + dua(now.getMinutes()) + "</small><h2>" + sapa + ", " + esc(panggilan(akun.nama)) + "</h2>" +
       (koor ? "<p>Pantau logsheet operator, verifikasi harian, dan form SOP dari satu tempat.</p>" : heroOperator(utama, jam)) + "</section>" +
       (akun.pratinjau ? '<div class="note bl prtb"><span><b>Mode pratinjau</b> · Anda (' + esc(akun.asli) + ') melihat aplikasi sebagai <b>' + esc(akun.nama) + '</b>. Data tidak bisa dikirim.</span><button class="btn sm" data-act="prtKeluar">Keluar pratinjau</button></div>' : "") +
-      '<div id="infoAntrean">' + infoAntreanHtml() + '</div><div id="agBox">' + agendaHtml() + '</div><div id="jdwBox">' + jadwalHtml() + '</div><div id="liveBox">' + liveHtml() + "</div>" +
-      (koor ? '<h3 class="sec">Koordinator</h3><div class="rlist">' + rtile("verif", I.check, "Verifikasi Harian", "Jam kosong per petugas, persetujuan logsheet & form SOP", "c6") + rtile("prt", I.cal, "Lihat sebagai operator", "Uji tampilan agenda & tugas tiap operator (baca saja)", "c2") + rtile("formh", I.doc, "Form Harian", "Logsheet sehari dalam format form kertas · cetak/PDF", "c1") + "</div>" : "") +
-      tugasHtml() + '<h3 class="sec">Logsheet per jam</h3><div class="rlist">' + urut.map(function (k) { return L[k]; }).join("") + "</div>" +
-      '<h3 class="sec">Pemeliharaan & kejadian</h3><div class="rlist">' +
-      rtile("sop", I.check, "Form SOP 2026", "Jadwal harian, mingguan, bulanan · pemeliharaan & monitoring", "c6", RIW && sopTertunda() ? sopTertunda() + " tugas" : "") +
-      rtile("kejadian", I.warn, "Lapor Kejadian", "Trip pompa, PLN padam, kebocoran, gangguan lain", "c4") + "</div>" +
-      '<h3 class="sec">Rekap & analisa</h3><div class="rlist">' + (koor ? "" : rtile("formh", I.doc, "Form Harian", "Logsheet sehari dalam format form kertas · cetak/PDF", "c1")) +
-      rtile("hasil", I.chart, "Hasil Pemeliharaan", "Status hari ini, kepatuhan jadwal, dan pengaruhnya ke operasi · WebGIS", "c6") +
-      rtile("analisa", I.chart, "Analisa Logsheet", "Korelasi logsheet dengan data logger server", "c5") + "</div>" + promoHtml() +
-      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v4.5 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div id="infoAntrean">' + infoAntreanHtml() + '</div><div id="agBox">' + agendaHtml() + "</div>" +
+      (koor ? '<h3 class="sec">Koordinator</h3><div class="qgrid">' + qtile("verif", I.check, "Verifikasi", "Jam kosong & persetujuan", "c6") + qtile("prt", I.cal, "Lihat sebagai operator", "Uji agenda tiap nama", "c2") +
+        qtile("formh", I.doc, "Form Harian", "Format kertas · PDF", "c1") + qtile("hasil", I.chart, "Hasil Pemeliharaan", "Rekap di WebGIS", "c5") + "</div>" : "") +
+      tugasHtml() +
+      '<h3 class="sec">Menu</h3><div class="qgrid">' + urut.map(function (k) { return Q[k]; }).join("") +
+      qtile("sop", I.check, "Form SOP", "Harian · mingguan · bulanan", "c6", RIW && sopTertunda() ? sopTertunda() + " tugas" : "") +
+      qtile("kejadian", I.warn, "Lapor Kejadian", "Trip, PLN padam, bocor", "c4") +
+      (koor ? "" : qtile("formh", I.doc, "Form Harian", "Format kertas · PDF", "c1") + qtile("hasil", I.chart, "Hasil Pemeliharaan", "Rekap di WebGIS", "c5")) +
+      qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + "</div>" +
+      '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() +
+      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v4.6 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -274,6 +284,9 @@
     pipe: '<svg viewBox="0 0 24 24"><path d="M2 9h8a3 3 0 0 1 3 3v9M2 15h5a1 1 0 0 1 1 1v5M17 3v4M21 3v4"/><path d="M13 21h8"/></svg>',
     sat: '<svg viewBox="0 0 24 24"><path d="M4 20a10 10 0 0 1 0-14M8 16a5 5 0 0 1 0-6"/><circle cx="12" cy="13" r="1.6"/><path d="M12 15v6"/></svg>',
     doc: '<svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h8"/></svg>',
+    trend: '<svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 7-8"/><path d="M14 7h6v6"/></svg>',
+    jam: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    org: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
     cam: '<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
     cal: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
     intake: '<svg viewBox="0 0 24 24"><path d="M12 3c3.5 4.2 6 7.4 6 10.5A6 6 0 0 1 6 13.5C6 10.4 8.5 7.2 12 3z"/></svg>',
@@ -1019,8 +1032,8 @@
     var daftar = semua.filter(function (f) { return f.p === SOPTAB; });
     var mine = daftar.filter(function (f) { return !tm || f.tim === tm || f.tim === "semua"; }), lain = daftar.filter(function (f) { return mine.indexOf(f) < 0; });
     var baris = function (f) { var t = terakhirSop(f.k), st = statusSop(f), L = STLBL[st];
-      return '<button class="sopi st-' + st + '" data-sop="' + f.k + '"><span class="sk">' + f.k.replace("FM.08-", "") + '</span><span class="sj"><b>' + esc(f.j) + "</b><small>" + esc(f.grup) + " · " + TIM[f.tim] +
-        (t ? " · terakhir " + tglIndo(t.tanggal) + (t.antre ? " (antre)" : "") : " · belum pernah diisi") + '<span class="jdw2">🗓 ' + esc(jadwalTeks(f)) + "</span>" + '<span class="jdw2">👷 ' + esc(siapaSop(f).teks) + (sayaPetugas(f) ? " · <b>tugas Anda</b>" : "") + "</span>" + '</small></span><em class="pill ' + L[0] + '">' + L[1] + '</em></button>'; };
+      return '<button class="sopi st-' + st + '" data-sop="' + f.k + '"><span class="sk">' + f.k.replace("FM.08-", "") + '</span><span class="sj"><b>' + esc(AKSI[f.k] || f.j) + "</b><small>" + esc(f.j) + "</small><small>" + esc(f.grup) + " · " + TIM[f.tim] +
+        (t ? " · terakhir " + tglIndo(t.tanggal) + (t.antre ? " (antre)" : "") : " · belum pernah diisi") + '<span class="jdw2">' + I.jam + esc(jadwalTeks(f)) + "</span>" + '<span class="jdw2">' + I.org + esc(siapaSop(f).teks) + (sayaPetugas(f) ? ' <em class="agp saya">Tugas Anda</em>' : "") + "</span>" + '</small></span><em class="pill ' + L[0] + '">' + L[1] + '</em></button>'; };
     var blok = function (judul, arr) { return arr.length ? '<h3 class="sec">' + judul + '</h3><div class="soplist">' + arr.map(baris).join("") + "</div>" : ""; };
     h += tm ? blok("Tugas " + TIM[tm] + " · " + PER[SOPTAB].n.toLowerCase(), mine) + blok("Petugas lain", lain) : blok(PER[SOPTAB].n, daftar);
     if (!tm && RIW && RIW.d.length) { var r30 = {}, b30 = isoTgl(new Date(Date.now() - 30 * 864e5));
