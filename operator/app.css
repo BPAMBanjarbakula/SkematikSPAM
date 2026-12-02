@@ -101,3 +101,6 @@ table.anl{width:100%;border-collapse:collapse;font-size:13px}
 table.anl th{text-align:left;font-size:11px;color:#5a6875;font-weight:600;border-bottom:1px solid #dde3ea;padding:4px}
 table.anl td{border-bottom:1px solid #eef1f4;padding:5px 4px}
 table.anl tr.hl td{background:#e7f5f8;font-weight:600}
+
+/* sembunyikan lencana "Powered by Netlify" */
+#nl-badge-frame,iframe[id^="nl-badge"],iframe[src*="netlify"][title*="Netlify"]{display:none!important}

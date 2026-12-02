@@ -110,3 +110,6 @@ label.f.ok .hint{color:var(--ok);font-weight:700}
 select.flt{padding:9px;border-radius:11px;border:1.5px solid var(--line);background:#fff;font-size:14px;font-weight:600;width:100%}
 .tile .badge,.net{white-space:nowrap}
 .top .tt{min-width:0}.top .tt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* sembunyikan lencana "Powered by Netlify" */
+#nl-badge-frame,iframe[id^="nl-badge"],iframe[src*="netlify"][title*="Netlify"]{display:none!important}
