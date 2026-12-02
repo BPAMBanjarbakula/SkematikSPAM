@@ -271,7 +271,7 @@
       qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + qtile("petunjuk", I.info, "Petunjuk", "Cara memakai aplikasi", "c0") + "</div>" +
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v4.7 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v4.8 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -415,7 +415,8 @@
     cek("v", "Tegangan panel", F.v, 342, 440, "380 V −10% s.d. 415 V +6%");
     cek("hz", "Frekuensi panel", F.hz, 49.5, 50.5);
     var cs = num(F.cos);
-    if (cs != null && !isNaN(cs)) { if (cs <= 0 || cs > 1) { g.push("Cos φ harus antara 0 dan 1 (contoh: 0,86)"); tandai.cos = "err"; } else if (cs < 0.85) { w.push("Cos φ " + fmt(cs) + " di bawah 0,85: PLN mengenakan biaya kelebihan kVArh. Laporkan ke koordinator."); tandai.cos = "warn"; } }
+    if (cs != null && !isNaN(cs)) { if (cs <= 0 || cs > 1) { g.push("Cos φ harus antara 0 dan 1 (contoh: 0,86)"); tandai.cos = "err"; } else if (cs < 0.85) { var tc = ST && ST.terakhir ? num(ST.terakhir.cos) : null; tandai.cos = "warn";
+      if (cs < 0.6 || tc == null || isNaN(tc) || Math.abs(cs - tc) > 0.05) w.push("Cos φ " + fmt(cs) + " di bawah 0,85" + (tc != null && !isNaN(tc) ? " (jam lalu " + fmt(tc) + ")" : "") + ": PLN mengenakan biaya kelebihan kVArh. Laporkan ke koordinator."); } }
     F.pompa.forEach(function (p, i) { if (p.st !== "ON") return; cek("p" + i + "v", "Tegangan pompa " + (i + 1), p.v, 342, 440); cek("p" + i + "hz", "Frekuensi pompa " + (i + 1), p.hz, 25, 51, "keluaran inverter/VFD"); cek("p" + i + "tek", "Tekanan pompa " + (i + 1), p.tek, 0.5, 15, "kg/cm²"); });
     if (U.kode !== "bgt") cek("tekJar", "Tekanan jaringan", F.tekJar, 0.3, 15, "kg/cm²");
     var t = ST && ST.terakhir;
@@ -596,6 +597,7 @@
         tutupSheet();
         if (!j.ok) { sheet("<h2>Ditolak</h2><div class='note er'>" + esc(j.err) + '</div><button class="btn" onclick="document.getElementById(\'ov\').click()">Tutup</button>'); return; }
         toast(j.antre ? "Tidak ada sinyal. Tersimpan di HP, dikirim otomatis nanti." : "Terkirim: " + ket, 4000);
+        if (ambil("ops_tanya_wa", true)) tawarWA(Ukirim, data);
         // jam berikutnya: pompa tetap, angka dikosongkan
         var lanjut = formBaru(); lanjut.tanggal = F.tanggal; lanjut.jam = (F.jam + 1) % 24;
         if (lanjut.jam === JAM_MULAI) { var d = new Date(F.tanggal + "T00:00:00"); d.setDate(d.getDate() + 1); lanjut.tanggal = isoTgl(d); }
@@ -886,8 +888,8 @@
     "FM.08-TU-01": { jm: "15.30–16.30", sp: "u", ik: "IK.09.TU-04 / TRS-37 / TU-14", pd: ["Lap badan pompa; periksa rembesan mechanical seal dan flange.", "Genset: cek oli (dipstick), air radiator, solar, terminal aki.", "Panel genset ke MANUAL → Start, panaskan 10–15 menit tanpa beban; cek bocor dan asap.", "Stop, kembalikan ke AUTO. Catat jam operasi di menu Genset.", "Periksa lampu indikator panel (visual saja, jangan buka panel bertegangan).", "Isi form ini sebelum pukul 17.00 (mulai WBP)."] },
     "FM.08-TU-24": { jm: "15.30–16.30", sp: "u", ik: "IK.09.TU-13 / TU-14 / TU-11", pd: ["Bersihkan kaca manometer, flow meter, dan indikator level agar mudah dibaca.", "Cek visual pompa dan motor: suara, getaran, panas berlebih, rembesan seal.", "Genset cadangan: cek oli, radiator, solar, aki → MANUAL → Start, panaskan 10–15 menit tanpa beban → Stop → AUTO.", "Catat jam operasi di menu Genset.", "Isi form ini sebelum pukul 17.00 (mulai WBP)."] },
     "FM.08-TU-03": { jm: "15.30–16.30", sp: "u", ik: "IK.09.TU-06 / TU-07", pd: ["Datang ke Intake Darurat bersama satu rekan bila memungkinkan; beri tahu pos.", "Lap pompa intake darurat; cek rembesan seal dan sambungan.", "Bersihkan genset/power supply; cek oli, solar, aki.", "Cek lampu indikator panel (visual).", "Isi form ini sebelum pukul 17.00."] },
-    "FM.08-TRS-08": { jm: "09.00–12.00", sp: "u", jaga: 1, ik: "IK.09.TRS-32 / TRS-36", pd: [APD, "Petugas utama patroli; rekan tetap di pos Intake mengisi logsheet per jam.", "Bawa HP terisi penuh, kunci bak katup, senter.", "Telusuri jalur dari Intake ke arah BGT: catat angka manometer dan flow meter tiap titik di kolom keterangan.", "Cek pipa, jembatan pipa, trust block, air valve, gate valve, wash out.", "Bila ada bocor: foto + titik lokasi, lapor Koordinator, isi juga Lapor Kejadian."] },
-    "FM.08-TRS-09": { jm: "09.00–12.00", sp: "u", jaga: 1, ik: "IK.09.TRS-34 / TRS-35 / TRS-38", pd: [APD, "Petugas utama ke lapangan; rekan jaga pos dan logsheet.", "Bersihkan bak katup/stratpot, trust block, dan abutmen dari sampah, tanah, dan akar.", "Uji gerak katup sedikit buka–tutup (jangan memutus aliran utama).", "Periksa fisik jembatan pipa dan bangunan penunjang.", "Isi TRS-09 lalu TU-28 pada kunjungan yang sama."] },
+    "FM.08-TRS-08": { jm: "09.00–12.00", sp: "u", jaga: 1, ik: "IK.09.TRS-32 / TRS-36", pd: [APD, "Isi logsheet jam 09.00 dulu. Bila ada rekan, ia tetap di pos; bila bertugas sendiri, kabari Koordinator, patroli maksimal 2 jam, lalu isi jam yang terlewat dengan angka panel saat kembali (tulis di catatan).", "Bawa HP terisi penuh, kunci bak katup, senter.", "Telusuri jalur dari Intake ke arah BGT: catat angka manometer dan flow meter tiap titik di kolom keterangan.", "Cek pipa, jembatan pipa, trust block, air valve, gate valve, wash out.", "Bila ada bocor: foto + titik lokasi, lapor Koordinator, isi juga Lapor Kejadian."] },
+    "FM.08-TRS-09": { jm: "09.00–12.00", sp: "u", jaga: 1, ik: "IK.09.TRS-34 / TRS-35 / TRS-38", pd: [APD, "Isi logsheet jam 09.00 dulu. Bila bertugas sendiri, kabari Koordinator dan kembali sebelum 11.00; isi jam yang terlewat saat kembali (tulis di catatan).", "Bersihkan bak katup/stratpot, trust block, dan abutmen dari sampah, tanah, dan akar.", "Uji gerak katup sedikit buka–tutup (jangan memutus aliran utama).", "Periksa fisik jembatan pipa dan bangunan penunjang.", "Isi TRS-09 lalu TU-28 pada kunjungan yang sama."] },
     "FM.08-TU-28": { jm: "09.00–12.00 (bersama TRS-09)", sp: "u", jaga: 1, ik: "IK.09.TU-21 / TU-23", pd: ["Dikerjakan pada kunjungan lapangan yang sama dengan TRS-09.", "Baca dan bersihkan manometer serta flow meter di jalur; tulis angkanya.", "Cek panel/instrumen di titik yang punya kelistrikan (visual).", "Isi form ini setelah TRS-09."] },
     "FM.08-TU-02": { jm: "09.00–12.00", sp: "k", ik: "IK.09.TRS-37 / TU-04 / TU-05", pd: ["Dikerjakan teknisi M&E bersama Koordinator; operator shift Pagi membantu dan tetap mengisi logsheet.", "Ukur kinerja tiap pompa: debit, ampere, getaran, suhu bearing; bandingkan dengan bulan lalu.", "Test run genset dengan beban bila diizinkan Koordinator.", "Panel: pemeriksaan dan pengencangan terminal hanya oleh teknisi kompeten, panel dipadamkan dan diberi tanda.", "Isi bagian B (kerusakan) dan C (permintaan barang) bila ada."] },
     "FM.08-TU-04": { jm: "13.00–15.00", sp: "k", ik: "IK.09.TU-06 / TU-07 / TU-08", pd: ["Teknisi M&E bersama Koordinator, operator BGT mendampingi.", "Ukur kinerja pompa intake darurat (debit, ampere, getaran, suhu).", "Test run genset; cek panel (teknisi kompeten).", "Isi bagian B dan C bila ada."] },
@@ -1421,6 +1423,45 @@
       ". Energi dihitung dari tegangan × arus × cos φ panel utama; volume dari debit rata-rata. Angka ini estimasi untuk pemantauan, bukan angka resmi.</p></div>";
   }
 
+  // ---------- bagikan laporan logsheet ke grup WhatsApp (format yang sudah biasa dipakai operator) ----------
+  function lamaOn(Uu, data, i) { // jam ON berturut-turut pompa i sampai jam laporan, dari logsheet server
+    return panggil({ aksi: "data_harian", unit: Uu.kode, tanggal: data.tanggal, hari: 2 }).then(function (j) {
+      var R = ((j && j.baris) || []).slice(); var k0 = kunci(data.tanggal, Number(data.jam));
+      R = R.filter(function (r) { return kunci(r.tanggal, Number(r.jam)) < k0; }).sort(function (a, b) { return kunci(b.tanggal, Number(b.jam)) - kunci(a.tanggal, Number(a.jam)); });
+      var n = 1, kPrev = k0; for (var x = 0; x < R.length; x++) { var kr = kunci(R[x].tanggal, Number(R[x].jam)); if (kPrev - kr !== 1 || !R[x].pompa[i] || R[x].pompa[i].st !== "ON") break; n++; kPrev = kr; }
+      return n; }).catch(function () { return null; });
+  }
+  function teksWA(Uu, d, lama) {
+    var akun = ambil("ops_akun", null) || {}, on = [];
+    d.pompa.forEach(function (p, i) { if (p.st === "ON") on.push(i); });
+    var nmU = Uu.kode === "bgt" ? "BGT 1" : Uu.kode === "darurat" ? "INTAKE DARURAT" : "INTAKE MANDI KAPAU", L = [nmU, "", "Jam " + dua(Number(d.jam)) + ".00", "", "Op. " + panggilan(akun.nama), "", "Status pompa"];
+    if (!on.length) L.push("Pompa yang jalan : tidak ada");
+    on.forEach(function (i, k) { var p = d.pompa[i];
+      if (on.length > 1) L.push("", "Pompa No. " + (i + 1)); else L.push("Pompa yang jalan : No. " + (i + 1));
+      if (lama && lama[k] != null) L.push("Lama operasi Pompa : " + lama[k] + " Jam");
+      L.push("Arus Pompa : " + (p.a !== "" ? p.a + "A" : "–"), "Tegangan Pompa : " + (p.v !== "" ? p.v + "V" : "–"), "Tekanan / Hz : " + (p.tek !== "" ? String(p.tek).replace(".", ".") + " bar" : "–") + " / " + (p.hz !== "" ? p.hz + " Hz" : "–")); });
+    d.pompa.forEach(function (p, i) { if (p.st === "RUSAK" || p.st === "STANDBY") L.push("Pompa No. " + (i + 1) + " : " + p.st); });
+    L.push("Cosphi : " + (d.cos !== "" ? d.cos : "–"), "");
+    if (Uu.kode === "bgt") { if (d.level !== "") L.push("Level air baku : " + d.level + (/%$/.test(String(d.level)) ? "" : "%")); if (d.debit !== "" && d.debit != null) L.push("Debit Pematang : " + Math.round(d.debit) + " L/dtk"); }
+    else { if (d.tekJar !== "") L.push("Tekanan jaringan : " + d.tekJar + " bar"); if (d.debit !== "" && d.debit != null) L.push("Debit keluar intake (est.) : " + Math.round(d.debit) + " L/dtk"); }
+    L.push("Trouble : " + (d.catatan || ""), "", "Terima Kasih", "", "(dikirim dari aplikasi OPS Bakula)");
+    return L.join("\n");
+  }
+  function bagikanTeks(t) {
+    if (navigator.share) { navigator.share({ text: t }).catch(function () {}); return; }
+    window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener");
+  }
+  function tawarWA(Uu, d) {
+    var on = []; d.pompa.forEach(function (p, i) { if (p.st === "ON") on.push(i); });
+    Promise.all(on.map(function (i) { return navigator.onLine ? lamaOn(Uu, d, i) : Promise.resolve(null); })).then(function (lama) {
+      var t = teksWA(Uu, d, lama);
+      sheet('<h2>Bagikan ke grup WA?</h2><p class="muted">Laporan jam ' + dua(Number(d.jam)) + '.00 dalam format yang biasa dikirim ke grup ' + (Uu.kode === "bgt" ? "BGT 1" : "Intake") + '. Tidak perlu ketik ulang.</p><pre class="wapre">' + esc(t) + '</pre>' +
+        '<div class="row" style="margin-top:10px"><button class="btn sec" id="waNanti">Nanti</button><button class="btn" id="waKirim">Bagikan ke WhatsApp</button></div>' +
+        '<label class="chk" style="margin-top:10px;font-size:13px"><input type="checkbox" id="waStop"> Jangan tawarkan lagi (bisa diaktifkan di Akun saya)</label>');
+      $("#waKirim").onclick = function () { if ($("#waStop").checked) simpan("ops_tanya_wa", false); tutupSheet(); bagikanTeks(t); };
+      $("#waNanti").onclick = function () { if ($("#waStop").checked) simpan("ops_tanya_wa", false); tutupSheet(); };
+    });
+  }
   // ---------- akun saya: ganti PIN sendiri ----------
   function akunSaya() {
     var akun = ambil("ops_akun", null) || {};
@@ -1431,9 +1472,11 @@
       '<label class="f">PIN baru<input id="pBaru" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label><label class="f">Ulangi PIN baru<input id="pUlang" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label></div>' +
       '<button class="btn" id="pSimpan" style="margin-top:12px">Simpan PIN baru</button></div>' +
       '<div class="card"><h3>' + I.info + ' Lainnya</h3><div class="rlist">' + rtile("petunjuk", I.info, "Petunjuk penggunaan", "Cara memakai aplikasi langkah demi langkah", "c2") +
-      rtile("unduh", I.unduh, "Pasang aplikasi di HP", "Android & iPhone", "c1") + "</div></div>" +
+      rtile("unduh", I.unduh, "Pasang aplikasi di HP", "Android & iPhone", "c1") + "</div>" +
+      '<label class="chk" style="margin-top:12px"><input type="checkbox" id="waTanya"' + (ambil("ops_tanya_wa", true) ? " checked" : "") + "> Tawarkan bagikan laporan ke grup WA setiap selesai kirim logsheet</label></div>" +
       '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar dari akun</button></div>';
     window.scrollTo(0, 0);
+    $("#waTanya").onchange = function () { simpan("ops_tanya_wa", this.checked); };
     $("#pSimpan").onclick = function () {
       var lama = $("#pLama").value.trim(), baru = $("#pBaru").value.trim(), ul = $("#pUlang").value.trim(), b = this;
       if (PRT) { toast("Mode pratinjau: tidak bisa mengganti PIN", 3500); return; }
