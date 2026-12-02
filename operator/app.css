@@ -295,3 +295,11 @@ h3.sec{margin:20px 2px 8px}
 .pand summary{cursor:pointer;font-weight:800;color:#fff;list-style:none}.pand summary small{font-weight:600;color:var(--mut);font-size:11px;margin-left:6px}
 .pkv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:10px 0 6px;font-size:13px}.pkv span{color:var(--mut)}.pkv b{color:#fff;font-weight:600}
 .plg{margin:6px 0 0;padding-left:20px;font-size:13.5px;line-height:1.5}.plg li{margin:3px 0}
+/* agenda pribadi */
+.agd{border-color:rgba(59,201,219,.35)}.agd.on{border-color:#3bc9db;box-shadow:0 0 0 1px rgba(59,201,219,.25) inset}
+.agh{margin:-2px 0 8px;font-size:13.5px;line-height:1.45}.agh b{color:#fff}
+.agl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.agl li{display:flex;align-items:flex-start;gap:10px;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid var(--line);font-size:13.5px;line-height:1.4}
+.agl li[data-sop],.agl li[data-act]{cursor:pointer}.agl li.me{border-color:rgba(59,201,219,.5);background:rgba(59,201,219,.08)}.agl li.ok{opacity:.7}
+.agj{flex:0 0 44px;font-weight:800;color:#99e9f2;font-variant-numeric:tabular-nums}.agt{flex:1;min-width:0}.agt small{display:block;color:var(--mut);font-size:12px;margin-top:2px}.agt small b{color:#ffd43b}
+.agl .pill{flex:0 0 auto}.agl .sa{color:var(--mut)}

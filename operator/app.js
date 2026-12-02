@@ -191,7 +191,7 @@
       units.map(function (u) { return "<tr><td>" + u + "</td>" + kol.map(function (c) { var n = petugasShift(u, c[1], c[0]); return '<td class="' + (c[0] === cur.k && c[1] === cur.t ? "now" : "") + '">' + (n.length ? n.map(function (x) { return x === akun.nama ? "<b>" + esc(x) + "</b>" : esc(x); }).join("<br>") : "–") + "</td>"; }).join("") + "</tr>"; }).join("") + "</table>";
     var bertugas = units.map(function (u) { var n = petugasShift(u, cur.t, cur.k); return u + ": <b>" + (n.length ? esc(n.join(", ")) : "–") + "</b>"; }).join(" · ");
     var saya = "";
-    if (/operator/i.test(akun.peran || "")) {
+    if (false) {
       var mine = JAD.rows.filter(function (r) { return r.n === akun.nama && r.k !== "X" && r.t >= tglPlus(tgl, -1); }).sort(function (a, b) { return a.t < b.t ? -1 : a.t > b.t ? 1 : "PSM".indexOf(a.k) - "PSM".indexOf(b.k); });
       var nx = mine.filter(function (r) { var mulai = r.k === "P" ? 7 : r.k === "S" ? 15 : 23, akhir = Date.parse(r.t + "T" + dua(mulai) + ":00:00+08:00") + 8 * 36e5; return akhir > Date.now(); })[0];
       if (nx) { var mulai = nx.k === "P" ? 7 : nx.k === "S" ? 15 : 23, ms = Date.parse(nx.t + "T" + dua(mulai) + ":00:00+08:00"), aktif = ms <= Date.now();
@@ -226,7 +226,7 @@
     app.innerHTML = '<section class="hero"><small>' + tglIndo(isoTgl(now)) + " · shift " + shift(jam).toLowerCase() + "</small><h2>" + sapa + ", " + esc(panggilan(akun.nama)) + "</h2>" +
       (koor ? "<p>Pantau logsheet operator, verifikasi harian, dan form SOP dari satu tempat.</p>" :
         '<button class="btn hb" data-act="' + utama + '">Isi logsheet ' + (utama === "bgt" ? "BGT 1" : "Intake") + " jam " + dua(jam) + ".00 ›</button>") + "</section>" +
-      '<div id="infoAntrean">' + infoAntreanHtml() + '</div><div id="jdwBox">' + jadwalHtml() + '</div><div id="liveBox">' + liveHtml() + "</div>" +
+      '<div id="infoAntrean">' + infoAntreanHtml() + '</div><div id="agBox">' + agendaHtml() + '</div><div id="jdwBox">' + jadwalHtml() + '</div><div id="liveBox">' + liveHtml() + "</div>" +
       (koor ? '<h3 class="sec">Koordinator</h3><div class="rlist">' + rtile("verif", I.check, "Verifikasi Harian", "Jam kosong per petugas, persetujuan logsheet & form SOP", "c6") + rtile("formh", I.doc, "Form Harian", "Logsheet sehari dalam format form kertas · cetak/PDF", "c1") + "</div>" : "") +
       tugasHtml() + '<h3 class="sec">Logsheet per jam</h3><div class="rlist">' + urut.map(function (k) { return L[k]; }).join("") + "</div>" +
       '<h3 class="sec">Pemeliharaan & kejadian</h3><div class="rlist">' +
@@ -235,11 +235,11 @@
       '<h3 class="sec">Rekap & analisa</h3><div class="rlist">' + (koor ? "" : rtile("formh", I.doc, "Form Harian", "Logsheet sehari dalam format form kertas · cetak/PDF", "c1")) +
       rtile("hasil", I.chart, "Hasil Pemeliharaan", "Status hari ini, kepatuhan jadwal, dan pengaruhnya ke operasi · WebGIS", "c6") +
       rtile("analisa", I.chart, "Analisa Logsheet", "Korelasi logsheet dengan data logger server", "c5") + "</div>" + promoHtml() +
-      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v3.9 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v4.0 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean();
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
-    if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { var b = app.querySelector('.rtile[data-act="sop"] b'), n = sopTertunda(); if (b) b.innerHTML = "Form SOP 2026" + (n ? ' <em class="bdg">' + n + " tugas</em>" : ""); if (!$("#tugasBox") && tugasHtml()) beranda(); });
-    if (!JAD || Date.now() - JAD.t > 30 * 6e4) muatJadwal(function () { var e = $("#jdwBox"); if (e) e.innerHTML = jadwalHtml(); var tb = $("#tugasBox"); if (tb && tb.parentNode) { var x = document.createElement("div"); x.innerHTML = tugasHtml(); var nb = x.querySelector("#tugasBox"); if (nb) tb.replaceWith(nb); } });
+    if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { var b = app.querySelector('.rtile[data-act="sop"] b'), n = sopTertunda(); if (b) b.innerHTML = "Form SOP 2026" + (n ? ' <em class="bdg">' + n + " tugas</em>" : ""); var ag = $("#agBox"); if (ag) ag.innerHTML = agendaHtml(); if (!$("#tugasBox") && tugasHtml()) beranda(); });
+    if (!JAD || Date.now() - JAD.t > 30 * 6e4) muatJadwal(function () { var e = $("#jdwBox"); if (e) e.innerHTML = jadwalHtml(); var ag = $("#agBox"); if (ag) ag.innerHTML = agendaHtml(); var tb = $("#tugasBox"); if (tb && tb.parentNode) { var x = document.createElement("div"); x.innerHTML = tugasHtml(); var nb = x.querySelector("#tugasBox"); if (nb) tb.replaceWith(nb); } });
   }
   var DARURAT_AKTIF = true;  // Apps Script Versi 5 (2 Des 2026) sudah memuat status_darurat/kirim_darurat
   var I = {
@@ -846,8 +846,8 @@
     "FM.08-TRS-15": { jm: "segera saat kejadian", sp: "d", ik: "POS.08.TRS-09", pd: ["Amankan diri dan peralatan dulu; jangan mendekati kabel/air bila ada bahaya listrik.", "Telepon/WA Koordinator saat itu juga.", "Isi Lapor Kejadian di beranda (jam mulai, uraian, tindakan).", "Isi form ini setelah koordinasi awal; lengkapi bagian B dan C saat penanganan berjalan."] }
   };
   function hariKe(t) { var d = new Date(t + "T12:00:00"); return Math.floor((d - new Date(d.getFullYear(), 0, 1)) / 864e5); }
-  function siapaSop(f) { // {utama, jaga, teks}: rotasi nama dari jadwal shift agar adil dan pasti
-    var P = PAND[f.k] || {}, tj = f.p === "I" ? isoTgl(new Date()) : tglJadwal(f, new Date());
+  function siapaSop(f, tglX) { // {utama, jaga, teks}: rotasi nama dari jadwal shift agar adil dan pasti
+    var P = PAND[f.k] || {}, tj = tglX || (f.p === "I" ? isoTgl(new Date()) : tglJadwal(f, new Date()));
     if (P.sp === "d") return { teks: "Petugas yang sedang bertugas saat kejadian" };
     var unit = f.tim === "intake" || f.tim === "bgt" ? UNAMA[f.tim] : f.grup === "BGT 1" || f.grup === "Intake Darurat" ? "BGT 1" : "Intake";
     var n = JAD && f.sh ? petugasShift(unit, tj, f.sh) : [];
@@ -864,7 +864,43 @@
       '<ol class="plg">' + (P.pd || []).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>" +
       '<p class="muted" style="margin:6px 0 0;font-size:12px">Berhalangan atau tidak sempat? Kabari rekan cadangan/Koordinator dan tulis alasannya di catatan. Jadwal ini bisa digeser Koordinator.</p></details>';
   }
-  function sayaPetugas(f) { var akun = ambil("ops_akun", null) || {}, s = siapaSop(f); return !!(s.utama && akun.nama && s.utama.toLowerCase() === String(akun.nama).toLowerCase()); }
+  function samaNama(a, b) { return !!(a && b && String(a).trim().toLowerCase() === String(b).trim().toLowerCase()); }
+  function sayaPetugas(f, tglX) { var akun = ambil("ops_akun", null) || {}, s = siapaSop(f, tglX); return samaNama(s.utama, akun.nama); }
+  // ---------- agenda pribadi di beranda: shift saya + rutinitas per jam ----------
+  function sopPadaTgl(f, t) { // apakah form f terjadwal pada tanggal t
+    if (f.p === "H") return true; var d = new Date(t + "T12:00:00");
+    if (f.p === "M") return ((d.getDay() + 6) % 7) + 1 === f.hr; if (f.p === "B") return d.getDate() >= MGR[f.mg][0] && d.getDate() <= MGR[f.mg][1]; return false; }
+  function agendaHtml() {
+    var akun = ambil("ops_akun", null) || {}; if (!JAD || !JAD.rows.length || bolehVerif()) return "";
+    var tgl = isoTgl(new Date());
+    var mine = JAD.rows.filter(function (r) { return samaNama(r.n, akun.nama) && r.k !== "X" && r.t >= tglPlus(tgl, -1); }).sort(function (a, b) { return a.t < b.t ? -1 : a.t > b.t ? 1 : "PSM".indexOf(a.k) - "PSM".indexOf(b.k); });
+    var nx = mine.filter(function (r) { var m = r.k === "P" ? 7 : r.k === "S" ? 15 : 23; return Date.parse(r.t + "T" + dua(m) + ":00:00+08:00") + 8 * 36e5 > Date.now(); })[0];
+    var nm = esc(panggilan(akun.nama));
+    if (!nx) return '<div class="card agd"><h3>' + I.cal + " Agenda " + nm + '</h3><p class="muted">Nama Anda belum ada di jadwal shift 7 hari ke depan. Tanyakan ke Koordinator.</p></div>';
+    var m0 = nx.k === "P" ? 7 : nx.k === "S" ? 15 : 23, ms = Date.parse(nx.t + "T" + dua(m0) + ":00:00+08:00"), aktif = ms <= Date.now();
+    var tim = nx.u === "BGT 1" ? "bgt" : "intake", uk = UNITS[tim], jamS = nx.k === "P" ? "07.00–15.00" : nx.k === "S" ? "15.00–23.00" : "23.00–07.00";
+    var hariT = nx.t === tgl ? "hari ini" : nx.t === tglPlus(tgl, 1) ? "besok, " + tglIndo(nx.t) : tglIndo(nx.t);
+    var L = [];   // [jam, html, kelas, sop]
+    L.push([dua(m0) + ".00", "Serah terima shift: cek kondisi pompa, panel, dan catatan shift sebelumnya.", ""]);
+    var j0 = Math.max(m0, nx.k === "P" ? uk.jamMulai : m0);
+    L.push([dua(j0) + ".00", "<b>Logsheet " + esc(UNAMA[tim]) + "</b> setiap jam tepat (" + dua(j0) + ".00 s.d. " + (nx.k === "P" ? "14" : nx.k === "S" ? "22" : "06") + ".00) di menu Logsheet per jam.", "", "", tim]);
+    if (nx.k === "M") L.push(["", "Shift malam: tidak ada pemeliharaan luar ruang. Fokus logsheet, pantau pompa, dan tanggap darurat (lapor via Lapor Kejadian).", ""]);
+    semuaSop().forEach(function (f) {
+      if (f.p === "I" || f.sh !== nx.k || !sopPadaTgl(f, nx.t)) return;
+      var ikut = f.tim === tim || (f.tim === "me" && (PAND[f.k] || {}).sp === "k" && (tim === "bgt" ? ["BGT 1", "Intake Darurat"] : ["Intake Bendung", "Pipa Transmisi"]).indexOf(f.grup) >= 0);
+      if (!ikut) return;
+      var P = PAND[f.k] || {}, w = siapaSop(f, nx.t), saya = samaNama(w.utama, akun.nama), jaga = samaNama(w.jaga, akun.nama), st = nx.t === tgl ? statusSop(f) : "jadwal";
+      var peran = P.sp === "k" ? "bersama Koordinator" + (f.tim === "me" ? "/teknisi M&E" : "") : saya ? "<b>Anda</b>" + (w.jaga ? " (rekan jaga pos: " + esc(w.jaga) + ")" : "") : jaga ? "<b>Anda jaga pos</b> & isi logsheet, " + esc(w.utama) + " ke lapangan" : w.utama ? "dikerjakan " + esc(w.utama) + " · Anda cadangan" : "petugas shift ini";
+      L.push([(P.jm || "").split("–")[0].replace(/\D*$/, ""), "<b>" + f.k.replace("FM.08-", "") + "</b> " + esc(f.j.replace(/^Pemeliharaan |^Monitoring /, "")) + '<small>' + peran + " · " + esc(P.jm || "") + "</small>", st === "ok" ? "ok" : saya || jaga || P.sp === "k" ? "me" : "", f.k]);
+    });
+    L.sort(function (a, b) { return (a[0] || "99") < (b[0] || "99") ? -1 : (a[0] || "99") > (b[0] || "99") ? 1 : 0; });
+    var ada = L.filter(function (x) { return x[3] && x[3].indexOf("FM") === 0; }).length;
+    return '<div class="card agd' + (aktif ? " on" : "") + '"><h3>' + I.cal + " Agenda " + nm + ' <span class="tag">' + (aktif ? "sedang bertugas" : "shift berikutnya") + "</span></h3>" +
+      '<p class="agh">' + (aktif ? "Anda sedang bertugas" : "Shift Anda " + hariT + ":") + " <b>shift " + KODE[nx.k] + " " + jamS + "</b> di <b>" + esc(nx.u === "BGT 1" ? "BGT 1" : "Intake") + "</b>" + (aktif ? "." : "") +
+      (ada ? " Ada " + ada + " pekerjaan pemeliharaan di shift ini." : "") + "</p>" +
+      '<ol class="agl">' + L.map(function (x) { return "<li class=\"" + x[2] + "\"" + (x[3] && x[3].indexOf("FM") === 0 ? ' data-sop="' + x[3] + '"' : x[4] ? ' data-act="' + x[4] + '"' : "") + '><span class="agj">' + (x[0] || "") + "</span><span class=\"agt\">" + x[1] + "</span>" + (x[2] === "ok" ? '<em class="pill ok">Sudah</em>' : x[3] || x[4] ? '<span class="sa">›</span>' : "") + "</li>"; }).join("") + "</ol>" +
+      (nx.t < SOP_MULAI ? '<p class="muted" style="margin:8px 0 0;font-size:12px">Jadwal pemeliharaan SOP mulai berlaku 3 Desember 2026.</p>' : "") + "</div>";
+  }
   var JNS = { r: "Rutin", b: "Berkala", m: "Monitoring", d: "Darurat" };
   function cariSop(k) { var x = null; SOP.forEach(function (g) { g.f.forEach(function (f) { if (f.k === k) x = f; }); }); return x; }
   var RIW = ambil("ops_riwform", null);
