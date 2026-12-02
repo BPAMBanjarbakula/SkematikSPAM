@@ -159,13 +159,48 @@
     return '<button class="tile ' + (kelas || "") + '"' + (act ? ' data-act="' + act + '"' : " disabled") + '><span class="ic">' + ic + "</span><span><b>" + judul +
       (badge ? ' <em class="bdg">' + badge + "</em>" : "") + "</b><small>" + ket + "</small></span></button>";
   }
+  // ---------- jadwal shift (tab Jadwal_Shift) ----------
+  var JAD = ambil("ops_jadwal", null), KODE = { P: "Pagi", S: "Siang", M: "Malam", X: "Libur" }, UNAMA = { intake: "Intake", bgt: "BGT 1" };
+  function tglPlus(s, n) { var d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function muatJadwal(cb) {
+    if (!navigator.onLine) { if (cb) cb(); return; }
+    var hari = isoTgl(new Date());
+    panggil({ aksi: "jadwal", dari: tglPlus(hari, -10), sampai: tglPlus(hari, 10) }).then(function (j) {
+      if (j.ok) { JAD = { t: Date.now(), rows: j.jadwal || [] }; simpan("ops_jadwal", JAD); } if (cb) cb();
+    }).catch(function () { if (cb) cb(); });
+  }
+  // shift kalender yang mencakup jam h pada tanggal kalender tgl
+  function shiftDari(tgl, h) { if (h < 7) return { t: tglPlus(tgl, -1), k: "M" }; if (h >= 23) return { t: tgl, k: "M" }; return { t: tgl, k: h >= 15 ? "S" : "P" }; }
+  function petugasShift(unit, t, k) { return (JAD ? JAD.rows : []).filter(function (r) { return r.u === unit && r.t === t && r.k === k; }).map(function (r) { return r.n; }); }
+  // jam pada logsheet (tanggal laporan + jam) → nama petugas terjadwal
+  function petugas(kode, tglLap, jam) { var u = UNITS[kode] || U, kal = jam < u.jamMulai ? tglPlus(tglLap, 1) : tglLap, s = shiftDari(kal, jam); return petugasShift(UNAMA[kode], s.t, s.k); }
+  function petugasTeks(kode, tglLap, jam) { var p = petugas(kode, tglLap, jam); return p.length ? p.join(", ") : (JAD ? "tidak ada di jadwal" : "memuat jadwal…"); }
+  function jadwalHtml() {
+    var akun = ambil("ops_akun", null) || {}, now = new Date(), tgl = isoTgl(now), h = now.getHours(), cur = shiftDari(tgl, h);
+    if (!JAD || !JAD.rows.length) return '<div class="card"><h3>' + I.cal + ' Jadwal shift</h3><p class="muted">' + (JAD ? "Jadwal bulan ini belum diisi di tab Jadwal_Shift." : "Memuat jadwal…") + "</p></div>";
+    var units = /bgt/i.test(akun.lokasi || "") && !/intake/i.test(akun.lokasi || "") ? ["BGT 1"] : /intake/i.test(akun.lokasi || "") && !/bgt/i.test(akun.lokasi || "") ? ["Intake"] : ["Intake", "BGT 1"];
+    var kol = [["P", tgl], ["S", tgl], ["M", tgl]];
+    var tab = '<table class="jdw"><tr><th></th>' + kol.map(function (c) { return '<th class="' + (c[0] === cur.k && c[1] === cur.t ? "now" : "") + '">' + KODE[c[0]] + "<small>" + (c[0] === "P" ? "07–15" : c[0] === "S" ? "15–23" : "23–07") + "</small></th>"; }).join("") + "</tr>" +
+      units.map(function (u) { return "<tr><td>" + u + "</td>" + kol.map(function (c) { var n = petugasShift(u, c[1], c[0]); return '<td class="' + (c[0] === cur.k && c[1] === cur.t ? "now" : "") + '">' + (n.length ? n.map(function (x) { return x === akun.nama ? "<b>" + esc(x) + "</b>" : esc(x); }).join("<br>") : "–") + "</td>"; }).join("") + "</tr>"; }).join("") + "</table>";
+    var bertugas = units.map(function (u) { var n = petugasShift(u, cur.t, cur.k); return u + ": <b>" + (n.length ? esc(n.join(", ")) : "–") + "</b>"; }).join(" · ");
+    var saya = "";
+    if (/operator/i.test(akun.peran || "")) {
+      var mine = JAD.rows.filter(function (r) { return r.n === akun.nama && r.k !== "X" && r.t >= tglPlus(tgl, -1); }).sort(function (a, b) { return a.t < b.t ? -1 : a.t > b.t ? 1 : "PSM".indexOf(a.k) - "PSM".indexOf(b.k); });
+      var nx = mine.filter(function (r) { var mulai = r.k === "P" ? 7 : r.k === "S" ? 15 : 23, akhir = Date.parse(r.t + "T" + dua(mulai) + ":00:00+08:00") + 8 * 36e5; return akhir > Date.now(); })[0];
+      if (nx) { var mulai = nx.k === "P" ? 7 : nx.k === "S" ? 15 : 23, ms = Date.parse(nx.t + "T" + dua(mulai) + ":00:00+08:00"), aktif = ms <= Date.now();
+        saya = '<div class="note ' + (aktif ? "ok" : "bl") + '" style="margin:10px 0 0">' + (aktif ? "Anda sedang bertugas: <b>shift " + KODE[nx.k] + "</b> (" + nx.u + ")." : "Shift Anda berikutnya: <b>" + KODE[nx.k] + ", " + tglIndo(nx.t) + "</b> pukul " + dua(mulai) + ".00 (" + nx.u + ").") + "</div>"; }
+    }
+    return '<div class="card"><h3>' + I.cal + ' Jadwal shift hari ini <span class="tag">' + tglIndo(tgl) + "</span></h3>" +
+      '<p class="muted" style="margin:-4px 0 8px">Bertugas sekarang (' + KODE[cur.k].toLowerCase() + "): " + bertugas + "</p>" + tab + saya + "</div>";
+  }
+
   function beranda() {
     var akun = ambil("ops_akun", null); if (!akun) return layarMasuk();
     $("#sub").textContent = akun.nama + " · " + (akun.peran || "Operator");
     var jam = new Date().getHours(), sapa = jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 18 ? "Selamat sore" : "Selamat malam";
     app.innerHTML = '<section class="hero"><small>' + tglIndo(isoTgl(new Date())) + " · shift " + shift(jam).toLowerCase() + "</small><h2>" + sapa + ", " + esc(String(akun.nama).split(" ")[0]) + "</h2>" +
       '<p>Catat pembacaan per jam. Data masuk ke logsheet resmi dan dianalisa otomatis.</p></section>' +
-      '<div id="infoAntrean">' + infoAntreanHtml() + '</div><div id="liveBox">' + liveHtml() + "</div>" +
+      '<div id="infoAntrean">' + infoAntreanHtml() + '</div><div id="jdwBox">' + jadwalHtml() + '</div><div id="liveBox">' + liveHtml() + "</div>" +
       '<h3 class="sec">Logsheet per jam</h3><div class="tiles">' +
       tile("intake", I.intake, "Intake Mandi Kapau", "FM.08-TRS-01 · mulai 07.00", "c1") +
       tile("bgt", I.bgt, "BGT 1", "FM.08-TRS-12 · mulai 08.00", "c2", "Operasi") +
@@ -179,8 +214,10 @@
       '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v3 · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean();
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
+    if (!JAD || Date.now() - JAD.t > 30 * 6e4) muatJadwal(function () { var e = $("#jdwBox"); if (e) e.innerHTML = jadwalHtml(); });
   }
   var I = {
+    cal: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
     intake: '<svg viewBox="0 0 24 24"><path d="M12 3c3.5 4.2 6 7.4 6 10.5A6 6 0 0 1 6 13.5C6 10.4 8.5 7.2 12 3z"/></svg>',
     bgt: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 5v4M12 15v4M5 12h4M15 12h4"/></svg>',
     genset: '<svg viewBox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 8-11h-6z"/></svg>',
@@ -207,6 +244,7 @@
     if (!F.pompa || F.pompa.length !== U.np) F = formBaru();
     gambarIntake();
     muatStatus();
+    if (!JAD || Date.now() - JAD.t > 30 * 6e4) muatJadwal(function () { var e = $("#petTx"); if (e) e.textContent = petugasTeks(U.kode, F.tanggal, F.jam); });
   }
   function muatStatus() {
     if (!navigator.onLine) return;
@@ -229,7 +267,7 @@
       '<div id="infoAntrean">' + infoAntreanHtml() + "</div>" +
       '<div class="card"><div class="grid"><label class="f">Tanggal laporan<input type="date" id="tanggal" value="' + F.tanggal + '"></label>' +
       '<label class="f">Jam pembacaan<select id="jam">' + opsJam + "</select></label></div>" +
-      '<p class="muted" style="margin-top:8px"><b id="tglTx">' + tglIndo(F.tanggal) + '</b> · Shift <b id="shiftTx">' + shift(Number(F.jam)) + "</b>. Pembacaan 00.00–06.00 tetap memakai tanggal laporan hari sebelumnya, sama seperti form kertas.</p>" +
+      '<p class="muted" style="margin-top:8px"><b id="tglTx">' + tglIndo(F.tanggal) + '</b> · Shift <b id="shiftTx">' + shift(Number(F.jam)) + '</b> · Petugas terjadwal: <b id="petTx">' + esc(petugasTeks(U.kode, F.tanggal, Number(F.jam))) + "</b>. Pembacaan 00.00–" + dua(JAM_MULAI - 1) + ".00 tetap memakai tanggal laporan hari sebelumnya, sama seperti form kertas.</p>" +
       '<div style="margin-top:10px"><div class="muted" style="margin-bottom:6px">Jam yang sudah terisi:</div><div class="chips" id="chips"></div></div></div>' +
       (t ? '<button class="btn sec" data-act="salin" style="margin-bottom:12px">↻ Salin kondisi pompa dari jam terakhir (' + dua(t.jam) + ".00)</button>" : "") +
       '<div class="card"><h3>⚡ ' + U.pln + ' <span class="tag">stan meter</span></h3><div class="grid g3">' +
@@ -302,6 +340,8 @@
         if (n != null && !isNaN(n) && t[x[0]] !== "" && n - lalu > 50) { w.push("Stan " + x[1] + " naik " + fmt(Math.round((n - lalu) * 100) / 100) + " sejak pembacaan lalu, periksa angka"); tandai[x[0]] = "warn"; }
       });
     }
+    var ak = ambil("ops_akun", null), pt = petugas(U.kode, F.tanggal, Number(F.jam));
+    if (ak && /operator/i.test(ak.peran || "") && pt.length && pt.indexOf(ak.nama) < 0) w.push("Menurut jadwal, jam " + dua(Number(F.jam)) + ".00 adalah shift " + pt.join(", ") + ". Pastikan Anda memang menggantikan (tukar shift) dan tulis di catatan.");
     return { galat: g, peringatan: w, tandai: tandai };
   }
   function cekLangsung() {
@@ -317,8 +357,8 @@
     baca(); simpanDraf(); cekLangsung();
   });
   app.addEventListener("change", function (e) {
-    if (e.target.id === "tanggal") { baca(); simpanDraf(); if (F.tanggal) $("#tglTx").textContent = tglIndo(F.tanggal); gambarChips(); muatStatus(); }
-    if (e.target.id === "jam") { baca(); simpanDraf(); $("#shiftTx").textContent = shift(F.jam); gambarChips(); cekLangsung();
+    if (e.target.id === "tanggal") { baca(); simpanDraf(); if (F.tanggal) $("#tglTx").textContent = tglIndo(F.tanggal); $("#petTx").textContent = petugasTeks(U.kode, F.tanggal, F.jam); gambarChips(); muatStatus(); }
+    if (e.target.id === "jam") { baca(); simpanDraf(); $("#shiftTx").textContent = shift(F.jam); $("#petTx").textContent = petugasTeks(U.kode, F.tanggal, F.jam); gambarChips(); cekLangsung();
       document.querySelector('[data-act=kirimIntake]').textContent = "Kirim jam " + dua(F.jam) + ".00"; }
   });
   app.addEventListener("click", function (e) {
@@ -490,6 +530,7 @@
   // ---------- verifikasi harian (koordinator / pengawas) ----------
   var VU = [["intake", "Intake"], ["bgt", "BGT 1"], ["genset", "Genset"]];
   function verif() {
+    if (!JAD || Date.now() - JAD.t > 30 * 6e4) muatJadwal(function () { if ($("#vRing")) ringVerif(); });
     var d = new Date(); d.setDate(d.getDate() - 1);
     app.innerHTML = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Verifikasi Harian</h2>' +
       '<div class="card"><p class="muted" style="margin-bottom:10px">Pengganti paraf koordinator di form kertas. Periksa jam yang terisi dan hasil cek otomatis, lalu setujui atau beri catatan perbaikan.</p>' +
@@ -511,9 +552,12 @@
       var n = (j.terisi || []).length;
       if (u === "genset") { box.innerHTML = '<div class="kpi"><div><small>Jam genset tercatat (BGT 1)</small><b>' + n + "</b></div><div><small>Hour meter terakhir</small><b>" + (j.terakhir ? fmt(j.terakhir.hm) : "–") + "</b></div></div>"; return; }
       var ok = (j.terisi || []).filter(function (x) { return x.cekStan === "OK" && x.cekArus === "OK"; }).length, kosong = 24 - n;
+      var isi = {}, uu = UNITS[u], grp = {}; (j.terisi || []).forEach(function (x) { isi[x.jam] = 1; });
+      for (var q = 0; q < 24; q++) { var hh = (q + uu.jamMulai) % 24; if (isi[hh]) continue; var pp = petugas(u, t, hh).join(", ") || "tanpa jadwal"; (grp[pp] = grp[pp] || []).push(dua(hh)); }
       var ops = Array.from(new Set((j.terisi || []).map(function (x) { return x.operator; }).filter(Boolean)));
       box.innerHTML = '<div class="kpi k3"><div><small>Jam terisi</small><b>' + n + '/24</b></div><div><small>Lolos cek otomatis</small><b>' + ok + "</b></div><div><small>Belum terisi</small><b class=\"" + (kosong ? "w" : "") + '">' + kosong + "</b></div></div>" +
-        (ops.length ? '<p class="muted">Operator: ' + esc(ops.join(", ")) + "</p>" : "");
+        (ops.length ? '<p class="muted">Operator: ' + esc(ops.join(", ")) + "</p>" : "") +
+        (kosong ? '<div class="note wr" style="margin-top:8px"><b>Jam kosong menurut petugas terjadwal:</b><ul style="margin:4px 0 0 18px">' + Object.keys(grp).map(function (k) { return "<li>" + esc(k) + ": " + grp[k].map(function (x) { return x + ".00"; }).join(", ") + "</li>"; }).join("") + "</ul></div>" : "");
     }).catch(function () { box.innerHTML = '<div class="note er">Perlu internet.</div>'; });
   }
   function riwVerif() {

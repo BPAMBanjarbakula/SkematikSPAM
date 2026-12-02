@@ -57,6 +57,7 @@ function tangani(p) {
       case 'status_genset': return statusGenset(ss, p);
       case 'verifikasi': return verifikasi(ss, p, akun);
       case 'status_verif': return statusVerif(ss, p);
+      case 'jadwal': return jadwal(ss, p);
     }
     return { ok: false, err: 'Aksi tidak dikenal' };
   } catch (err) {
@@ -335,4 +336,17 @@ function statusVerif(ss, p) {
   var z = zona(ss), v = sh.getRange(2, 1, sh.getLastRow() - 1, 7).getValues(), out = [];
   v.forEach(function (r) { if (r[0] instanceof Date) out.push({ tanggal: Utilities.formatDate(r[0], z, 'yyyy-MM-dd'), unit: r[1], status: r[2], catatan: r[3], nama: r[4], peran: r[5] }); });
   return { ok: true, daftar: out.slice(-60) };
+}
+
+// ---------- jadwal shift operator (tab Jadwal_Shift: baris 1 nama, baris 2 unit, baris 3+ tanggal & kode P/S/M/X) ----------
+function jadwal(ss, p) {
+  var sh = ss.getSheetByName('Jadwal_Shift'); if (!sh || sh.getLastRow() < 3) return { ok: true, jadwal: [] };
+  var z = zona(ss), nc = sh.getLastColumn(), v = sh.getRange(1, 1, sh.getLastRow(), nc).getValues(), dari = String(p.dari || ''), sampai = String(p.sampai || '9999');
+  var out = [];
+  for (var i = 2; i < v.length; i++) {
+    var t = v[i][0] instanceof Date ? Utilities.formatDate(v[i][0], z, 'yyyy-MM-dd') : String(v[i][0]).trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(t) || t < dari || t > sampai) continue;
+    for (var c = 2; c < nc; c++) { var k = String(v[i][c]).trim().toUpperCase(); if (v[0][c] && /^[PSMX]$/.test(k)) out.push({ t: t, u: String(v[1][c]).trim(), n: String(v[0][c]).trim(), k: k }); }
+  }
+  return { ok: true, jadwal: out };
 }
