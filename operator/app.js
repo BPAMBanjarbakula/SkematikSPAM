@@ -259,7 +259,7 @@
       '<h3 class="sec">Rekap & analisa</h3><div class="rlist">' + (koor ? "" : rtile("formh", I.doc, "Form Harian", "Logsheet sehari dalam format form kertas · cetak/PDF", "c1")) +
       rtile("hasil", I.chart, "Hasil Pemeliharaan", "Status hari ini, kepatuhan jadwal, dan pengaruhnya ke operasi · WebGIS", "c6") +
       rtile("analisa", I.chart, "Analisa Logsheet", "Korelasi logsheet dengan data logger server", "c5") + "</div>" + promoHtml() +
-      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v4.2 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v4.3 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean();
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -1178,11 +1178,11 @@
 
   function analisa() {
     if (!A.tanggal) { var d = new Date(); d.setDate(d.getDate() - 1); A.tanggal = isoTgl(d); }
-    app.innerHTML = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Analisa Harian</h2>' +
+    app.innerHTML = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Analisa Logsheet</h2>' +
       '<div class="card"><div class="grid"><label class="f">Unit<select id="aUnit"><option value="intake"' + (A.unit === "intake" ? " selected" : "") + '>Intake</option><option value="bgt"' + (A.unit === "bgt" ? " selected" : "") + '>BGT 1</option></select></label>' +
       '<label class="f">Tanggal laporan<input type="date" id="aTgl" value="' + A.tanggal + '"></label></div>' +
       '<button class="btn" data-act="anlMuat" style="margin-top:10px">Tampilkan analisa</button>' +
-      '<p class="muted" style="margin-top:8px">Logsheet operator dicocokkan dengan logger Onpoint (DN900 & Pematang) dan AWLR bendung untuk hari laporan yang dipilih, dibandingkan dengan 6 hari sebelumnya.</p></div>' +
+      '<p class="muted" style="margin-top:8px">Logsheet operator dicocokkan dengan flowmeter DN900 & Pematang (logger Onpoint, cadangan bot Telegram) dan AWLR bendung untuk hari laporan yang dipilih, dibandingkan dengan 6 hari sebelumnya.</p></div>' +
       '<div id="anlOut"></div>' + promoHtml();
   }
   function muatAnalisa() {
@@ -1234,7 +1234,8 @@
         rusak: isi.filter(function (h) { return h.r.pompa[i].st === "RUSAK"; }).length });
     }
     var st = isi.map(function (h) { return Number(h.r.lwbp) + Number(h.r.wbp); }).filter(function (x) { return !isNaN(x); });
-    return { tgl: tgl, H: H, nIsi: isi.length, nSrv: qq.length, pompa: pomp, Qrata: rata(qq.map(function (h) { return h.Q; })), perPompa: rata(per),
+    var nPas = isi.filter(function (h) { return h.on != null && h.Q != null; }).length;
+    return { tgl: tgl, H: H, nIsi: isi.length, nPas: nPas, nSrv: qq.length, pompa: pomp, Qrata: rata(qq.map(function (h) { return h.Q; })), perPompa: rata(per),
       onRata: rata(isi.map(function (h) { return h.on; })), kwRata: pw, kwh: pw != null ? pw * 24 : null, vol: vol, sek: pw != null && vol ? pw * 24 / vol : null,
       kwhMeter: st.length >= 2 ? (st[st.length - 1] - st[0]) * (Number(faktor) || 1) : null,
       rOn: pearson(isi.map(function (h) { return h.on; }), isi.map(function (h) { return h.Q; })),
@@ -1247,13 +1248,13 @@
   }
   function grafik(D, Uu) {
     var W = 320, Hh = 120, maxQ = Math.max.apply(null, D.H.map(function (h) { return h.Q || 0; }).concat([1])) * 1.1, bw = W / 24;
-    var bars = D.H.map(function (h, i) { if (h.on == null) return '<rect x="' + (i * bw + 1) + '" y="' + (Hh - 4) + '" width="' + (bw - 2) + '" height="4" fill="#e9ecef"/>';
-      var bh = h.on / Uu.np * (Hh - 20); return '<rect x="' + (i * bw + 1) + '" y="' + (Hh - bh) + '" width="' + (bw - 2) + '" height="' + bh + '" fill="#c5d8ec"/>'; }).join("");
+    var bars = D.H.map(function (h, i) { if (h.on == null) return '<rect x="' + (i * bw + 1) + '" y="' + (Hh - 4) + '" width="' + (bw - 2) + '" height="4" class="gq1"/>';
+      var bh = h.on / Uu.np * (Hh - 20); return '<rect x="' + (i * bw + 1) + '" y="' + (Hh - bh) + '" width="' + (bw - 2) + '" height="' + bh + '" class="gq2"/>'; }).join("");
     var pts = D.H.map(function (h, i) { return h.Q == null ? null : [(i + 0.5) * bw, Hh - h.Q / maxQ * (Hh - 10)]; });
     var d = "", nyala = false; pts.forEach(function (p) { if (!p) { nyala = false; return; } d += (nyala ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1); nyala = true; });
-    var lab = [0, 6, 12, 18, 23].map(function (i) { return '<text x="' + ((i + 0.5) * bw) + '" y="' + (Hh + 12) + '" font-size="9" text-anchor="middle" fill="#6c7a89">' + dua(D.H[i].jam) + "</text>"; }).join("");
-    return '<svg viewBox="0 0 ' + W + " " + (Hh + 16) + '" style="width:100%;height:auto;display:block">' + bars + '<path d="' + d + '" fill="none" stroke="#0c8599" stroke-width="2"/>' + lab + "</svg>" +
-      '<div class="muted" style="font-size:11px"><span style="display:inline-block;width:10px;height:10px;background:#c5d8ec;margin-right:4px"></span>jumlah pompa ON (logsheet) · <span style="color:#0c8599;font-weight:700">—</span> ' +
+    var lab = [0, 6, 12, 18, 23].map(function (i) { return '<text x="' + ((i + 0.5) * bw) + '" y="' + (Hh + 12) + '" font-size="9" text-anchor="middle" class="gq3">' + dua(D.H[i].jam) + "</text>"; }).join("");
+    return '<svg viewBox="0 0 ' + W + " " + (Hh + 16) + '" style="width:100%;height:auto;display:block">' + bars + '<path d="' + d + '" fill="none" class="gq4" stroke-width="2"/>' + lab + "</svg>" +
+      '<div class="muted" style="font-size:11px"><span style="display:inline-block;width:10px;height:10px;background:var(--g2);margin-right:4px"></span>jumlah pompa ON (logsheet) · <span style="color:var(--g4);font-weight:700">—</span> ' +
       (Uu.kode === "intake" ? "debit keluar intake (DN900 + Pematang + prased ±" + PRASED + ")" : "debit Pematang (logger)") + "</div>";
   }
   function tampilAnalisa(Uu, L, op, aw) {
@@ -1277,13 +1278,12 @@
       if (L.batas && p.arus != null && (p.arus < L.batas.arusMin || p.arus > L.batas.arusMax)) warn("Arus pompa " + (i + 1) + " di luar batas " + L.batas.arusMin + "–" + L.batas.arusMax + " A.");
       if (p.rusak) warn("Pompa " + (i + 1) + " tercatat RUSAK " + p.rusak + " jam.");
     });
-    if (D.rOn != null) (Math.abs(D.rOn) >= 0.4 || D.onRata === Math.round(D.onRata) ? ok : warn)("Korelasi jumlah pompa ON dengan debit: r = " + f1(D.rOn, 2) + " (" + kataR(D.rOn) + ")" +
+    if (D.rOn != null) (Math.abs(D.rOn) >= 0.4 || D.onRata === Math.round(D.onRata) ? ok : warn)("Korelasi jumlah pompa ON dengan debit: r = " + f1(D.rOn, 2) + " (" + kataR(D.rOn) + ", " + D.nPas + " jam)" +
       (Math.abs(D.rOn) < 0.4 ? ". Perubahan pompa tidak terlihat di debit; cek jam pergantian pompa atau keandalan pencatatan." : "."));
     var sRef = ref(function (h) { return h.sek; });
     if (D.sek != null) (sRef && D.sek > sRef * 1.1 ? warn : ok)("Energi spesifik ±" + f1(D.sek, 3) + " kWh/m³ (dari daya panel)" + (sRef ? ", biasanya " + f1(sRef, 3) + " kWh/m³" : "") + (sRef && D.sek > sRef * 1.1 ? ". Boros energi: periksa efisiensi pompa dan cos φ." : "."));
     if (Uu.kode === "intake" && D.aw != null) ok("Muka air bendung rata-rata " + f1(D.aw, 2) + " m; hubungan dengan debit per pompa r = " + f1(D.rAw, 2) + " (" + kataR(D.rAw) + ").");
     if (Uu.kode === "bgt" && D.lvl0 != null) ok("Level reservoir " + f1(D.lvl0) + " → " + f1(D.lvl1) + (D.rLvl != null ? "; hubungan level dengan debit Pematang r = " + f1(D.rLvl, 2) + " (" + kataR(D.rLvl) + ")" : "") + ".");
-    if (D.selisihMan != null && Math.abs(D.selisihMan) > 10) warn("Debit yang dicatat manual berbeda rata-rata " + f1(D.selisihMan) + " L/dtk dari logger. Pastikan pembacaan di alat yang sama.");
     if (D.kwhMeter != null && D.kwh && (L.faktor == 1 || L.faktor === "") && D.kwhMeter < D.kwh / 50) warn("Selisih stan meter kWh jauh lebih kecil dari energi panel. Isi faktor kali meter di tab Daftar sheet logsheet.");
 
     var kpi = [["Jam tercatat", D.nIsi + "/24"], ["Pompa ON rata-rata", f1(D.onRata, 1)], [Uu.kode === "intake" ? "Debit keluar intake" : "Debit Pematang", f1(D.Qrata) + " L/dtk"],
@@ -1297,9 +1297,16 @@
     return '<div class="card"><h3>📊 ' + Uu.pendek + " · " + tglIndo(A.tanggal) + '</h3><div class="kpi">' + kpi.map(function (k) { return "<div><small>" + k[0] + "</small><b>" + k[1] + "</b></div>"; }).join("") + "</div>" + grafik(D, Uu) + "</div>" +
       '<div class="card"><h3>Artinya</h3><ul class="anlb">' + b.join("") + "</ul></div>" +
       '<div class="card"><h3>Kondisi pompa</h3>' + tab + "</div>" +
-      '<div class="card"><h3>Tren 7 hari</h3>' + tren + '<p class="muted" style="margin-top:6px">Debit dari logger Onpoint' + (Uu.kode === "intake" ? " ditambah estimasi prased ±" + PRASED + " L/dtk (belum ada flowmeter)" : "") +
+      '<div class="card"><h3>Tren 7 hari</h3>' + tren + '<p class="muted" style="margin-top:6px">Debit dari flowmeter (logger Onpoint; cadangan bot Telegram per jam)' + (Uu.kode === "intake" ? " ditambah estimasi prased ±" + PRASED + " L/dtk (belum ada flowmeter)" : "") +
       ". Energi dihitung dari tegangan × arus × cos φ panel utama; volume dari debit rata-rata. Angka ini estimasi untuk pemantauan, bukan angka resmi.</p></div>";
   }
+
+  // ---------- tema terang / gelap ----------
+  var IKON_TEMA = { terang: '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>', gelap: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>' };
+  function pakaiTema(t) { document.documentElement.setAttribute("data-tema", t); var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", t === "terang" ? "#ffffff" : "#07111f");
+    var b = $("#tema"); if (b) { b.innerHTML = IKON_TEMA[t]; b.title = t === "terang" ? "Ganti ke tampilan gelap" : "Ganti ke tampilan terang"; } }
+  pakaiTema(document.documentElement.getAttribute("data-tema") || "gelap");
+  if ($("#tema")) $("#tema").onclick = function () { var t = document.documentElement.getAttribute("data-tema") === "terang" ? "gelap" : "terang"; try { localStorage.setItem("ops_tema", t); } catch (e) {} pakaiTema(t); toast(t === "terang" ? "Tampilan terang" : "Tampilan gelap", 1500); };
 
   // ---------- mulai ----------
   net();
