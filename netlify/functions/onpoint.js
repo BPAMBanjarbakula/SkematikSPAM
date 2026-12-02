@@ -32,7 +32,9 @@ const kw = (cookie, model, method, args = [], kwargs = {}) =>
 
 const json = (code, body, maxAge = 0) => ({
   statusCode: code,
-  headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${maxAge}`, "Access-Control-Allow-Origin": "*" },
+  // Netlify-Vary: query → cache CDN dipisah per mode/from/to (sebelumnya satu respons dipakai untuk semua query)
+  headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${maxAge}`, "Netlify-Vary": "query",
+    "Netlify-CDN-Cache-Control": maxAge ? `public, max-age=${maxAge}, stale-while-revalidate=60` : "no-store", "Access-Control-Allow-Origin": "*" },
   body: JSON.stringify(body),
 });
 const utc = (s) => Date.parse(s.replace(" ", "T") + "Z");          // Odoo menyimpan waktu UTC

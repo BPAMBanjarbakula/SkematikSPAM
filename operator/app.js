@@ -9,7 +9,7 @@
     intake: { kode: "intake", judul: "Logsheet Intake Mandi Kapau", pendek: "Intake", pln: "PLN 1000 kVA", np: 4, jamMulai: 7, label: "Pompa air baku",
       ekstraJudul: "🚰 Jaringan", ekstra: [["tekJar", "Tekanan jaringan (kg/cm²)", ""], ["debit", "Debit (L/dtk)", "isi bila flowmeter terbaca"]] },
     bgt: { kode: "bgt", judul: "Logsheet BGT 1", pendek: "BGT 1", pln: "PLN 500 kVA", np: 3, jamMulai: 8, label: "Pompa BGT",
-      ekstraJudul: "🛢️ Reservoir dan debit", ekstra: [["level", "Level reservoir", "angka pada papan/indikator level"], ["debit", "Debit Pematang (L/dtk)", "isi bila flowmeter terbaca"]] }
+      ekstraJudul: "🛢️ Reservoir", ekstra: [["level", "Level reservoir", "angka pada papan/indikator level"]], otoPematang: true }
   };
   var U = UNITS.intake;
   var JAM_MULAI = U.jamMulai, URUT_JAM = [];
@@ -285,12 +285,13 @@
         "</div></div></div>";
     }
     h += '<div id="liveBox">' + liveHtml() + "</div>";
-    h += '<div class="card"><h3>' + U.ekstraJudul + '</h3><div class="grid">' + U.ekstra.map(function (x) { return inp(x[0], x[1], F[x[0]], { hint: x[2] }); }).join("") + "</div></div>" +
+    h += '<div class="card"><h3>' + U.ekstraJudul + '</h3><div class="grid">' + U.ekstra.map(function (x) { return inp(x[0], x[1], F[x[0]], { hint: x[2] }); }).join("") +
+      (U.otoPematang ? '<div class="oto"><small>Debit Pematang</small><b id="otoPm">–</b><small id="otoPmK">diisi otomatis dari logger Onpoint</small></div>' : "") + "</div></div>" +
       '<div class="card"><label class="f">Catatan (opsional)<textarea id="catatan" placeholder="Kondisi khusus, bunyi tidak normal, dsb.">' + esc(F.catatan) + "</textarea></label></div>" +
       '<div class="bar"><div class="in"><button class="btn sec" data-act="bersihkan" style="flex:0 0 32%">Kosongkan</button><button class="btn" data-act="kirimIntake">Kirim jam ' + dua(Number(F.jam)) + ".00</button></div></div>";
     app.innerHTML = h;
-    gambarChips(); cekLangsung();
-    if (!LIVE || Date.now() - LIVE.t > 10 * 6e4) muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
+    gambarChips(); cekLangsung(); isiOtoPm();
+    if (!LIVE || Date.now() - LIVE.t > 10 * 6e4) muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); isiOtoPm(); });
   }
   function gambarChips() {
     var e = $("#chips"); if (!e) return;
@@ -358,7 +359,7 @@
   });
   app.addEventListener("change", function (e) {
     if (e.target.id === "tanggal") { baca(); simpanDraf(); if (F.tanggal) $("#tglTx").textContent = tglIndo(F.tanggal); $("#petTx").textContent = petugasTeks(U.kode, F.tanggal, F.jam); gambarChips(); muatStatus(); }
-    if (e.target.id === "jam") { baca(); simpanDraf(); $("#shiftTx").textContent = shift(F.jam); $("#petTx").textContent = petugasTeks(U.kode, F.tanggal, F.jam); gambarChips(); cekLangsung();
+    if (e.target.id === "jam") { baca(); simpanDraf(); $("#shiftTx").textContent = shift(F.jam); $("#petTx").textContent = petugasTeks(U.kode, F.tanggal, F.jam); gambarChips(); cekLangsung(); isiOtoPm();
       document.querySelector('[data-act=kirimIntake]').textContent = "Kirim jam " + dua(F.jam) + ".00"; }
   });
   app.addEventListener("click", function (e) {
@@ -398,6 +399,30 @@
     simpanDraf(); gambarIntake();
     toast("Kondisi pompa disalin. Stan meter dan arus tetap harus dibaca ulang.", 4500);
   }
+  // debit Pematang otomatis: bacaan logger Onpoint terdekat (±30 mnt) dari jam pembacaan
+  var PMC = {};
+  function pematangJam(tglLap, jam) {
+    var Uu = UNITS.bgt, ms = wita(tglLap, jam, Uu.jamMulai), kal = new Date(ms + 8 * 36e5).toISOString().slice(0, 10), key = kal;
+    if (LIVE && LIVE.pematang != null && LIVE.tPm && Math.abs(LIVE.tPm - ms) <= 30 * 6e4) return Promise.resolve({ v: LIVE.pematang, t: LIVE.tPm });
+    if (!navigator.onLine) return Promise.resolve(null);
+    var p = PMC[key] && Date.now() - PMC[key].at < 10 * 6e4 ? Promise.resolve(PMC[key].rows) :
+      fetch(OP_RANGE + "&from=" + kal + "&to=" + kal).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j || j.from !== kal) return null;   // jaga-jaga respons cache yang salah
+        var rows = (j.rows || []).filter(function (r) { return r[1] === "pematang_flow"; }); PMC[key] = { at: Date.now(), rows: rows }; return rows; });
+    return p.then(function (rows) {
+      var best = null; (rows || []).forEach(function (r) { var d = Math.abs(r[0] - ms); if (d <= 30 * 6e4 && (!best || d < best.d)) best = { v: Number(r[2]), t: r[0], d: d }; });
+      return best;
+    }).catch(function () { return null; });
+  }
+  function isiOtoPm() {
+    if (!U.otoPematang || !$("#otoPm")) return;
+    var k = F.tanggal + "|" + F.jam; $("#otoPm").textContent = "…";
+    pematangJam(F.tanggal, Number(F.jam)).then(function (pm) {
+      if (!$("#otoPm") || F.tanggal + "|" + F.jam !== k) return;
+      $("#otoPm").textContent = pm ? fmt(Math.round(pm.v)) + " L/dtk" : "–";
+      $("#otoPmK").textContent = pm ? "logger Onpoint " + jamWita(pm.t) + " WITA · otomatis" : (Date.now() < wita(F.tanggal, Number(F.jam), U.jamMulai) + 60 * 6e4 ? "menunggu logger; terisi otomatis saat dikirim" : "data logger belum tersedia; kolom dikosongkan");
+    });
+  }
   function kirimIntake() {
     baca();
     var r = periksa();
@@ -426,8 +451,10 @@
       this.disabled = true;
       var data = JSON.parse(JSON.stringify(F)); data.jam = Number(data.jam);
       if (LIVE && Date.now() - LIVE.t < 90 * 6e4) data.otomatis = { awlr: LIVE.awlr, dn900: LIVE.dn900, pematang: LIVE.pematang, t: LIVE.t };
-      var ket = U.pendek + " " + tglIndo(F.tanggal) + " jam " + dua(F.jam) + ".00";
-      kirim({ aksi: "kirim_" + U.kode, data: data }, ket).then(function (j) {
+      var ket = U.pendek + " " + tglIndo(F.tanggal) + " jam " + dua(F.jam) + ".00", Ukirim = U;
+      (U.otoPematang ? pematangJam(F.tanggal, F.jam) : Promise.resolve(null)).then(function (pm) {
+      if (Ukirim.otoPematang) { data.debit = pm ? Math.round(pm.v * 10) / 10 : ""; if (pm) { data.otomatis = data.otomatis || {}; data.otomatis.pematang = pm.v; } }
+      return kirim({ aksi: "kirim_" + Ukirim.kode, data: data }, ket); }).then(function (j) {
         tutupSheet();
         if (!j.ok) { sheet("<h2>Ditolak</h2><div class='note er'>" + esc(j.err) + '</div><button class="btn" onclick="document.getElementById(\'ov\').click()">Tutup</button>'); return; }
         toast(j.antre ? "Tidak ada sinyal. Tersimpan di HP, dikirim otomatis nanti." : "Terkirim: " + ket, 4000);
