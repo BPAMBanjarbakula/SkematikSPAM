@@ -515,7 +515,8 @@ var LB = { folder: '1h5hByIYkzxPKKkF-3LpDdZRYqLOfIjTY', kop: '1oWLJ9QxyZaNxGQbZk
   awlr: { waspada: 9.00, siaga: 8.85, awas: 8.70, tinggi: 10.40 }, prased: 60,
   hujan: 'https://api.open-meteo.com/v1/forecast?latitude=-3.4568&longitude=114.962&daily=precipitation_sum&timezone=Asia%2FSingapore',
   sungai: 'https://flood-api.open-meteo.com/v1/flood?latitude=-3.475&longitude=114.925&daily=river_discharge',
-  onpoint: 'https://raw.githubusercontent.com/BPAMBanjarbakula/SkematikSPAM/telemetri/arsip/onpoint_harian.csv' };
+  onpoint: 'https://raw.githubusercontent.com/BPAMBanjarbakula/SkematikSPAM/telemetri/arsip/onpoint_harian.csv',
+  awlrApi: 'https://geospambakula.netlify.app/api/awlr/GetDataGrafikAwlr', awlrDev: 'HGT1486' };  // AWLR BWS Kal III (per 5 menit) lewat proxy WebGIS
 var LB_BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 var LB_PER = { H: 'Harian', M: 'Mingguan', B: 'Bulanan', I: 'Insidental' };
 var LB_MG = { 1: [1, 7], 2: [8, 14], 3: [15, 21], 4: [22, 31] };
@@ -611,8 +612,10 @@ function lbAmbil(url) { try { var r = UrlFetchApp.fetch(url, { muteHttpException
 function lbHidro(bln, hariIni) {   // hujan (Open-Meteo arsip), debit sungai (GloFAS), logger debit harian (Onpoint)
   var y = +bln.slice(0, 4), m = +bln.slice(5), akhir = new Date(y, m, 0).getDate(), t0 = bln + '-01', t1 = bln + '-' + ('0' + akhir).slice(-2);
   if (t1 >= hariIni) { var kmr = new Date(hariIni + 'T12:00:00'); kmr.setDate(kmr.getDate() - 1); t1 = Utilities.formatDate(kmr, 'Asia/Makassar', 'yyyy-MM-dd'); }
-  var H = { hujan: [], sungai: [], dn: [], pm: [], volDn: 0, volPm: 0, hariLogger: 0, t0: t0, t1: t1 };
+  var H = { hujan: [], sungai: [], dn: [], pm: [], volDn: 0, volPm: 0, hariLogger: 0, awlr: [], t0: t0, t1: t1 };
   if (t1 < t0) return H;
+  try { var ra = UrlFetchApp.fetch(LB.awlrApi, { method: 'post', payload: { deviceId: LB.awlrDev, startDate: t0, endDate: t1 }, muteHttpExceptions: true });
+    if (ra.getResponseCode() === 200) (JSON.parse(ra.getContentText()).dataGrafik || []).forEach(function (g) { var v = lbNum(g.value); if (v !== null && v > 5 && v < 15) H.awlr.push(v); }); } catch (e) {}
   var j = lbAmbil(LB.hujan + '&start_date=' + t0 + '&end_date=' + t1);
   try { var o = JSON.parse(j); (o.daily.time || []).forEach(function (t, i) { H.hujan.push({ t: t, v: lbNum(o.daily.precipitation_sum[i]) }); }); } catch (e) {}
   j = lbAmbil(LB.sungai + '&start_date=' + t0 + '&end_date=' + t1);
@@ -698,13 +701,14 @@ function buatLaporanBulanan(bln, hapus) {
   });
   // IV
   bab('IV. ANALISA HIDROLOGI DAN HIDROMETRI');
-  var aw = lbStat(LG.intake ? LG.intake.awlr : []), hj = lbStat(HD.hujan.map(function (x) { return x.v; })), sg = lbStat(HD.sungai.map(function (x) { return x.v; })), dn = lbStat(HD.dn), pm = lbStat(HD.pm);
-  var awA = LG.intake ? LG.intake.awlr.filter(function (x) { return x !== null; }) : [], jW = awA.filter(function (x) { return x < LB.awlr.waspada; }).length, jA = awA.filter(function (x) { return x < LB.awlr.awas; }).length, jT = awA.filter(function (x) { return x >= LB.awlr.tinggi; }).length;
+  var awSrc = HD.awlr.length ? HD.awlr : (LG.intake ? LG.intake.awlr.filter(function (x) { return x !== null; }) : []), awJam = HD.awlr.length ? 5 / 60 : 1;
+  var aw = lbStat(awSrc), hj = lbStat(HD.hujan.map(function (x) { return x.v; })), sg = lbStat(HD.sungai.map(function (x) { return x.v; })), dn = lbStat(HD.dn), pm = lbStat(HD.pm);
+  var jam = function (f) { return Math.round(awSrc.filter(f).length * awJam); }, jW = jam(function (x) { return x < LB.awlr.waspada; }), jA = jam(function (x) { return x < LB.awlr.awas; }), jT = jam(function (x) { return x >= LB.awlr.tinggi; });
   var hHujan = HD.hujan.filter(function (x) { return x.v !== null && x.v >= 1; }).length, totH = 0; HD.hujan.forEach(function (x) { totH += x.v || 0; });
   var hMaks = HD.hujan.reduce(function (m, x) { return x.v !== null && (!m || x.v > m.v) ? x : m; }, null);
   var volTot = HD.volDn + HD.volPm + LB.prased * 86.4 * HD.hariLogger, debIntake = dn || pm ? (dn ? dn.rata : 0) + (pm ? pm.rata : 0) + LB.prased : null;
   lbTabel(b, ['Parameter', 'Rata-rata', 'Minimum', 'Maksimum', 'Keterangan'], [
-    ['Muka air Bendung Karang Intan (m, AWLR)', aw ? lbF(aw.rata, 2) : '–', aw ? lbF(aw.min, 2) : '–', aw ? lbF(aw.maks, 2) : '–', aw ? aw.n + ' jam data; < waspada kering ' + jW + ' jam' : 'logsheet belum memuat AWLR'],
+    ['Muka air Bendung Karang Intan (m, AWLR)', aw ? lbF(aw.rata, 2) : '–', aw ? lbF(aw.min, 2) : '–', aw ? lbF(aw.maks, 2) : '–', aw ? (HD.awlr.length ? 'AWLR BWS per 5 menit' : aw.n + ' jam logsheet') + '; < waspada kering ' + jW + ' jam' : 'data AWLR tidak tersedia'],
     ['Curah hujan harian (mm)', hj ? lbF(hj.rata) : '–', hj ? lbF(hj.min) : '–', hj ? lbF(hj.maks) : '–', hj ? 'total ' + lbF(totH, 0) + ' mm; ' + hHujan + ' hari hujan' : 'data belum tersedia'],
     ['Debit sungai model GloFAS (m³/dtk)', sg ? lbF(sg.rata) : '–', sg ? lbF(sg.min) : '–', sg ? lbF(sg.maks) : '–', 'Sungai Riam Kanan/Martapura, estimasi model'],
     ['Debit logger DN900 (L/dtk)', dn ? lbF(dn.rata) : '–', dn ? lbF(dn.min) : '–', dn ? lbF(dn.maks) : '–', 'volume ' + lbRibu(HD.volDn) + ' m³'],
@@ -743,14 +747,16 @@ function buatLaporanBulanan(bln, hapus) {
   // ---- tanda tangan: kiri Mengetahui Kasi Distribusi (basah), kanan Disusun oleh Ade (ttd gambar) ----
   var tgl = Utilities.formatDate(new Date(), z, 'd') + ' ' + LB_BLN[+Utilities.formatDate(new Date(), z, 'M') - 1] + ' ' + Utilities.formatDate(new Date(), z, 'yyyy');
   var tt = b.appendTable([[' ', ' ']]); tt.setBorderWidth(0); tt.setColumnWidth(0, 235).setColumnWidth(1, 235);
-  [[LB.kiri, '', false], [LB.kanan, 'Banjarbaru, ' + tgl, true]].forEach(function (X, ci) { var L = X[0], cell = tt.getRow(0).getCell(ci), p1 = cell.getChild(0).asParagraph();
+  var ttdBlob = null, ttdW = 0, ttdH = 52; try { ttdBlob = DriveApp.getFileById(LB.ttdAde).getBlob(); } catch (e) {}
+  [[LB.kiri, ' ', false], [LB.kanan, 'Banjarbaru, ' + tgl, true]].forEach(function (X, ci) { var L = X[0], cell = tt.getRow(0).getCell(ci), p1 = cell.getChild(0).asParagraph();
     p1.setText(X[1] || ' '); lbGaya(p1, { al: C, sa: 0, sb: 18 });
     lbGaya(cell.appendParagraph(L[0]), { al: C, sa: 0 }); lbGaya(cell.appendParagraph(L[1]), { al: C, sa: 0 });
-    var ps = cell.appendParagraph(''); ps.setAlignment(C).setSpacingBefore(0).setSpacingAfter(0);
-    if (X[2]) { try { var ti = ps.appendInlineImage(DriveApp.getFileById(LB.ttdAde).getBlob()), r0 = ti.getHeight() / ti.getWidth(), tw = Math.min(140, Math.round(58 / r0)); ti.setWidth(tw).setHeight(Math.round(tw * r0)); } catch (e) { ps.setSpacingBefore(52); } }
-    else ps.setSpacingBefore(52);
+    var ps = cell.appendParagraph(''); ps.setAlignment(C).setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1);
+    if (X[2] && ttdBlob) { var ti = ps.appendInlineImage(ttdBlob), r0 = ti.getHeight() / ti.getWidth(); ttdW = Math.min(140, Math.round(ttdH / r0)); ti.setWidth(ttdW).setHeight(Math.round(ttdW * r0)); }
+    else { ps.setText(' '); ps.editAsText().setFontSize(1); ps.setSpacingBefore(ttdH - 1); }
     var nm = cell.appendParagraph(L[2]); lbGaya(nm, { b: 1, al: C, sa: 0 }); nm.editAsText().setUnderline(true);
     if (L[3]) { var np = cell.appendParagraph(L[3]); lbGaya(np, { al: C, sa: 0 }); np.editAsText().setUnderline(false); } });
+  var akhirP = b.getChild(b.getNumChildren() - 1); if (akhirP.getType() === DocumentApp.ElementType.PARAGRAPH) { akhirP = akhirP.asParagraph(); akhirP.setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1); if (!akhirP.getText()) { akhirP.setText(' '); akhirP.editAsText().setFontSize(1); } }
   doc.saveAndClose();
   // ---- simpan PDF saja; salinan Google Doc dibuang ----
   var pdf = out.createFile(salin.getAs('application/pdf').setName(nama + '.pdf'));
