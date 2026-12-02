@@ -7,7 +7,7 @@
   // konfigurasi unit: kolom sheet ada di Apps Script (tools/apps-script/ops-logsheet.gs)
   var UNITS = {
     intake: { kode: "intake", judul: "Logsheet Intake Mandi Kapau", pendek: "Intake", pln: "PLN 1000 kVA", np: 4, jamMulai: 7, label: "Pompa air baku",
-      ekstraJudul: "Jaringan", ekIc: "pipe", ekstra: [["tekJar", "Tekanan jaringan (kg/cm²)", ""], ["debit", "Debit (L/dtk)", "opsional · tidak ada di form kertas"]] },
+      ekstraJudul: "Jaringan", ekIc: "pipe", ekstra: [["tekJar", "Tekanan jaringan (kg/cm²)", ""]], otoDebit: true },
     darurat: { kode: "darurat", judul: "Logsheet Intake Darurat Saluran Irigasi", pendek: "Intake Darurat", pln: "PLN 1000 kVA", np: 4, jamMulai: 7, label: "Pompa intake darurat",
       ekstraJudul: "Jaringan", ekIc: "pipe", ekstra: [["tekJar", "Tekanan jaringan (kg/cm²)", ""], ["debit", "Debit (L/dtk)", "opsional · tidak ada di form kertas"]] },
     bgt: { kode: "bgt", judul: "Logsheet BGT 1", pendek: "BGT 1", pln: "PLN 500 kVA", np: 3, jamMulai: 8, label: "Pompa BGT",
@@ -144,15 +144,19 @@
         var rows = (j.data || []).filter(function (x) { return x.waterLevel != null; }).sort(function (x, y) { return Date.parse(y.readingAtUtc) - Date.parse(x.readingAtUtc); });
         if (rows[0]) { L.awlr = +rows[0].waterLevel; L.tAw = Date.parse(rows[0].readingAtUtc); }
       }).catch(function () {});
-    Promise.all([a, b]).then(function () { if (L.dn900 != null || L.awlr != null) { LIVE = L; simpan("ops_live", L); } if (cb) cb(); });
+    Promise.all([a, b]).then(function () {
+      if (L.dn900 != null && L.pematang != null && Date.now() - Math.min(L.tDn, L.tPm) < 3 * 36e5) return;
+      return teleData().then(function (j) { var st = j && j.stations; if (!st) return;   // cadangan: flowmeter dari bot Telegram
+        [["dn900", "tDn", "sDn"], ["pematang", "tPm", "sPm"]].forEach(function (k) { var x = st[k[0]] && st[k[0]].last; if (x && x.flow != null && (L[k[0]] == null || x.t > (L[k[1]] || 0))) { L[k[0]] = Number(x.flow); L[k[1]] = x.t; L[k[2]] = "Telegram"; } }); });
+    }).then(function () { if (L.dn900 != null || L.awlr != null) { LIVE = L; simpan("ops_live", L); } if (cb) cb(); });
   }
   function liveHtml() {
     if (!LIVE) return '<div class="card"><h3>' + I.sat + ' Data otomatis server</h3><p class="muted">Memuat… (perlu internet)</p></div>';
     var umur = (Date.now() - LIVE.t) / 6e4, v = function (x, d) { return x == null || isNaN(x) ? "–" : x.toFixed(d).replace(".", ","); };
     return '<div class="card live"><h3>' + I.sat + ' Data otomatis server <span class="tag">' + (umur > 30 ? "diambil " + Math.round(umur) + " mnt lalu" : "terbaru") + "</span></h3>" +
       '<div class="grid g3"><div class="lvv"><small>Muka air bendung</small><b>' + v(LIVE.awlr, 2) + " m</b><small>" + (LIVE.tAw ? jamWita(LIVE.tAw) + " · AWLR BWS" : "") + "</small></div>" +
-      '<div class="lvv"><small>Debit masuk IPA (DN900)</small><b>' + v(LIVE.dn900, 0) + " L/dtk</b><small>" + (LIVE.tDn ? jamWita(LIVE.tDn) + " · logger" : "") + "</small></div>" +
-      '<div class="lvv"><small>Debit Pematang</small><b>' + v(LIVE.pematang, 0) + " L/dtk</b><small>" + (LIVE.tPm ? jamWita(LIVE.tPm) + " · logger" : "") + "</small></div></div>" +
+      '<div class="lvv"><small>Debit masuk IPA (DN900)</small><b>' + v(LIVE.dn900, 0) + " L/dtk</b><small>" + (LIVE.tDn ? jamWita(LIVE.tDn) + (LIVE.sDn ? " · Telegram" : " · logger") : "") + "</small></div>" +
+      '<div class="lvv"><small>Debit Pematang</small><b>' + v(LIVE.pematang, 0) + " L/dtk</b><small>" + (LIVE.tPm ? jamWita(LIVE.tPm) + (LIVE.sPm ? " · Telegram" : " · logger") : "") + "</small></div></div>" +
       '<p class="muted" style="margin-top:6px">Ikut tersimpan otomatis bersama logsheet jam ini. Bila debit anjlok atau muka air siaga, ikuti POS.08.TRS-09 (Penanggulangan Darurat Air Baku).</p></div>';
   }
 
@@ -231,7 +235,7 @@
       '<h3 class="sec">Rekap & analisa</h3><div class="rlist">' + (koor ? "" : rtile("formh", I.doc, "Form Harian", "Logsheet sehari dalam format form kertas · cetak/PDF", "c1")) +
       rtile("hasil", I.chart, "Hasil Pemeliharaan", "Status hari ini, kepatuhan jadwal, dan pengaruhnya ke operasi · WebGIS", "c6") +
       rtile("analisa", I.chart, "Analisa Logsheet", "Korelasi logsheet dengan data logger server", "c5") + "</div>" + promoHtml() +
-      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v3.8 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v3.9 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean();
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { var b = app.querySelector('.rtile[data-act="sop"] b'), n = sopTertunda(); if (b) b.innerHTML = "Form SOP 2026" + (n ? ' <em class="bdg">' + n + " tugas</em>" : ""); if (!$("#tugasBox") && tugasHtml()) beranda(); });
@@ -315,12 +319,13 @@
         "</div></div></div>";
     }
     h += '<div class="card"><h3>' + I[U.ekIc] + " " + U.ekstraJudul + '</h3><div class="grid">' + U.ekstra.map(function (x) { return inp(x[0], x[1], F[x[0]], { hint: x[2] }); }).join("") +
-      (U.otoPematang ? '<div class="oto"><small>Debit Pematang</small><b id="otoPm">–</b><small id="otoPmK">diisi otomatis dari logger Onpoint</small></div>' : "") + "</div></div>" +
+      (U.otoPematang ? '<div class="oto"><small>Debit Pematang</small><b id="otoPm">–</b><small id="otoPmK">diisi otomatis dari logger Onpoint</small></div>' : "") +
+      (U.otoDebit ? '<div class="oto"><small>Debit keluar intake (estimasi, sama dengan WebGIS)</small><b id="otoQ">–</b><small id="otoQK">diisi otomatis dari flowmeter</small></div>' : "") + "</div></div>" +
       '<div class="card"><label class="f">Catatan (opsional)<textarea id="catatan" placeholder="Kondisi khusus, bunyi tidak normal, dsb.">' + esc(F.catatan) + "</textarea></label></div>" +
       '<div class="bar"><div class="in"><button class="btn sec" data-act="bersihkan" style="flex:0 0 32%">Kosongkan</button><button class="btn" data-act="kirimIntake">Kirim jam ' + dua(Number(F.jam)) + ".00</button></div></div>";
     app.innerHTML = h;
-    gambarChips(); cekLangsung(); isiOtoPm();
-    if (!LIVE || Date.now() - LIVE.t > 10 * 6e4) muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); isiOtoPm(); });
+    gambarChips(); cekLangsung(); isiOtoPm(); isiOtoQ();
+    if (!LIVE || Date.now() - LIVE.t > 10 * 6e4) muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); isiOtoPm(); isiOtoQ(); });
   }
   function gambarChips() {
     var e = $("#chips"); if (!e) return;
@@ -450,23 +455,47 @@
     simpanDraf(); gambarIntake();
     toast("Kondisi pompa disalin. Stan meter dan arus tetap harus dibaca ulang.", 4500);
   }
-  // debit Pematang otomatis: bacaan logger Onpoint terdekat (±30 mnt) dari jam pembacaan
+  // Deret flowmeter dari bot Telegram (cabang telemetri), dipakai bila server Onpoint tidak bisa dijangkau
+  var TELE_URL = "https://raw.githubusercontent.com/BPAMBanjarbakula/SkematikSPAM/telemetri/flow.json", TELE = null;
+  function teleData() {
+    if (TELE && Date.now() - TELE.at < 5 * 6e4) return Promise.resolve(TELE.j);
+    return fetch(TELE_URL + "?t=" + Math.floor(Date.now() / 3e5), { cache: "no-store" }).then(function (r) { return r.json(); })
+      .then(function (j) { TELE = { at: Date.now(), j: j }; return j; }).catch(function () { return null; });
+  }
+  function teleRows() { return teleData().then(function (j) { var rows = [];
+    ["dn900", "pematang"].forEach(function (k) { var s = j && j.stations && j.stations[k]; if (!s) return;
+      (s.series || []).concat(s.last ? [s.last] : []).forEach(function (x) { if (x && x.t && x.flow != null) rows.push([x.t, k + "_flow", Number(x.flow), "tele"]); }); });
+    return rows; }); }
+  // debit flowmeter otomatis (DN900 / Pematang): bacaan terdekat (±30 mnt) dari jam pembacaan; Onpoint dulu, cadangan Telegram
   var PMC = {};
-  function pematangJam(tglLap, jam) {
-    var Uu = UNITS.bgt, ms = wita(tglLap, jam, Uu.jamMulai), kal = new Date(ms + 8 * 36e5).toISOString().slice(0, 10), key = kal;
-    if (LIVE && LIVE.pematang != null && LIVE.tPm && Math.abs(LIVE.tPm - ms) <= 30 * 6e4) return Promise.resolve({ v: LIVE.pematang, t: LIVE.tPm });
+  function flowJam(kind, tglLap, jam, jm) {
+    var ms = wita(tglLap, jam, jm), kal = new Date(ms + 8 * 36e5).toISOString().slice(0, 10), key = kal, kol = kind + "_flow";
+    var lv = LIVE && LIVE[kind], lt = LIVE && LIVE[kind === "dn900" ? "tDn" : "tPm"];
+    if (lv != null && lt && Math.abs(lt - ms) <= 30 * 6e4) return Promise.resolve({ v: lv, t: lt, src: LIVE[kind === "dn900" ? "sDn" : "sPm"] === "Telegram" ? "Telegram" : "" });
     if (!navigator.onLine) return Promise.resolve(null);
     var p = PMC[key] && Date.now() - PMC[key].at < 10 * 6e4 ? Promise.resolve(PMC[key].rows) :
       fetch(OP_RANGE + "&from=" + kal + "&to=" + kal).then(function (r) { return r.json(); }).then(function (j) {
-        if (!j || j.from !== kal) return null;   // jaga-jaga respons cache yang salah
-        var rows = (j.rows || []).filter(function (r) { return r[1] === "pematang_flow"; }); PMC[key] = { at: Date.now(), rows: rows }; return rows; });
-    var cari = function (rows) { var best = null; (rows || []).forEach(function (r) { var d = Math.abs(r[0] - ms); if (d <= 30 * 6e4 && (!best || d < best.d)) best = { v: Number(r[2]), t: r[0], d: d }; }); return best; };
-    // cadangan bila server Onpoint tidak bisa dijangkau: deret per jam dari bot Telegram (cabang telemetri)
-    var tele = function () { return fetch("https://raw.githubusercontent.com/BPAMBanjarbakula/SkematikSPAM/telemetri/flow.json?t=" + Math.floor(Date.now() / 6e5), { cache: "no-store" })
-      .then(function (r) { return r.json(); }).then(function (j) { var s = j && j.stations && j.stations.pematang; if (!s) return null;
-        var b = cari((s.series || []).map(function (x) { return [x.t, "pematang_flow", x.flow]; }).concat(s.last ? [[s.last.t, "pematang_flow", s.last.flow]] : []));
-        if (b) b.src = "Telegram"; return b; }).catch(function () { return null; }); };
-    return p.then(function (rows) { return cari(rows); }).catch(function () { return null; }).then(function (b) { return b || tele(); });
+        if (!j || j.from !== kal || !j.rows) return null;   // jaga-jaga respons cache yang salah
+        PMC[key] = { at: Date.now(), rows: j.rows }; return j.rows; });
+    var cari = function (rows) { var best = null; (rows || []).forEach(function (r) { if (r[1] !== kol) return; var d = Math.abs(r[0] - ms); if (d <= 30 * 6e4 && (!best || d < best.d)) best = { v: Number(r[2]), t: r[0], d: d, src: r[3] === "tele" ? "Telegram" : "" }; }); return best; };
+    return p.then(cari).catch(function () { return null; }).then(function (b) { return b || teleRows().then(cari); });
+  }
+  function pematangJam(tglLap, jam) { return flowJam("pematang", tglLap, jam, UNITS.bgt.jamMulai); }
+  // debit keluar Intake = DN900 + Pematang + Prased (estimasi ±60 L/dtk), sama dengan neraca debit di WebGIS
+  function debitIntakeJam(tglLap, jam) {
+    return Promise.all([flowJam("dn900", tglLap, jam, UNITS.intake.jamMulai), flowJam("pematang", tglLap, jam, UNITS.intake.jamMulai)]).then(function (x) {
+      if (!x[0] || !x[1]) return { dn: x[0], pm: x[1], v: null };
+      return { dn: x[0], pm: x[1], v: Math.round((x[0].v + x[1].v + PRASED) * 10) / 10, t: Math.max(x[0].t, x[1].t), src: x[0].src || x[1].src }; }); }
+  function isiOtoQ() {
+    if (!U.otoDebit || !$("#otoQ")) return;
+    var k = F.tanggal + "|" + F.jam; $("#otoQ").textContent = "…";
+    debitIntakeJam(F.tanggal, Number(F.jam)).then(function (q) {
+      if (!$("#otoQ") || F.tanggal + "|" + F.jam !== k) return;
+      var v = function (b) { return b ? fmt(Math.round(b.v)) : "–"; };
+      $("#otoQ").textContent = q.v != null ? fmt(Math.round(q.v)) + " L/dtk" : "–";
+      $("#otoQK").textContent = q.v != null ? "DN900 " + v(q.dn) + " + Pematang " + v(q.pm) + " + Prased ±" + PRASED + " · " + (q.src ? "flowmeter (bot Telegram) " : "logger Onpoint ") + jamWita(q.t) + " WITA" :
+        (Date.now() < wita(F.tanggal, Number(F.jam), U.jamMulai) + 60 * 6e4 ? "menunggu flowmeter; terisi otomatis saat dikirim" : "data flowmeter belum tersedia (DN900 " + v(q.dn) + ", Pematang " + v(q.pm) + "); kolom dikosongkan");
+    });
   }
   function isiOtoPm() {
     if (!U.otoPematang || !$("#otoPm")) return;
@@ -507,8 +536,9 @@
       var data = JSON.parse(JSON.stringify(F)); data.jam = Number(data.jam);
       if (LIVE && Date.now() - LIVE.t < 90 * 6e4) data.otomatis = { awlr: LIVE.awlr, dn900: LIVE.dn900, pematang: LIVE.pematang, t: LIVE.t };
       var ket = U.pendek + " " + tglIndo(F.tanggal) + " jam " + dua(F.jam) + ".00", Ukirim = U;
-      (U.otoPematang ? pematangJam(F.tanggal, F.jam) : Promise.resolve(null)).then(function (pm) {
+      (U.otoPematang ? pematangJam(F.tanggal, F.jam) : U.otoDebit ? debitIntakeJam(F.tanggal, F.jam) : Promise.resolve(null)).then(function (pm) {
       if (Ukirim.otoPematang) { data.debit = pm ? Math.round(pm.v * 10) / 10 : ""; if (pm) { data.otomatis = data.otomatis || {}; data.otomatis.pematang = pm.v; } }
+      if (Ukirim.otoDebit) { data.debit = pm && pm.v != null ? pm.v : ""; data.otomatis = data.otomatis || {}; if (pm && pm.dn) data.otomatis.dn900 = pm.dn.v; if (pm && pm.pm) data.otomatis.pematang = pm.pm.v; }
       return kirim({ aksi: "kirim_" + Ukirim.kode, data: data }, ket); }).then(function (j) {
         tutupSheet();
         if (!j.ok) { sheet("<h2>Ditolak</h2><div class='note er'>" + esc(j.err) + '</div><button class="btn" onclick="document.getElementById(\'ov\').click()">Tutup</button>'); return; }
@@ -1069,7 +1099,8 @@
     if (!navigator.onLine) { out.innerHTML = '<div class="note er">Analisa perlu internet.</div>'; return; }
     var Uu = UNITS[A.unit], t0 = tglTambah(A.tanggal, -6), t1 = tglTambah(A.tanggal, 1);
     var pLog = panggil({ aksi: "data_harian", unit: A.unit, tanggal: A.tanggal, hari: 7 });
-    var pOp = fetch(OP_RANGE + "&from=" + t0 + "&to=" + t1).then(function (r) { return r.json(); }).catch(function () { return null; });
+    var pOp = fetch(OP_RANGE + "&from=" + t0 + "&to=" + t1).then(function (r) { return r.json(); }).catch(function () { return null; })
+      .then(function (j) { return j && j.rows && j.rows.length ? j : teleRows().then(function (rows) { return { rows: rows, tele: 1 }; }); });
     var pAw = A.unit !== "intake" ? Promise.resolve(null) : fetch("/api/awlr/GetDataGrafikAwlr", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ deviceId: "HGT1486", startDate: t0, endDate: t1 }) }).then(function (r) { return r.json(); }).catch(function () { return null; });
     Promise.all([pLog, pOp, pAw]).then(function (x) {
