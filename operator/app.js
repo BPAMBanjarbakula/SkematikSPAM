@@ -229,8 +229,9 @@
       rtile("sop", I.check, "Form SOP 2026", "Jadwal harian, mingguan, bulanan · pemeliharaan & monitoring", "c6", RIW && sopTertunda() ? sopTertunda() + " tugas" : "") +
       rtile("kejadian", I.warn, "Lapor Kejadian", "Trip pompa, PLN padam, kebocoran, gangguan lain", "c4") + "</div>" +
       '<h3 class="sec">Rekap & analisa</h3><div class="rlist">' + (koor ? "" : rtile("formh", I.doc, "Form Harian", "Logsheet sehari dalam format form kertas · cetak/PDF", "c1")) +
-      rtile("analisa", I.chart, "Analisa Harian", "Korelasi logsheet dengan data logger server", "c5") + "</div>" + promoHtml() +
-      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v3.7 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      rtile("hasil", I.chart, "Hasil Pemeliharaan", "Status hari ini, kepatuhan jadwal, dan pengaruhnya ke operasi · WebGIS", "c6") +
+      rtile("analisa", I.chart, "Analisa Logsheet", "Korelasi logsheet dengan data logger server", "c5") + "</div>" + promoHtml() +
+      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v3.8 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean();
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { var b = app.querySelector('.rtile[data-act="sop"] b'), n = sopTertunda(); if (b) b.innerHTML = "Form SOP 2026" + (n ? ' <em class="bdg">' + n + " tugas</em>" : ""); if (!$("#tugasBox") && tugasHtml()) beranda(); });
@@ -424,6 +425,7 @@
     else if (act === "analisa") analisa();
     else if (act === "genset") genset();
     else if (act === "sop") sopMenu();
+    else if (act === "hasil") { window.open("/#pemeliharaan", "_blank", "noopener"); }
     else if (act === "sopKirim") sopKirim();
     else if (act === "formh") formHarian();
     else if (act === "fhMuat") muatFormHarian();
@@ -893,6 +895,7 @@
         Object.keys(r30).sort(function (a, b) { return r30[b].n - r30[a].n; }).map(function (k) { return "<tr><td>" + esc(k) + "</td><td>" + r30[k].n + "</td><td>" + r30[k].t + "</td></tr>"; }).join("") + "</table></details>"; }
     if (tm === "bgt" && SOPTAB === "H") h += '<div class="note bl" style="margin-top:12px">Tugas tambahan Operator BGT: bersihkan sampah bar screen Intake Darurat setiap hari, lalu isi TRS-06.</div>';
     h += '<div class="note" style="margin-top:14px"><b>Pembagian shift:</b> pekerjaan luar ruang (sampah bar screen, rumput, patroli pipa, berkala) oleh shift <b>Pagi</b>; cek M&E mingguan (pemanasan genset, panel, alat ukur) oleh shift <b>Siang</b> sebelum pukul 17.00; shift <b>Malam</b> hanya logsheet per jam dan tanggap darurat, tanpa pekerjaan di dekat air/saluran. Jumat dan akhir pekan sengaja kosong dari jadwal mingguan.<br>Status: <b>Kerjakan</b> = waktunya sekarang · <b>Terjadwal</b> = belum waktunya · <b>Terlewat</b> = jadwal sudah lewat, tetap isi secepatnya · <b>Sudah</b> = terisi ' + (PER[SOPTAB].k || "saat kejadian") + '.</div>';
+    h += '<button class="btn sec" data-act="hasil" style="width:100%;margin-top:12px">Lihat hasil & analisa pemeliharaan di WebGIS ›</button>';
     app.innerHTML = h; window.scrollTo(0, 0);
     app.querySelectorAll("[data-ptab]").forEach(function (b) { b.onclick = function () { SOPTAB = b.dataset.ptab; simpan("ops_soptab", SOPTAB); sopMenu(); }; });
     if (!RIW || Date.now() - RIW.t > 5 * 6e4) muatRiwayat(function () { if ($(".ptab")) sopMenu(); });
@@ -965,7 +968,7 @@
     kirim({ aksi: "kirim_form", data: data }, f.k + " " + tglIndo(S.tanggal)).then(function (j) {
       if (!j.ok) { toast("Ditolak: " + j.err, 5000); return; }
       localStorage.removeItem("ops_draf_" + f.k); RIW = null;
-      toast(j.antre ? "Tidak ada sinyal. Tersimpan di HP, dikirim otomatis nanti." : f.k + " terkirim · " + ring, 4000); sopMenu();
+      toast(j.antre ? "Tidak ada sinyal. Tersimpan di HP, dikirim otomatis nanti." : f.k + " terkirim · " + ring + ". Hasilnya bisa dilihat di menu Hasil Pemeliharaan.", 5000); sopMenu();
     });
   }
   var VSOP = {};

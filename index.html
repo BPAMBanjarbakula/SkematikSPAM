@@ -4038,11 +4038,11 @@ document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
         <p class="anlsrc">Sumber: rekap kualitas air Lab BPAM (Google Sheet), Laporan Kualitas Air BPAM Mei 2026, LHU BBLKM air baku Jan–Jun 2026, Sucofindo. Baku mutu Permenkes 2/2023 dan PP 22/2021 kelas 1. <a href="https://docs.google.com/spreadsheets/d/1rXplhdV1Ltvoiaja1MLBJc3d5ONfdWf_U2JUIEZGQuA/htmlview" target="_blank" rel="noopener">Buka sheet ↗</a></p>
       </div>
       <div class="anlpane" data-p="o" hidden>
-        <div class="hysum" id="omS"><div class="hyst"><span class="hydot"></span><b>Memuat rekap pemeliharaan…</b></div><ul></ul><div class="hyupd" id="omU"></div><p class="srcx" style="margin:6px 0 0"><b>Sumber:</b> aplikasi operator OPS Bakula (Form SOP 2026 dan logsheet per jam), diperbarui otomatis. Tanpa nama petugas.</p></div>
+        <div class="hysum" id="omS"><div class="hyst"><span class="hydot"></span><b>Memuat rekap pemeliharaan…</b></div><ul></ul><div class="hyupd" id="omU"></div><p class="srcx" style="margin:6px 0 0"><b>Sumber:</b> aplikasi operator OPS Bakula (Form SOP 2026 dan logsheet per jam), diperbarui otomatis. Tanpa nama petugas. Operator mengisi form lewat <a href="/operator/" target="_blank" rel="noopener">aplikasi OPS Bakula</a>.</p></div>
         <div class="anlkpi" id="omK"><div><b>–</b><span>Tugas terjadwal dikerjakan, 7 hari</span></div><div><b>–</b><span>Tugas terjadwal dikerjakan, 30 hari</span></div><div><b>–</b><span>Temuan kerusakan, 30 hari</span></div><div><b>–</b><span>Kejadian/gangguan, 30 hari</span></div></div>
-        <h3>1. Jadwal pemeliharaan: siapa, kapan <span class="hyb">SOP 2026</span></h3>
-        <div class="hyart"><b>Cara membaca:</b> setiap pekerjaan punya shift dan jam tetap agar operator tidak bingung. Pagi untuk pekerjaan luar ruang (sampah bar screen, patroli pipa, berkala), Siang untuk cek mesin dan genset sebelum pukul 17.00, Malam hanya pencatatan dan tanggap darurat.</div>
-        <div id="omJ"></div>
+        <h3>1. Status hari ini dan minggu ini <span class="hyb">LIVE</span></h3>
+        <div class="hyart"><b>Cara membaca:</b> hijau = sudah dikerjakan, kuning = waktunya sekarang, abu-abu = belum waktunya, merah = jadwal sudah lewat tapi belum dikirim.</div>
+        <div id="omN"></div>
         <h3>2. Pekerjaan harian, 30 hari terakhir <span class="hyb">LIVE</span></h3>
         <div class="hyart" id="omA2"><b>Artinya:</b> memuat…</div>
         <div id="omH"></div>
@@ -4054,6 +4054,9 @@ document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
         <details class="hytek"><summary>Penjelasan teknis</summary><p>Perbandingan rata-rata harian dari logsheet per jam (arus pompa dan debit) antara hari ketika form pemeliharaan rutin dikirim dan hari ketika tidak dikirim, dihitung sejak jadwal berlaku (3 Desember 2026). Korelasi Pearson (r) dihitung antara persentase tugas harian yang dikerjakan dan jumlah kejadian/gangguan yang dilaporkan pada hari yang sama. Analisa hanya ditampilkan bila tiap kelompok berisi minimal 7 hari. Korelasi menunjukkan hubungan, belum tentu sebab-akibat: hujan deras, misalnya, bisa menambah sampah sekaligus menurunkan debit. Data agregat diambil maksimal 45 hari terakhir dan disimpan sementara 5 menit di server.</p></details>
         <h3>5. Temuan dan kejadian terakhir</h3>
         <div id="omT"></div>
+        <h3>6. Jadwal pemeliharaan: siapa dan kapan <span class="hyb">SOP 2026</span></h3>
+        <div class="hyart"><b>Pembagian:</b> shift <b>Pagi</b> mengerjakan pekerjaan luar ruang (sampah bar screen, patroli pipa, pekerjaan berkala); shift <b>Siang</b> mengecek mesin dan genset sebelum pukul 17.00; shift <b>Malam</b> hanya pencatatan per jam dan tanggap darurat. Jumat dan akhir pekan tidak diberi tugas mingguan.</div>
+        <div id="omJ"></div>
         <p class="anlsrc">Sumber: Google Sheet "Logsheet Operasional Intake dan BGT" (tab Input_FormSOP, Input_Intake, Input_Darurat, Input_BGT, Kejadian) melalui aplikasi OPS Bakula. Jadwal mengikuti POS.08 BPAM Banjarbakula Edisi 1 (4 September 2026) dan IK.09 terkait.</p>
       </div>
       <div class="anlpane" data-p="s" hidden>
@@ -5311,6 +5314,10 @@ if (pane){ new MutationObserver(() => { if (!pane.hidden) render(); }).observe(p
 .omhm{display:grid;gap:2px;align-items:center;font-size:11.5px;margin:4px 0 6px;overflow-x:auto}.omhm .l{white-space:nowrap;padding-right:6px;color:#1c2b3a}.omhm i{display:block;height:16px;border-radius:3px;background:#e9ecef}
 .omhm i.ok{background:#2f9e44}.omhm i.no{background:#e03131}.omhm i.pd{background:#fab005}.omhm i.na{background:#f1f3f5}.omhm .d{font-size:9.5px;color:#7a8794;text-align:center}
 .omlg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:#5c6b7a;margin:0 0 10px}.omlg span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:var(--c)}
+.omtw{overflow-x:auto;max-height:420px;overflow-y:auto;border:1px solid #e3ebf2;border-radius:10px}.omtb tr.omg td{background:#e7f5ff;font-weight:800;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:#0b5cad}.omtb td.nw{white-space:nowrap}.omtw .omtb{margin:0}
+.omst{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}.omst>b{width:100%;font-size:12px;color:#5c6b7a}.omchip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;border-radius:99px;padding:4px 4px 4px 10px;border:1px solid #dee2e6;background:#f8f9fa;color:#1c2b3a}.omchip small{font-weight:500;color:#7a8794}.omchip em{font-style:normal;font-size:10.5px;border-radius:99px;padding:2px 7px;background:#e9ecef;color:#495057}
+.omchip.ok{border-color:#b2f2bb;background:#ebfbee}.omchip.ok em{background:#2f9e44;color:#fff}.omchip.pd{border-color:#ffe066;background:#fff9db}.omchip.pd em{background:#f59f00;color:#fff}.omchip.no{border-color:#ffc9c9;background:#fff5f5}.omchip.no em{background:#e03131;color:#fff}
+body.dark .omtw{border-color:#1e3550}body.dark .omtb tr.omg td{background:#102a40;color:#66d9e8}body.dark .omst>b{color:#9fb3c8}body.dark .omchip{background:#122238;border-color:#1e3550;color:#dbe8f5}body.dark .omchip small{color:#8aa0b6}body.dark .omchip em{background:#22344a;color:#cfd8e3}body.dark .omchip.ok{background:#0f2a1a;border-color:#2b8a3e}body.dark .omchip.pd{background:#2b2410;border-color:#b08900}body.dark .omchip.no{background:#2c1416;border-color:#c92a2a}
 .omcg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin:6px 0 8px}.omc{border:1px solid #d0ebff;background:#f8fbfe;border-radius:12px;padding:10px 12px;font-size:12.8px;line-height:1.45}.omc h5{margin:0 0 6px;font-size:13px;color:#0b5cad}.omc .v{font-size:18px;font-weight:800;color:#1c2b3a}.omc .m{color:#7a8794;font-size:11.5px}
 body.dark .omtb th{background:#122238;color:#9fb3c8}body.dark .omtb td,body.dark .omtb th{border-color:#1e3550}body.dark .omhm .l{color:#dbe8f5}body.dark .omhm i{background:#22344a}body.dark .omhm i.na{background:#18283c}body.dark .omc{background:#122238;border-color:#1e3550;color:#dbe8f5}body.dark .omc h5{color:#66d9e8}body.dark .omc .v{color:#fff}body.dark .omlg{color:#9fb3c8}
 </style>
@@ -5343,9 +5350,9 @@ const senin = t => { const d = new Date(t + "T12:00:00"); d.setDate(d.getDate() 
 const pct = (a,b) => b ? Math.round(a/b*100) + "%" : "–", f1 = x => x == null ? "–" : (+x).toLocaleString("id-ID",{maximumFractionDigits:1});
 let R = null, T = 0, busy = false;
 function jadwal(){
-  const kap = f => f.p === "H" ? "Setiap hari" : f.p === "M" ? "Setiap " + HR[f.hr] : f.p === "B" ? MG[f.mg] + " tiap bulan" : "Saat terjadi gangguan";
-  const shn = {P:"Pagi",S:"Siang",I:"Bertugas"};
-  return `<div style="overflow-x:auto"><table class="omtb"><tr><th>Pekerjaan</th><th>Kapan</th><th>Shift · jam</th><th>Dikerjakan oleh</th></tr>${F.map(f => `<tr><td>${esc(f.n)}<br><small>${f.k.replace("FM.08-","")} · ${esc(f.g)}</small></td><td>${kap(f)}</td><td><span class="omsh ${f.sh}">${shn[f.sh]}</span> ${f.jm}</td><td>${esc(f.o)}</td></tr>`).join("")}</table></div><p class="srcx">Nama petugas per hari diatur otomatis di aplikasi operator dari jadwal shift (bergilir), tidak ditampilkan di peta publik.</p>`;
+  const kap = f => f.p === "H" ? "Setiap hari" : f.p === "M" ? "Setiap " + HR[f.hr] : f.p === "B" ? MG[f.mg] : "Saat gangguan";
+  const shn = {P:"Pagi",S:"Siang",I:"Bertugas"}, grp = [["H","Harian"],["M","Mingguan"],["B","Bulanan"],["I","Insidental"]];
+  return `<div class="omtw"><table class="omtb"><tr><th>Pekerjaan</th><th>Kapan</th><th>Shift · jam</th><th>Oleh</th></tr>${grp.map(g => `<tr class="omg"><td colspan="4">${g[1]}</td></tr>` + F.filter(f => f.p === g[0]).map(f => `<tr><td>${esc(f.n)}<br><small>${f.k.replace("FM.08-","")} · ${esc(f.g)}</small></td><td>${kap(f)}</td><td class="nw"><span class="omsh ${f.sh}">${shn[f.sh]}</span> ${f.jm}</td><td>${esc(f.o)}</td></tr>`).join("")).join("")}</table></div><p class="srcx">Nama petugas per hari diatur bergilir di aplikasi operator dari jadwal shift dan tidak ditampilkan di peta publik.</p>`;
 }
 function render(){
   const hari = iso(new Date()), jam = new Date().getHours(), d0 = [MULAI, plus(hari,-29)].sort()[1], done = {};
@@ -5369,6 +5376,10 @@ function render(){
   const bln = m => ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][+m.slice(5)-1];
   $("omM").innerHTML = `<div class="omhm" style="grid-template-columns:minmax(150px,auto) repeat(8,minmax(22px,1fr))"><span></span>${W.map(w => `<span class="d">${+w.slice(8)}/${+w.slice(5,7)}</span>`).join("")}${Mf.map(f => `<span class="l">${f.k.replace("FM.08-","")} ${HR[f.hr]}</span>${W.map(w => `<i class="${wc(f,w)}" title="minggu ${w}"></i>`).join("")}`).join("")}</div>
     <div class="omhm" style="grid-template-columns:minmax(150px,auto) repeat(3,minmax(40px,1fr));margin-top:10px"><span></span>${MS.map(m => `<span class="d">${bln(m)}</span>`).join("")}${Bf.map(f => `<span class="l">${f.k.replace("FM.08-","")} ${MG[f.mg]}</span>${MS.map(m => `<i class="${mc(f,m)}" title="${m}"></i>`).join("")}`).join("")}</div><p class="srcx">Kolom mingguan dimulai hari Senin. Kuning = periode berjalan, jadwal sudah tiba tetapi belum dikirim.</p>`;
+  // status hari ini / minggu ini / bulan ini
+  const stNow = f => { if (f.p === "H") { const c = cell(f,hari); return c === "pd" ? (jam < 7 ? "na" : "pd") : c; } if (f.p === "M") return wc(f, senin(hari)); return mc(f, hari.slice(0,7)); };
+  const lbl = {ok:"Sudah",pd:"Waktunya",na:"Belum waktunya",no:"Terlewat"};
+  $("omN").innerHTML = [["H","Hari ini"],["M","Minggu ini"],["B","Bulan ini"]].map(g => `<div class="omst"><b>${g[1]}</b>${F.filter(f => f.p === g[0]).map(f => { const c = hari < MULAI ? "na" : stNow(f); return `<span class="omchip ${c}" title="${esc(f.n)}">${f.k.replace("FM.08-","")} <small>${esc(f.g)}${f.p === "H" ? "" : " · " + (f.p === "M" ? HR[f.hr] : MG[f.mg])}</small><em>${lbl[c]}</em></span>`; }).join("")}</div>`).join("") + (hari < MULAI ? `<p class="srcx">Jadwal berlaku mulai ${+MULAI.slice(8)} Desember 2026.</p>` : "");
   // KPI
   const tem30 = (R.form || []).filter(x => x.t >= plus(hari,-29)).reduce((a,x) => a + (x.tem || 0), 0), kej30 = (R.kej || []).filter(x => x.t >= plus(hari,-29));
   const k = $("omK").children; k[0].firstChild.textContent = pct(n7,e7); k[1].firstChild.textContent = pct(n30 + nM, e30 + eM); k[2].firstChild.textContent = tem30; k[3].firstChild.textContent = kej30.length;
