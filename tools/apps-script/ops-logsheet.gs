@@ -18,7 +18,7 @@ var TAB_INTAKE = 'Input_Intake';
 var TAB_KEJADIAN = 'Kejadian';
 var TAB_AKUN = 'Akun_Operator';
 var TAB_DAFTAR = 'Daftar';
-var BARIS_AWAL = 3;        // baris data pertama di Input_Intake
+var BARIS_AWAL = 3;        // baris data pertama di Input_Intake & Input_BGT
 var JAM_MULAI_HARI = 7;    // hari laporan intake dimulai pukul 07.00
 var MAKS_GAGAL = 30;       // percobaan PIN salah per 10 menit (seluruh aplikasi)
 
@@ -47,8 +47,11 @@ function tangani(p) {
     }
     switch (p.aksi) {
       case 'masuk': return { ok: true, nama: akun.nama, peran: akun.peran, lokasi: akun.lokasi };
-      case 'status_intake': return statusIntake(ss, p);
-      case 'kirim_intake': return kirimIntake(ss, p, akun);
+      case 'status_intake': return statusUnit(ss, p, UNIT.intake);
+      case 'kirim_intake': return kirimUnit(ss, p, akun, UNIT.intake);
+      case 'status_bgt': return statusUnit(ss, p, UNIT.bgt);
+      case 'kirim_bgt': return kirimUnit(ss, p, akun, UNIT.bgt);
+      case 'data_harian': return dataHarian(ss, p, UNIT[p.unit === 'bgt' ? 'bgt' : 'intake']);
       case 'kirim_kejadian': return kirimKejadian(ss, p, akun);
     }
     return { ok: false, err: 'Aksi tidak dikenal' };
@@ -99,60 +102,101 @@ function barisTerakhir(sh) {
   return BARIS_AWAL - 1;
 }
 
+// ---------- konfigurasi unit (kolom sheet) ----------
+// intake: A tgl, B jam, C shift, D..AH data (31 kolom), AI:AJ cek otomatis, AK..AP data aplikasi
+// bgt   : A tgl, B jam, C shift, D..AC data (26 kolom), AD:AE cek otomatis, AF..AJ data aplikasi
+var UNIT = {
+  intake: { tab: TAB_INTAKE, jamMulai: 7, np: 4, nData: 31, cek: 35, app: 37, nApp: 6, iBatas: 2, iFaktor: 6,
+            ekstra: ['tekJar', 'debit'], otoKol: ['awlr', 'dn900', 'pematang'],
+            otoJudul: ['Muka air bendung AWLR (m)', 'Debit DN900 logger (L/dtk)', 'Debit Pematang logger (L/dtk)'] },
+  bgt:    { tab: 'Input_BGT', jamMulai: 8, np: 3, nData: 26, cek: 30, app: 32, nApp: 5, iBatas: 4, iFaktor: 7,
+            ekstra: ['level', 'debit'], otoKol: ['pematang', 'dn900'],
+            otoJudul: ['Debit Pematang logger (L/dtk)', 'Debit DN900 logger (L/dtk)'] }
+};
+function kunciU(ss, U, tgl, jamPecahan) {
+  var t = (tgl instanceof Date) ? Utilities.formatDate(tgl, zona(ss), 'yyyyMMdd') : String(tgl).replace(/-/g, '');
+  var j = jamDari(ss, jamPecahan);
+  return Number(t) * 100 + (j < U.jamMulai ? j + 24 : j);
+}
+function pastikanKolom(sh, n) { var m = sh.getMaxColumns(); if (m < n) sh.insertColumnsAfter(m, n - m); }
+function baris(ss, U, r, jamTxt) {
+  var tz = zona(ss), o = { tanggal: Utilities.formatDate(r[0], tz, 'yyyy-MM-dd'), jam: jamDari(ss, jamTxt), operator: r[3],
+    lwbp: r[4], wbp: r[5], kvarh: r[6], v: r[7], a: r[8], hz: r[9], cos: r[10], pompa: [] };
+  for (var j = 0; j < U.np; j++) { var c = 11 + j * 5; o.pompa.push({ st: r[c], tek: r[c + 1], v: r[c + 2], a: r[c + 3], hz: r[c + 4] }); }
+  var e = 11 + U.np * 5;
+  o[U.ekstra[0]] = r[e]; o[U.ekstra[1]] = r[e + 1]; o.catatan = r[e + 2];
+  return o;
+}
+
 // ---------- status untuk aplikasi ----------
-function statusIntake(ss, p) {
-  var sh = ss.getSheetByName(TAB_INTAKE);
+function statusUnit(ss, p, U) {
+  var sh = ss.getSheetByName(U.tab);
   var d = ss.getSheetByName(TAB_DAFTAR).getRange('E2:E9').getValues();
   var akhir = barisTerakhir(sh);
-  var hasil = { ok: true, batas: { arusMin: d[2][0], arusMax: d[3][0] }, terisi: [], terakhir: null };
+  var hasil = { ok: true, batas: { arusMin: d[U.iBatas][0], arusMax: d[U.iBatas + 1][0] }, faktor: d[U.iFaktor][0], terisi: [], terakhir: null };
   if (akhir < BARIS_AWAL) return hasil;
   var n = akhir - BARIS_AWAL + 1;
-  var v = sh.getRange(BARIS_AWAL, 1, n, 36).getValues();
+  var v = sh.getRange(BARIS_AWAL, 1, n, U.cek + 1).getValues();
   var jamTampil = sh.getRange(BARIS_AWAL, 2, n, 1).getDisplayValues();   // jam dibaca dari teks "07:00" agar aman dari selisih zona waktu tahun 1899
   var tz = zona(ss), tglMinta = String(p.tanggal || '');
   var idxAkhir = -1, kAkhir = -1;
   for (var i = 0; i < v.length; i++) {
     if (v[i][0] === '') continue;
-    var k = kunci(ss, v[i][0], jamTampil[i][0]);
+    var k = kunciU(ss, U, v[i][0], jamTampil[i][0]);
     if (k > kAkhir) { kAkhir = k; idxAkhir = i; }
     if (Utilities.formatDate(v[i][0], tz, 'yyyy-MM-dd') === tglMinta) {
-      hasil.terisi.push({ jam: jamDari(ss, jamTampil[i][0]), operator: v[i][3], cekStan: v[i][34], cekArus: v[i][35] });
+      hasil.terisi.push({ jam: jamDari(ss, jamTampil[i][0]), operator: v[i][3], cekStan: v[i][U.cek - 1], cekArus: v[i][U.cek] });
     }
   }
-  if (idxAkhir >= 0) {
-    var r = v[idxAkhir];
-    hasil.terakhir = {
-      tanggal: Utilities.formatDate(r[0], tz, 'yyyy-MM-dd'), jam: jamDari(ss, jamTampil[idxAkhir][0]), operator: r[3],
-      lwbp: r[4], wbp: r[5], kvarh: r[6], v: r[7], a: r[8], hz: r[9], cos: r[10],
-      pompa: [0, 1, 2, 3].map(function (j) { var c = 11 + j * 5; return { st: r[c], tek: r[c + 1], v: r[c + 2], a: r[c + 3], hz: r[c + 4] }; }),
-      tekJar: r[31], debit: r[32]
-    };
+  if (idxAkhir >= 0) hasil.terakhir = baris(ss, U, v[idxAkhir], jamTampil[idxAkhir][0]);
+  return hasil;
+}
+
+// ---------- data harian untuk analisa (maks. 8 hari laporan) ----------
+function dataHarian(ss, p, U) {
+  var sh = ss.getSheetByName(U.tab);
+  var d = ss.getSheetByName(TAB_DAFTAR).getRange('E2:E9').getValues();
+  var akhir = barisTerakhir(sh), hasil = { ok: true, unit: p.unit, faktor: d[U.iFaktor][0], batas: { arusMin: d[U.iBatas][0], arusMax: d[U.iBatas + 1][0] }, baris: [] };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(p.tanggal || '')) || akhir < BARIS_AWAL) return hasil;
+  var hari = Math.min(8, Math.max(1, Number(p.hari) || 1));
+  var t1 = keTanggal(ss, p.tanggal), t0 = new Date(t1.getTime() - (hari - 1) * 864e5);
+  var n = akhir - BARIS_AWAL + 1, tz = zona(ss);
+  var v = sh.getRange(BARIS_AWAL, 1, n, U.app + U.nApp - 1).getValues();
+  var jamTampil = sh.getRange(BARIS_AWAL, 2, n, 1).getDisplayValues();
+  for (var i = 0; i < n; i++) {
+    if (!(v[i][0] instanceof Date)) continue;
+    if (v[i][0] < t0 || v[i][0] > t1) continue;
+    var o = baris(ss, U, v[i], jamTampil[i][0]), oto = {};
+    U.otoKol.forEach(function (k, m) { oto[k] = v[i][U.app + 2 + m]; });
+    o.oto = oto; o.cekStan = v[i][U.cek - 1]; o.cekArus = v[i][U.cek];
+    hasil.baris.push(o);
   }
   return hasil;
 }
 
-// ---------- simpan pembacaan intake ----------
-function kirimIntake(ss, p, akun) {
+// ---------- simpan pembacaan per jam ----------
+function kirimUnit(ss, p, akun, U) {
   var d = p.data || {};
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d.tanggal || ''))) return { ok: false, err: 'Tanggal laporan tidak valid' };
   var jam = Number(d.jam);
   if (!(jam >= 0 && jam <= 23 && Math.floor(jam) === jam)) return { ok: false, err: 'Jam tidak valid' };
   var pompa = d.pompa || [];
-  if (pompa.length !== 4) return { ok: false, err: 'Data pompa tidak lengkap' };
+  if (pompa.length !== U.np) return { ok: false, err: 'Data pompa tidak lengkap' };
   var ST = ['ON', 'OFF', 'STANDBY', 'RUSAK'];
-  for (var i = 0; i < 4; i++) if (ST.indexOf(pompa[i].st) < 0) return { ok: false, err: 'Status pompa ' + (i + 1) + ' belum dipilih' };
+  for (var i = 0; i < U.np; i++) if (ST.indexOf(pompa[i].st) < 0) return { ok: false, err: 'Status pompa ' + (i + 1) + ' belum dipilih' };
 
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, err: 'Server sibuk, coba kirim lagi' };
   try {
-    var sh = ss.getSheetByName(TAB_INTAKE);
+    var sh = ss.getSheetByName(U.tab);
+    pastikanKolom(sh, U.app + U.nApp - 1);
     var akhir = barisTerakhir(sh);
     var tz = zona(ss);
     var n = Math.max(0, akhir - BARIS_AWAL + 1);
     var blokA = n ? sh.getRange(BARIS_AWAL, 1, n, 2).getValues() : [];
     var blokJ = n ? sh.getRange(BARIS_AWAL, 2, n, 1).getDisplayValues() : [];
-    var blokD = n ? sh.getRange(BARIS_AWAL, 4, n, 31).getValues() : [];
-    var blokK = n ? sh.getRange(BARIS_AWAL, 37, n, 6).getValues() : [];
+    var blokD = n ? sh.getRange(BARIS_AWAL, 4, n, U.nData).getValues() : [];
+    var blokK = n ? sh.getRange(BARIS_AWAL, U.app, n, U.nApp).getValues() : [];
 
     // kiriman ulang dari antrean HP: anggap sudah tersimpan
     for (var i = 0; i < n; i++) if (p.id && blokK[i][0] === p.id) return { ok: true, ulang: true };
@@ -166,35 +210,37 @@ function kirimIntake(ss, p, akun) {
 
     var barisA = [keTanggal(ss, d.tanggal), jam / 24];
     var barisD = [akun.nama, angka(d.lwbp), angka(d.wbp), angka(d.kvarh), angka(d.v), angka(d.a), angka(d.hz), angka(d.cos)];
-    for (var j = 0; j < 4; j++) {
+    for (var j = 0; j < U.np; j++) {
       var q = pompa[j], on = q.st === 'ON';
       barisD.push(q.st, on ? angka(q.tek) : '', on ? angka(q.v) : '', on ? angka(q.a) : '', on ? angka(q.hz) : '');
     }
-    barisD.push(angka(d.tekJar), angka(d.debit), String(d.catatan || '').slice(0, 500));
-    // AN:AP = data otomatis dari server saat operator mengirim (AWLR BWS & logger Onpoint), untuk dicocokkan dengan bacaan manual
+    barisD.push(angka(d[U.ekstra[0]]), angka(d[U.ekstra[1]]), String(d.catatan || '').slice(0, 500));
+    // data otomatis dari server saat operator mengirim (AWLR BWS & logger Onpoint), untuk dicocokkan dengan bacaan manual
     var oto = d.otomatis || {};
-    var barisK = [String(p.id || Utilities.getUuid()), new Date(), 'Aplikasi OPS', angka(oto.awlr), angka(oto.dn900), angka(oto.pematang)];
-    if (sh.getRange(BARIS_AWAL - 1, 40).getValue() === '') sh.getRange(BARIS_AWAL - 1, 40, 1, 3).setValues([['Muka air bendung AWLR (m)', 'Debit DN900 logger (L/dtk)', 'Debit Pematang logger (L/dtk)']]);
+    var barisK = [String(p.id || Utilities.getUuid()), new Date(), 'Aplikasi OPS'].concat(U.otoKol.map(function (k) { return angka(oto[k]); }));
+    var hd = sh.getRange(BARIS_AWAL - 1, U.app, 1, U.nApp);
+    if (hd.getValues()[0].join('') === '' || sh.getRange(BARIS_AWAL - 1, U.app + 3).getValue() === '')
+      hd.setValues([['ID kiriman', 'Waktu kirim', 'Sumber'].concat(U.otoJudul)]);
 
-    var kBaru = kunci(ss, d.tanggal, jam / 24);
-    var kAkhir = n ? kunci(ss, blokA[n - 1][0], blokJ[n - 1][0]) : -1;
+    var kBaru = kunciU(ss, U, d.tanggal, jam / 24);
+    var kAkhir = n ? kunciU(ss, U, blokA[n - 1][0], blokJ[n - 1][0]) : -1;
     if (kBaru > kAkhir) {
       var r = akhir + 1;
       sh.getRange(r, 1, 1, 2).setValues([barisA]);
-      sh.getRange(r, 4, 1, 31).setValues([barisD]);
-      sh.getRange(r, 37, 1, 6).setValues([barisK]);
+      sh.getRange(r, 4, 1, U.nData).setValues([barisD]);
+      sh.getRange(r, U.app, 1, U.nApp).setValues([barisK]);
     } else {
       // kiriman terlambat (misalnya dari antrean offline): sisipkan lalu urutkan ulang
       var semua = [];
       for (var i = 0; i < n; i++) {
         var kosong = blokA[i][0] === '' || blokA[i][0] === null;   // baris kosong di tengah ditaruh paling bawah
-        semua.push({ k: kosong ? Infinity : kunci(ss, blokA[i][0], blokJ[i][0]), a: blokA[i], d: blokD[i], x: blokK[i] });
+        semua.push({ k: kosong ? Infinity : kunciU(ss, U, blokA[i][0], blokJ[i][0]), a: blokA[i], d: blokD[i], x: blokK[i] });
       }
       semua.push({ k: kBaru, a: barisA, d: barisD, x: barisK });
       semua.sort(function (u, w) { return u.k === w.k ? 0 : (u.k < w.k ? -1 : 1); });
       sh.getRange(BARIS_AWAL, 1, n + 1, 2).setValues(semua.map(function (o) { return o.a; }));
-      sh.getRange(BARIS_AWAL, 4, n + 1, 31).setValues(semua.map(function (o) { return o.d; }));
-      sh.getRange(BARIS_AWAL, 37, n + 1, 6).setValues(semua.map(function (o) { return o.x; }));
+      sh.getRange(BARIS_AWAL, 4, n + 1, U.nData).setValues(semua.map(function (o) { return o.d; }));
+      sh.getRange(BARIS_AWAL, U.app, n + 1, U.nApp).setValues(semua.map(function (o) { return o.x; }));
     }
     SpreadsheetApp.flush();
     return { ok: true };
