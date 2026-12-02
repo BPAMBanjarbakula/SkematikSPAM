@@ -304,3 +304,13 @@ h3.sec{margin:20px 2px 8px}
 .agj{flex:0 0 44px;font-weight:800;color:#99e9f2;font-variant-numeric:tabular-nums}.agt{flex:1;min-width:0}.agt small{display:block;color:var(--mut);font-size:12px;margin-top:2px}.agt small b{color:#ffd43b}
 .agl .pill{flex:0 0 auto}.agl .sa{color:var(--mut)}
 .prtb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}.prtb .btn{margin-left:auto;width:auto;padding:8px 12px}
+/* v4.2 beranda & agenda */
+.hst{margin:8px 0 10px;font-size:14px;line-height:1.45;color:#cfe3f5}.hst b{color:#fff}.hst.on .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#51cf66;box-shadow:0 0 0 4px rgba(81,207,102,.2);margin-right:8px;vertical-align:1px}
+.hb2{width:100%}
+.agl li{align-items:center}.agl li.now{border-color:#fab005;background:rgba(250,176,5,.1)}.agl li.done{opacity:.6}.agl li.pr-saya{border-color:rgba(59,201,219,.55);background:rgba(59,201,219,.09)}.agl li.pr-rekan{opacity:.75}
+.agj{flex:0 0 50px;font-size:14px;line-height:1.2}.agj small{display:block;font-size:10.5px;font-weight:600;color:var(--mut)}
+.agt b{display:block;color:#fff;font-weight:700;line-height:1.35}
+.agp{display:inline-block;margin:4px 6px 0 0;font-size:11px;font-weight:800;border-radius:6px;padding:2px 7px}.agp.saya{background:#3bc9db;color:#062a33}.agp.rekan{background:rgba(255,255,255,.08);color:var(--mut)}.agp.sama{background:rgba(255,212,59,.16);color:#ffd43b}
+.agk{display:inline-block;margin-top:4px;font-size:10.5px;color:var(--mut);font-weight:700}
+.agf{margin:8px 0 0;font-size:12px;color:var(--mut)}
+.note a[data-sop]{color:#fff;text-decoration:underline;cursor:pointer}
