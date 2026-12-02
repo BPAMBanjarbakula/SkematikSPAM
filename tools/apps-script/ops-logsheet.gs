@@ -51,7 +51,9 @@ function tangani(p) {
       case 'kirim_intake': return kirimUnit(ss, p, akun, UNIT.intake);
       case 'status_bgt': return statusUnit(ss, p, UNIT.bgt);
       case 'kirim_bgt': return kirimUnit(ss, p, akun, UNIT.bgt);
-      case 'data_harian': return dataHarian(ss, p, UNIT[p.unit === 'bgt' ? 'bgt' : 'intake']);
+      case 'status_darurat': return statusUnit(ss, p, UNIT.darurat);
+      case 'kirim_darurat': return kirimUnit(ss, p, akun, UNIT.darurat);
+      case 'data_harian': return dataHarian(ss, p, UNIT[p.unit] || UNIT.intake);
       case 'kirim_kejadian': return kirimKejadian(ss, p, akun);
       case 'kirim_genset': return kirimGenset(ss, p, akun);
       case 'status_genset': return statusGenset(ss, p);
@@ -114,6 +116,9 @@ function barisTerakhir(sh) {
 // bgt   : A tgl, B jam, C shift, D..AC data (26 kolom), AD:AE cek otomatis, AF..AJ data aplikasi
 var UNIT = {
   intake: { tab: TAB_INTAKE, jamMulai: 7, np: 4, nData: 31, cek: 35, app: 37, nApp: 6, iBatas: 2, iFaktor: 6,
+            ekstra: ['tekJar', 'debit'], otoKol: ['awlr', 'dn900', 'pematang'],
+            otoJudul: ['Muka air bendung AWLR (m)', 'Debit DN900 logger (L/dtk)', 'Debit Pematang logger (L/dtk)'] },
+  darurat: { tab: 'Input_Darurat', jamMulai: 7, np: 4, nData: 31, cek: 35, app: 37, nApp: 6, iBatas: 2, iFaktor: 6,
             ekstra: ['tekJar', 'debit'], otoKol: ['awlr', 'dn900', 'pematang'],
             otoJudul: ['Muka air bendung AWLR (m)', 'Debit DN900 logger (L/dtk)', 'Debit Pematang logger (L/dtk)'] },
   bgt:    { tab: 'Input_BGT', jamMulai: 8, np: 3, nData: 26, cek: 30, app: 32, nApp: 5, iBatas: 4, iFaktor: 7,

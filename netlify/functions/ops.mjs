@@ -1,7 +1,7 @@
 // OPS BAKULA: penghubung aplikasi operator (HP) ke Apps Script di Google Sheet logsheet.
 // PIN, validasi, dan penulisan ke sheet dikerjakan di Apps Script (tools/apps-script/ops-logsheet.gs).
 // URL Apps Script diisi di Netlify: Environment variables > OPS_SCRIPT_URL.
-const AKSI = new Set(["masuk", "status_intake", "kirim_intake", "status_bgt", "kirim_bgt", "data_harian", "kirim_kejadian", "kirim_genset", "status_genset", "verifikasi", "status_verif", "jadwal", "kirim_form", "riwayat_form"]);
+const AKSI = new Set(["masuk", "status_intake", "kirim_intake", "status_bgt", "kirim_bgt", "data_harian", "kirim_kejadian", "kirim_genset", "status_genset", "verifikasi", "status_verif", "jadwal", "kirim_form", "riwayat_form", "status_darurat", "kirim_darurat"]);
 
 const json = (status, obj) => new Response(JSON.stringify(obj), {
   status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }

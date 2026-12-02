@@ -264,4 +264,7 @@ table.fms td:first-child{background:#fff;font-weight:600}
 table.fms{table-layout:fixed;width:100%}
 table.fms th{white-space:normal}
 table.fms td{white-space:normal;word-break:break-word}
-table.fms th:first-child,table.fms td:first-child{width:9%}
+.pill{display:inline-block;font-style:normal;background:rgba(255,255,255,.08);color:var(--mut);vertical-align:1px;margin-left:4px}
+.sriw b .pill{font-size:10.5px}
+#vsSt button.on[data-v=Disetujui]{background:var(--ok);border-color:var(--ok);color:#fff}#vsSt button.on[data-v="Perlu perbaikan"]{background:#e8590c;border-color:#e8590c;color:#fff}
+table.fms td.l:first-child{font-weight:600}
