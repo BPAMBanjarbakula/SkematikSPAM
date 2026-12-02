@@ -1371,7 +1371,7 @@
           if (I2.catatan) h += '<p class="lptem"><b>Catatan:</b> ' + esc(I2.catatan) + "</p>";
           h += "</div>"; });
         h += "</div>"; });
-      h += '<p class="lpnote" style="margin-top:14px">Dibuat dari aplikasi OPS Bakula pada ' + tglIndo(isoTgl(new Date())) + ". Foto asli tersimpan di Google Drive BPAM; setiap tanggal 3 laporan bulan sebelumnya dibuat otomatis (Word + PDF) lalu foto bulan itu diarsipkan, sehingga foto bulan lalu bisa tidak tampil di sini.</p>" +
+      h += '<p class="lpnote" style="margin-top:14px">Dibuat dari aplikasi OPS Bakula pada ' + tglIndo(isoTgl(new Date())) + ". Foto asli tersimpan di Google Drive BPAM; setiap tanggal 3 laporan bulan sebelumnya dibuat otomatis (Word + PDF); foto asli disimpan 6 bulan, lalu dibuang dari Drive.</p>" +
         '<div class="lpttd"><div>Mengetahui,<br>Kepala Seksi Distribusi<span class="lpsp"></span><b><u>WAHIDAH, S.A.P.</u></b><br>NIP. 19770105 199703 2 002</div><div>Banjarbaru, ' + tglIndo(isoTgl(new Date())) + '<br>Koordinator Transmisi Air Baku<span class="lpsp"></span><b><u>BOBI YANUAR, S.T.</u></b><br>&nbsp;</div></div></div>';
       out.innerHTML = h;
       if (foto) { var ims = [].slice.call(out.querySelectorAll("img[data-fid]")), jalan = 0, ambilF = function () { while (jalan < 3 && ims.length) { var im = ims.shift(); jalan++;
