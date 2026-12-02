@@ -207,7 +207,7 @@
       tile("intake", I.intake, "Intake Mandi Kapau", "FM.08-TRS-01 · mulai 07.00", "c1") +
       tile("bgt", I.bgt, "BGT 1", "FM.08-TRS-12 · mulai 08.00", "c2", "Operasi") +
       tile("genset", I.genset, "Genset", "FM.08-TRS-02 / 04 / 11 · saat genset jalan", "c3") +
-      tile("darurat", I.intake, "Intake Darurat", "FM.08-TRS-05 · saat intake darurat dioperasikan", "c4", "Siaga") +
+      (DARURAT_AKTIF ? tile("darurat", I.intake, "Intake Darurat", "FM.08-TRS-05 · saat intake darurat dioperasikan", "c4", "Siaga") : tile("", I.intake, "Intake Darurat", "FM.08-TRS-05 · menunggu aktivasi server", "c0", "Segera")) +
       tile("", I.bgt, "BGT 2", "Belum beroperasi · form disiapkan", "c0", "Nonaktif") +
       '</div><h3 class="sec">Laporan & analisa</h3><div class="tiles">' +
       tile("sop", I.check, "Form SOP 2026", "Pemeliharaan rutin/berkala, monitoring pipa, tanggap darurat", "c6", "17 form") +
@@ -221,6 +221,7 @@
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!JAD || Date.now() - JAD.t > 30 * 6e4) muatJadwal(function () { var e = $("#jdwBox"); if (e) e.innerHTML = jadwalHtml(); });
   }
+  var DARURAT_AKTIF = false;  // aktifkan setelah Apps Script versi dengan aksi status_darurat/kirim_darurat diterapkan
   var I = {
     pln: '<svg viewBox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 8-11h-6z"/></svg>',
     panel: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h3M14 12h2M8 16h8"/></svg>',
@@ -607,7 +608,7 @@
   }
 
   // ---------- verifikasi harian (koordinator / pengawas) ----------
-  var VU = [["intake", "Intake"], ["bgt", "BGT 1"], ["darurat", "Intake Darurat"], ["genset", "Genset"]];
+  var VU = [["intake", "Intake"], ["bgt", "BGT 1"], ["darurat", "Intake Darurat"], ["genset", "Genset"]].filter(function (x) { return x[0] !== "darurat" || DARURAT_AKTIF; });
   function verif() {
     if (!JAD || Date.now() - JAD.t > 30 * 6e4) muatJadwal(function () { if ($("#vRing")) ringVerif(); });
     var d = new Date(); d.setDate(d.getDate() - 1);
@@ -674,7 +675,7 @@
     var d = new Date(), akun = ambil("ops_akun", null) || {}, u = /bgt/i.test(akun.lokasi || "") && !/intake/i.test(akun.lokasi || "") ? "bgt" : "intake";
     d.setHours(d.getHours() - 7);
     app.innerHTML = '<button class="back noprint" data-act="beranda">‹ Beranda</button><h2 class="noprint">Form Harian</h2>' +
-      '<div class="card noprint"><div class="grid"><label class="f">Logsheet<select id="fhUnit"><option value="intake"' + (u === "intake" ? " selected" : "") + '>Intake</option><option value="bgt"' + (u === "bgt" ? " selected" : "") + '>BGT 1</option><option value="darurat">Intake Darurat</option></select></label>' +
+      '<div class="card noprint"><div class="grid"><label class="f">Logsheet<select id="fhUnit"><option value="intake"' + (u === "intake" ? " selected" : "") + '>Intake</option><option value="bgt"' + (u === "bgt" ? " selected" : "") + '>BGT 1</option>' + (DARURAT_AKTIF ? '<option value="darurat">Intake Darurat</option>' : "") + '</select></label>' +
       '<label class="f">Tanggal laporan<input type="date" id="fhTgl" value="' + isoTgl(d) + '"></label></div>' +
       '<div class="row" style="margin-top:10px"><button class="btn" data-act="fhMuat">Tampilkan</button><button class="btn sec" data-act="fhCetak" style="flex:0 0 34%">Cetak</button></div>' +
       '<p class="muted" style="margin-top:8px">Susunan kolom sama dengan form kertas. Geser tabel ke samping di HP. Untuk arsip, pilih Cetak lalu "Simpan sebagai PDF".</p></div><div id="fhOut"></div>';
