@@ -271,7 +271,7 @@
       qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + qtile("petunjuk", I.info, "Petunjuk", "Cara memakai aplikasi", "c0") + "</div>" +
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v4.8 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v4.9 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -364,10 +364,14 @@
     h += '<div class="card"><h3>' + I[U.ekIc] + " " + U.ekstraJudul + '</h3><div class="grid">' + U.ekstra.map(function (x) { return inp(x[0], x[1], F[x[0]], { hint: x[2] }); }).join("") +
       (U.otoPematang ? '<div class="oto"><small>Debit Pematang</small><b id="otoPm">–</b><small id="otoPmK">diisi otomatis dari logger Onpoint</small></div>' : "") +
       (U.otoDebit ? '<div class="oto"><small>Debit keluar intake (estimasi, sama dengan WebGIS)</small><b id="otoQ">–</b><small id="otoQK">diisi otomatis dari flowmeter</small></div>' : "") + "</div></div>" +
-      '<div class="card"><label class="f">Catatan (opsional)<textarea id="catatan" placeholder="Kondisi khusus, bunyi tidak normal, dsb.">' + esc(F.catatan) + "</textarea></label></div>" +
+      '<div class="card"><label class="f">Catatan (opsional)<textarea id="catatan" placeholder="Kondisi khusus, bunyi tidak normal, dsb.">' + esc(F.catatan) + "</textarea></label>" +
+      '<div class="qnote"><span>Isi cepat:</span><button type="button" data-qn="hz">Hz diubah (permintaan Produksi)</button><button type="button" data-qn="rotasi">Rotasi pompa</button><button type="button" data-qn="pln">PLN padam</button></div></div>' +
       '<div class="bar"><div class="in"><button class="btn sec" data-act="bersihkan" style="flex:0 0 32%">Kosongkan</button><button class="btn" data-act="kirimIntake">Kirim jam ' + dua(Number(F.jam)) + ".00</button></div></div>";
     app.innerHTML = h;
     gambarChips(); cekLangsung(); isiOtoPm(); isiOtoQ();
+    app.querySelectorAll("[data-qn]").forEach(function (b) { b.onclick = function () { var c = $("#catatan"), d = new Date(), jm = dua(d.getHours()) + "." + dua(d.getMinutes());
+      var t = { hz: "Frekuensi pompa diubah ke … Hz atas permintaan Produksi (" + jm + ").", rotasi: "Rotasi pompa: No. … → No. …, frekuensi … Hz (" + jm + ").", pln: "PLN padam " + jm + "–…, genset/pompa: …." }[b.dataset.qn];
+      c.value = (c.value.trim() ? c.value.trim() + " " : "") + t; F.catatan = c.value; simpanDraf(); c.focus(); var i = c.value.indexOf("…"); if (i >= 0) c.setSelectionRange(i, i + 1); }; });
     if (!LIVE || Date.now() - LIVE.t > 10 * 6e4) muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); isiOtoPm(); isiOtoQ(); });
   }
   function gambarChips() {
@@ -958,6 +962,8 @@
     L.push({ jam: dua(S.m0) + ".00", judul: "Serah terima shift", ket: "Cek kondisi pompa, panel, dan catatan shift sebelumnya." });
     var j0 = nx.k === "P" ? uk.jamMulai : S.m0, j1 = nx.k === "P" ? 14 : nx.k === "S" ? 22 : 6;
     L.push({ jam: dua(j0) + ".00", judul: "Isi logsheet " + UNAMA[tim] + " setiap jam tepat", ket: dua(j0) + ".00 sampai " + dua(j1) + ".00 · " + (tim === "bgt" ? "debit Pematang terisi otomatis" : "debit intake terisi otomatis"), act: tim });
+    var rot = tim === "bgt" ? { P: "09.00", S: "21.00" }[nx.k] : { P: "14.00", S: "22.00", M: "06.00" }[nx.k];
+    if (rot) L.push({ jam: rot, judul: tim === "bgt" ? "Rotasi pompa BGT (±12 jam sekali)" : "Rotasi pompa Intake sebelum serah terima", ket: tim === "bgt" ? "Ganti pompa yang sudah jalan ±12 jam; catat di logsheet (isi cepat “Rotasi pompa”)." : "Tanyakan frekuensi (Hz) ke Produksi di grup WA INTAKE - PRODUKSI, lalu catat di logsheet (isi cepat)." });
     semuaSop().forEach(function (f) {
       if (f.p === "I" || f.sh !== nx.k || !sopPadaTgl(f, nx.t)) return;
       var ikut = f.tim === tim || (f.tim === "me" && (PAND[f.k] || {}).sp === "k" && (tim === "bgt" ? ["BGT 1", "Intake Darurat"] : ["Intake Bendung", "Pipa Transmisi"]).indexOf(f.grup) >= 0);
@@ -1341,8 +1347,9 @@
       var Q = Uu.kode === "intake" ? (dn != null && pm != null ? dn + pm + PRASED : null) : pm;
       var on = r ? r.pompa.filter(function (p) { return p.st === "ON"; }).length : null;
       var arus = r ? r.pompa.reduce(function (a, p) { return a + (p.st === "ON" && p.a !== "" ? Number(p.a) : 0); }, 0) : null;
+      var hzOn = r ? rata(r.pompa.filter(function (p) { return p.st === "ON" && p.hz !== ""; }).map(function (p) { return Number(p.hz); })) : null;
       var kw = r && r.v !== "" && r.a !== "" && r.cos !== "" ? Math.sqrt(3) * Number(r.v) * Number(r.a) * Number(r.cos) / 1000 : null;
-      H.push({ jam: jam, t: t, r: r, Q: Q, dn: dn, pm: pm, on: on, arus: arus, kw: kw, aw: srv("awlr", t),
+      H.push({ jam: jam, t: t, r: r, Q: Q, dn: dn, pm: pm, on: on, arus: arus, kw: kw, hz: hzOn, aw: srv("awlr", t),
         lvl: r && r.level !== "" && r.level != null ? Number(r.level) : null, man: r && r.debit !== "" && r.debit != null ? Number(r.debit) : null,
         oto: r && r.oto ? (Uu.kode === "intake" ? r.oto.dn900 : r.oto.pematang) : null });
     }
@@ -1362,6 +1369,7 @@
       kwhMeter: st.length >= 2 ? (st[st.length - 1] - st[0]) * (Number(faktor) || 1) : null,
       rOn: pearson(isi.map(function (h) { return h.on; }), isi.map(function (h) { return h.Q; })),
       rArus: pearson(isi.map(function (h) { return h.arus; }), isi.map(function (h) { return h.Q; })),
+      hzRata: rata(isi.map(function (h) { return h.hz; })), rHz: pearson(isi.map(function (h) { return h.hz; }), isi.map(function (h) { return h.Q; })),
       rAw: pearson(H.map(function (h) { return h.aw; }), H.map(function (h) { return h.on > 0 && h.Q != null ? h.Q / h.on : null; })),
       rLvl: pearson(H.map(function (h) { return h.lvl; }), H.map(function (h) { return h.Q; })),
       aw: rata(H.map(function (h) { return h.aw; })),
@@ -1402,6 +1410,7 @@
     });
     if (D.rOn != null) (Math.abs(D.rOn) >= 0.4 || D.onRata === Math.round(D.onRata) ? ok : warn)("Korelasi jumlah pompa ON dengan debit: r = " + f1(D.rOn, 2) + " (" + kataR(D.rOn) + ", " + D.nPas + " jam)" +
       (Math.abs(D.rOn) < 0.4 ? ". Perubahan pompa tidak terlihat di debit; cek jam pergantian pompa atau keandalan pencatatan." : "."));
+    if (D.rHz != null) ok("Frekuensi pompa (VFD) rata-rata " + f1(D.hzRata, 1) + " Hz; hubungan frekuensi dengan debit r = " + f1(D.rHz, 2) + " (" + kataR(D.rHz) + ")" + (D.rHz >= 0.4 ? ". Perubahan Hz atas permintaan Produksi tampak pada debit." : ". Perubahan Hz belum terlihat jelas pada debit; pastikan Hz tiap pompa dicatat setiap jam."));
     var sRef = ref(function (h) { return h.sek; });
     if (D.sek != null) (sRef && D.sek > sRef * 1.1 ? warn : ok)("Energi spesifik ±" + f1(D.sek, 3) + " kWh/m³ (dari daya panel)" + (sRef ? ", biasanya " + f1(sRef, 3) + " kWh/m³" : "") + (sRef && D.sek > sRef * 1.1 ? ". Boros energi: periksa efisiensi pompa dan cos φ." : "."));
     if (Uu.kode === "intake" && D.aw != null) ok("Muka air bendung rata-rata " + f1(D.aw, 2) + " m; hubungan dengan debit per pompa r = " + f1(D.rAw, 2) + " (" + kataR(D.rAw) + ").");
