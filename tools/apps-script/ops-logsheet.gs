@@ -53,6 +53,10 @@ function tangani(p) {
       case 'kirim_bgt': return kirimUnit(ss, p, akun, UNIT.bgt);
       case 'data_harian': return dataHarian(ss, p, UNIT[p.unit === 'bgt' ? 'bgt' : 'intake']);
       case 'kirim_kejadian': return kirimKejadian(ss, p, akun);
+      case 'kirim_genset': return kirimGenset(ss, p, akun);
+      case 'status_genset': return statusGenset(ss, p);
+      case 'verifikasi': return verifikasi(ss, p, akun);
+      case 'status_verif': return statusVerif(ss, p);
     }
     return { ok: false, err: 'Aksi tidak dikenal' };
   } catch (err) {
@@ -272,4 +276,63 @@ function kirimKejadian(ss, p, akun) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// ---------- genset (FM.08-TRS-04 Genset Intake, FM.08-TRS-11 Genset BGT) ----------
+var TAB_GENSET = 'Input_Genset';
+var KOL_GENSET = ['Tanggal laporan', 'Jam', 'Lokasi', 'Hour meter (jam)', 'Tekanan oli (kg/cm2)', 'Suhu (°C)', 'Tegangan (V)', 'Arus (A)',
+  'Frekuensi (Hz)', 'Putaran (rpm)', 'Solar (L)', 'Oli (L)', 'Keterangan', 'Operator', 'Waktu kirim', 'ID'];
+function tabLog(ss, nama, kol) {
+  var sh = ss.getSheetByName(nama);
+  if (!sh) { sh = ss.insertSheet(nama); sh.getRange(1, 1, 1, kol.length).setValues([kol]).setFontWeight('bold').setBackground('#dce6f1'); sh.setFrozenRows(1); }
+  return sh;
+}
+function kirimGenset(ss, p, akun) {
+  var d = p.data || {};
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d.tanggal || ''))) return { ok: false, err: 'Tanggal tidak valid' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, err: 'Server sibuk, coba kirim lagi' };
+  try {
+    var sh = tabLog(ss, TAB_GENSET, KOL_GENSET), n = sh.getLastRow();
+    if (n > 1 && p.id) { var ids = sh.getRange(2, 16, n - 1, 1).getValues(); for (var i = 0; i < ids.length; i++) if (ids[i][0] === p.id) return { ok: true, ulang: true }; }
+    sh.appendRow([keTanggal(ss, d.tanggal), Number(d.jam) / 24, d.lokasi || 'BGT 1', angka(d.hm), angka(d.tek), angka(d.temp), angka(d.v), angka(d.a),
+      angka(d.hz), angka(d.rpm), angka(d.solar), angka(d.oli), String(d.ket || '').slice(0, 500), akun.nama, new Date(), String(p.id || '')]);
+    sh.getRange(sh.getLastRow(), 1).setNumberFormat('dd/MM/yyyy'); sh.getRange(sh.getLastRow(), 2).setNumberFormat('HH:mm');
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+function statusGenset(ss, p) {
+  var sh = ss.getSheetByName(TAB_GENSET); if (!sh || sh.getLastRow() < 2) return { ok: true, terisi: [], terakhir: null };
+  var z = zona(ss), v = sh.getRange(2, 1, sh.getLastRow() - 1, 13).getValues(), terisi = [], terakhir = null;
+  v.forEach(function (r) {
+    if (!(r[0] instanceof Date) || String(r[2]) !== String(p.lokasi || 'BGT 1')) return;
+    var t = Utilities.formatDate(r[0], z, 'yyyy-MM-dd'), j = r[1] instanceof Date ? Number(Utilities.formatDate(r[1], z, 'H')) : Math.round(Number(r[1]) * 24) % 24;
+    if (t === p.tanggal) terisi.push(j);
+    terakhir = { tanggal: t, jam: j, hm: r[3], solar: r[10] };
+  });
+  return { ok: true, terisi: terisi, terakhir: terakhir };
+}
+// ---------- verifikasi harian oleh koordinator / pengawas ----------
+var TAB_VERIF = 'Verifikasi';
+var KOL_VERIF = ['Tanggal laporan', 'Logsheet', 'Status', 'Catatan', 'Nama', 'Peran', 'Waktu', 'ID'];
+function bolehVerif(akun) { return /koordinator|pengawas|kepala/i.test(String(akun.peran || '')); }
+function verifikasi(ss, p, akun) {
+  if (!bolehVerif(akun)) return { ok: false, err: 'Hanya koordinator atau pengawas yang dapat memverifikasi' };
+  var d = p.data || {};
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d.tanggal || ''))) return { ok: false, err: 'Tanggal tidak valid' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, err: 'Server sibuk, coba kirim lagi' };
+  try {
+    var sh = tabLog(ss, TAB_VERIF, KOL_VERIF);
+    sh.appendRow([keTanggal(ss, d.tanggal), String(d.unit || ''), d.status === 'Perlu perbaikan' ? 'Perlu perbaikan' : 'Disetujui',
+      String(d.catatan || '').slice(0, 500), akun.nama, akun.peran, new Date(), String(p.id || '')]);
+    sh.getRange(sh.getLastRow(), 1).setNumberFormat('dd/MM/yyyy');
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+function statusVerif(ss, p) {
+  var sh = ss.getSheetByName(TAB_VERIF); if (!sh || sh.getLastRow() < 2) return { ok: true, daftar: [] };
+  var z = zona(ss), v = sh.getRange(2, 1, sh.getLastRow() - 1, 7).getValues(), out = [];
+  v.forEach(function (r) { if (r[0] instanceof Date) out.push({ tanggal: Utilities.formatDate(r[0], z, 'yyyy-MM-dd'), unit: r[1], status: r[2], catatan: r[3], nama: r[4], peran: r[5] }); });
+  return { ok: true, daftar: out.slice(-60) };
 }
