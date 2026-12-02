@@ -1487,4 +1487,5 @@
   net();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
   beranda();
+  if (/[?&]buka=sop\b/.test(location.search) && ambil("ops_akun", null)) sopMenu();
 })();
