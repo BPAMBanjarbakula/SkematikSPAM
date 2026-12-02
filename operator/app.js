@@ -409,10 +409,13 @@
       fetch(OP_RANGE + "&from=" + kal + "&to=" + kal).then(function (r) { return r.json(); }).then(function (j) {
         if (!j || j.from !== kal) return null;   // jaga-jaga respons cache yang salah
         var rows = (j.rows || []).filter(function (r) { return r[1] === "pematang_flow"; }); PMC[key] = { at: Date.now(), rows: rows }; return rows; });
-    return p.then(function (rows) {
-      var best = null; (rows || []).forEach(function (r) { var d = Math.abs(r[0] - ms); if (d <= 30 * 6e4 && (!best || d < best.d)) best = { v: Number(r[2]), t: r[0], d: d }; });
-      return best;
-    }).catch(function () { return null; });
+    var cari = function (rows) { var best = null; (rows || []).forEach(function (r) { var d = Math.abs(r[0] - ms); if (d <= 30 * 6e4 && (!best || d < best.d)) best = { v: Number(r[2]), t: r[0], d: d }; }); return best; };
+    // cadangan bila server Onpoint tidak bisa dijangkau: deret per jam dari bot Telegram (cabang telemetri)
+    var tele = function () { return fetch("https://raw.githubusercontent.com/BPAMBanjarbakula/SkematikSPAM/telemetri/flow.json?t=" + Math.floor(Date.now() / 6e5), { cache: "no-store" })
+      .then(function (r) { return r.json(); }).then(function (j) { var s = j && j.stations && j.stations.pematang; if (!s) return null;
+        var b = cari((s.series || []).map(function (x) { return [x.t, "pematang_flow", x.flow]; }).concat(s.last ? [[s.last.t, "pematang_flow", s.last.flow]] : []));
+        if (b) b.src = "Telegram"; return b; }).catch(function () { return null; }); };
+    return p.then(function (rows) { return cari(rows); }).catch(function () { return null; }).then(function (b) { return b || tele(); });
   }
   function isiOtoPm() {
     if (!U.otoPematang || !$("#otoPm")) return;
@@ -420,7 +423,7 @@
     pematangJam(F.tanggal, Number(F.jam)).then(function (pm) {
       if (!$("#otoPm") || F.tanggal + "|" + F.jam !== k) return;
       $("#otoPm").textContent = pm ? fmt(Math.round(pm.v)) + " L/dtk" : "–";
-      $("#otoPmK").textContent = pm ? "logger Onpoint " + jamWita(pm.t) + " WITA · otomatis" : (Date.now() < wita(F.tanggal, Number(F.jam), U.jamMulai) + 60 * 6e4 ? "menunggu logger; terisi otomatis saat dikirim" : "data logger belum tersedia; kolom dikosongkan");
+      $("#otoPmK").textContent = pm ? (pm.src === "Telegram" ? "flowmeter (bot Telegram) " : "logger Onpoint ") + jamWita(pm.t) + " WITA · otomatis" : (Date.now() < wita(F.tanggal, Number(F.jam), U.jamMulai) + 60 * 6e4 ? "menunggu logger; terisi otomatis saat dikirim" : "data logger belum tersedia; kolom dikosongkan");
     });
   }
   function kirimIntake() {
