@@ -999,6 +999,7 @@ body:not(.dark) .wxd,body:not(.dark) .wxfoot div{background:rgba(11,58,99,.06)}
 /* sembunyikan lencana "Powered by Netlify" */
 #nl-badge-frame,iframe[id^="nl-badge"],iframe[src*="netlify"][title*="Netlify"]{display:none!important}
 .kq25p{margin:8px 0;border:1px solid #c3fae8;border-radius:8px;background:#f3fdf9}.kq25p summary{cursor:pointer;padding:6px 9px;font-weight:700;font-size:12.5px;color:#087f5b}.kq25p summary em{font-style:normal;font-weight:500;color:#495057;margin-left:4px;font-size:11.5px}.kq25p .kq25n{font-size:11.5px;margin:4px 9px 6px;color:#495057}.kq25s{overflow-x:auto;margin:0 6px}.kq25s table{font-size:11.5px;width:100%}.kq25s th,.kq25s td{padding:2px 5px;text-align:center;white-space:nowrap}.kq25s td:first-child{text-align:left}td.kq25.x{color:#e03131;font-weight:700;background:rgba(224,49,49,.14)}.anl td.kq25.x{color:#ff8787}.kq25l{font-size:11.5px;color:#495057;margin-top:2px}
+.k5hero{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 12px}@media(max-width:640px){.k5hero{grid-template-columns:1fr 1fr}}.k5v{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(148,180,220,.16)}.k5v b{display:block;font-size:20px;color:#99e9f2}.k5v.ok b{color:#8ce99a}.k5v.w b{color:#ffd43b}.k5v span{font-size:12px;color:#a5b4c6;line-height:1.35;display:block;margin-top:2px}.k5box{border-left:3px solid #3bc9db;background:rgba(59,201,219,.07);border-radius:0 12px 12px 0;padding:10px 14px;margin:0 0 14px}.k5box h4{margin:0 0 6px;color:#99e9f2;font-size:14px}.k5l{margin:0;padding-left:20px}.k5l li{margin:6px 0;line-height:1.5;font-size:13.5px}.k5h{margin:18px 0 6px;font-size:14px;color:#d0ebff}.k5grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.k5grid.two{grid-template-columns:1fr 1fr}@media(max-width:640px){.k5grid,.k5grid.two{grid-template-columns:1fr}}.k5m{background:rgba(255,255,255,.035);border:1px solid rgba(148,180,220,.14);border-radius:12px;padding:8px 10px}.k5mh{display:flex;justify-content:space-between;align-items:center;gap:6px}.k5mh b{font-size:13.5px;color:#fff}.k5ms{font-size:11.5px;color:#8ea3bb;margin:2px 0 4px}.k5leg{grid-column:1/-1;font-size:11.5px;color:#a5b4c6}.k5m .pill,.k5n{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}.pill.ok,.k5n.ok{background:rgba(64,192,87,.16);color:#8ce99a}.pill.wr,.k5n.wr{background:rgba(250,176,5,.16);color:#ffd43b}.pill.er,.k5n.er{background:rgba(255,107,107,.16);color:#ffa8a8}.k5t td,.k5t th{text-align:center}.k5t td:first-child,.k5t th:first-child{text-align:left}
 </style>
 <style>
 :root{
@@ -4014,13 +4015,26 @@ document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
         <div id="kq4"></div>
         <p class="srcx"><b>Sumber:</b> Laporan Hasil Uji air sungai Intake Mandikapau, BB Labkesmas Banjarbaru (BBLKM), Januari–September 2026.</p>
         <h3 id="kq25">6. Rekap tahunan 2025</h3>
-        <div class="hyart"><b>Artinya:</b> sepanjang 2025 IPA menurunkan kekeruhan air sungai rata-rata <b>18,1 NTU</b> menjadi <b>±0,9–1,0 NTU</b> di reservoir, dan semua titik serah bebas <i>E. coli</i>. Masalah utama 2025 adalah <b>sisa klor</b>: terlalu tinggi di Pinus II (dekat IPA, 9 dari 12 bulan &gt; 0,5 mg/L) dan terlalu rendah di ujung jaringan, Guntung Manggis (12/12 bulan) dan Bati-Bati (11/12 bulan) &lt; 0,2 mg/L. Total coliform terdeteksi di Guntung Manggis (Jan–Apr) dan Bati-Bati (Jan–Mar), sejalan dengan klor yang habis di jaringan.</div>
+        <div class="k5hero"><div class="k5v ok"><b>Layak</b><span>Air curah jernih &amp; bebas <i>E. coli</i> di 4 titik serah, 12 bulan</span></div><div class="k5v"><b id="k5eff">–</b><span>Kekeruhan sungai yang dihilangkan IPA (rata-rata 2025)</span></div><div class="k5v w"><b>2 dari 4</b><span>Titik serah dengan sisa klor kurang hampir sepanjang tahun</span></div><div class="k5v w"><b>Jan–Apr</b><span>Bakteri coliform sempat ditemukan di ujung jaringan, hilang sejak Mei</span></div></div>
+        <div class="k5box"><h4>Ringkasnya</h4><ol class="k5l">
+          <li><b>Air yang keluar dari IPA sudah bersih.</b> Air Sungai Riam Kanan rata-rata 18 NTU (keruh kecokelatan); setelah diolah tinggal sekitar 1 NTU, di bawah batas air minum 3 NTU, setiap bulan.</li>
+          <li><b>Masalahnya ada di kaporit (sisa klor) dalam perjalanan pipa.</b> Klor berfungsi sebagai "pengawal" yang membunuh kuman sampai ke PTAM. Idealnya 0,2–0,5 mg/L di titik serah.</li>
+          <li><b>Dekat IPA kelebihan, jauh dari IPA kekurangan.</b> Pinus II (±0,1 km dari IPA) kelebihan klor 8 dari 12 bulan, sehingga air bisa berbau kaporit. Guntung Manggis (±6 km) dan Bati-Bati (±23 km) hampir selalu kekurangan, sehingga air kurang terlindung dari kuman.</li>
+          <li><b>Akibatnya terlihat di awal tahun:</b> bakteri coliform (penanda kontaminasi, bukan bakteri tinja) terdeteksi di Guntung Manggis dan Bati-Bati pada Januari–April 2025, lalu hilang sejak Mei. <i>E. coli</i> (bakteri tinja) tidak pernah ditemukan.</li>
+          <li><b>Yang perlu dilakukan:</b> menambah pembubuhan klor ulang di jalur Guntung Manggis–Bati-Bati (atau menaikkan dosis di Reservoir 1 secara terukur), menurunkan dosis jalur Pinus II, dan memantau sisa klor mingguan di titik serah.</li>
+        </ol></div>
+        <h4 class="k5h">A. Kekeruhan: air sungai vs air hasil olahan</h4>
+        <div class="hyart"><b>Cara membaca:</b> garis oranye = air sungai yang masuk intake; garis biru = air di reservoir IPA yang siap dikirim. Area hijau = aman untuk air minum (di bawah 3 NTU). Skala dibuat bertingkat (log) agar garis biru yang kecil tetap terlihat.</div>
         <div class="hyc" id="kq25a"></div>
-        <p class="srcx"><b>Sumber:</b> rekap bulanan Laboratorium IPA BPAM Banjarbakula 2025 (rata-rata bulanan lembar harian).</p>
-        <div class="hyc" id="kq25b"></div>
-        <p class="srcx"><b>Sumber:</b> LHU PT Sucofindo air curah titik serah, Januari–Desember 2025. Area hijau = baku mutu 0,2–0,5 mg/L.</p>
+        <h4 class="k5h">B. Sisa klor dari reservoir sampai titik serah</h4>
+        <div class="hyart"><b>Cara membaca:</b> tiap kotak satu titik serah, diurutkan dari yang terdekat ke terjauh dari IPA. Garis putus-putus = sisa klor saat air keluar reservoir; batang = hasil uji di titik serah. Batang hijau = dalam rentang aman 0,2–0,5 mg/L, kuning = kelebihan, merah = kekurangan.</div>
+        <div class="k5grid" id="kq25b"></div>
+        <h4 class="k5h">C. Bakteri coliform di titik serah</h4>
+        <div class="hyart"><b>Cara membaca:</b> syarat air minum = 0 koloni per 100 mL. Batang merah = ditemukan coliform. Garis abu-abu = sisa klor di titik yang sama; coliform muncul saat sisa klor nyaris habis.</div>
+        <div class="k5grid two" id="kq25c"></div>
+        <h4 class="k5h">D. Rapor per titik serah</h4>
         <div id="kq25t"></div>
-        <details class="hytek"><summary>Penjelasan teknis</summary><p>Jumlah bulan memenuhi baku mutu Permenkes 2/2023 dari 12 sampel bulanan per titik serah. Nilai "&lt; batas deteksi" dihitung memenuhi. Sisa klor rendah di ujung jaringan menandakan perlunya pembubuhan ulang (rechlorination) atau penyesuaian dosis di IPA; sisa klor tinggi di Pinus II perlu diturunkan agar tidak berbau kaporit. Data yang sama dipakai di Tabel III.9 RPAM 2025.</p></details>
+        <details class="hytek"><summary>Penjelasan teknis</summary><p>Data: LHU PT Sucofindo air curah titik serah (satu sampel per bulan, Jan–Des 2025, 18 parameter Permenkes 2/2023) dan rekap bulanan Laboratorium IPA BPAM (rata-rata lembar harian air baku, Reservoir 1 = IPA 1 250 L/dtk melayani OT3/OT4, Reservoir 2 = IPA 2 500 L/dtk melayani OT1/OT2). Nilai di bawah batas deteksi (&lt;) dihitung memenuhi. Efisiensi penurunan kekeruhan = 1 − (rata-rata reservoir / rata-rata air baku). Peluruhan klor dihitung dari sisa klor reservoir ke titik serah pada bulan yang sama; peluruhan ke Guntung Manggis dan Bati-Bati rata-rata <span id="k5dec">–</span>, konsisten dengan waktu tinggal panjang dan kebutuhan klor dinding pipa (biofilm). Kelebihan klor di Pinus II menunjukkan titik itu menerima air yang belum sempat bereaksi (dekat titik pembubuhan) atau dosis yang dinaikkan untuk mengejar ujung jaringan. Jarak = jarak garis lurus dari IPA Pinus, bukan panjang pipa. Data yang sama dipakai di Tabel III.9 RPAM 2025.</p></details>
         <p class="anlsrc">Sumber: rekap kualitas air Lab BPAM (Google Sheet), Laporan Kualitas Air BPAM Mei 2026, LHU BBLKM air baku Jan–Jun 2026, Sucofindo. Baku mutu Permenkes 2/2023 dan PP 22/2021 kelas 1. <a href="https://docs.google.com/spreadsheets/d/1rXplhdV1Ltvoiaja1MLBJc3d5ONfdWf_U2JUIEZGQuA/htmlview" target="_blank" rel="noopener">Buka sheet ↗</a></p>
       </div>
       <div class="anlpane" data-p="s" hidden>
@@ -5188,28 +5202,85 @@ window.__kq25 = function(nama){
 document.addEventListener("click", e => { const a = e.target.closest && e.target.closest(".kq25go"); if (!a) return; e.preventDefault(); window.map && window.map.closePopup && window.map.closePopup(); window.anlOpen && window.anlOpen(); const t = document.querySelector('.anltabs [data-t="q"]'); t && t.click(); setTimeout(() => { const h = document.getElementById("kq25"); h && h.scrollIntoView({behavior:"smooth", block:"start"}); }, 600); });
 // ---------- panel analisa: bagian 6
 function svgEl(n, a, t){ const e = document.createElementNS("http://www.w3.org/2000/svg", n); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; return e; }
-function chart(box, series, o){
-  const W = Math.max(300, box.clientWidth || 640), H = 210, ml = 40, mr = 12, mt = 14, mb = 24;
-  const s = svgEl("svg", {viewBox:`0 0 ${W} ${H}`, width:"100%", class:"kq25c", role:"img", "aria-label":o.t});
-  const xs = i => ml + i * (W - ml - mr) / 11, mx = o.max, ys = v => mt + (mx - Math.min(v, mx)) * (H - mt - mb) / (mx - o.min);
-  if (o.band) s.appendChild(svgEl("rect", {x:ml, y:ys(o.band[1]), width:W-ml-mr, height:ys(o.band[0]) - ys(o.band[1]), fill:"#d3f9d8", opacity:.6}));
-  o.ticks.forEach(v => { s.appendChild(svgEl("line", {x1:ml, x2:W-mr, y1:ys(v), y2:ys(v), stroke:"#dee2e6"})); s.appendChild(svgEl("text", {x:ml-5, y:ys(v)+3.5, "text-anchor":"end", "font-size":10, fill:"#868e96"}, fx(v))); });
-  BL.forEach((b,i) => s.appendChild(svgEl("text", {x:xs(i), y:H-8, "text-anchor":"middle", "font-size":10, fill:"#868e96"}, b)));
-  series.forEach(S => { s.appendChild(svgEl("path", {d:S.v.map((v,i) => (i ? "L" : "M") + xs(i).toFixed(1) + "," + ys(v).toFixed(1)).join(""), fill:"none", stroke:S.c, "stroke-width":2}));
-    S.v.forEach((v,i) => { const c = svgEl("circle", {cx:xs(i), cy:ys(v), r:3, fill:S.c}); c.appendChild(svgEl("title", {}, `${S.n} ${BL[i]} 2025: ${fx(v)} ${o.u}`)); s.appendChild(c); }); });
-  s.appendChild(svgEl("text", {x:ml+4, y:mt+8, "font-size":10, fill:"#495057"}, o.u));
+function tipOn(el, t){ el.appendChild(svgEl("title", {}, t)); return el; }
+const avgA = a => { a = a.filter(x => x != null && !isNaN(x)); return a.length ? a.reduce((s,x) => s + x, 0) / a.length : null; };
+const f2 = (v, d) => v == null ? "–" : v.toFixed(d).replace(".", ",");
+function chartTurb(box){
+  const L = KQ.lab, W = Math.max(320, box.clientWidth || 640), H = 250, ml = 46, mr = 64, mt = 16, mb = 28;
+  const s = svgEl("svg", {viewBox:`0 0 ${W} ${H}`, width:"100%", class:"kq25c", role:"img", "aria-label":"Kekeruhan bulanan 2025"});
+  const lo = 0.3, hi = 40, lg = v => Math.log10(Math.max(lo, v)), ys = v => mt + (lg(hi) - lg(v)) * (H - mt - mb) / (lg(hi) - lg(lo)), xs = i => ml + 10 + i * (W - ml - mr - 20) / 11;
+  s.appendChild(svgEl("rect", {x:ml, y:ys(3), width:W-ml-mr, height:ys(lo)-ys(3), fill:"rgba(64,192,87,.14)"}));
+  [0.5,1,3,10,30].forEach(v => { s.appendChild(svgEl("line", {x1:ml, x2:W-mr, y1:ys(v), y2:ys(v), stroke:"rgba(148,180,220,.16)"})); s.appendChild(svgEl("text", {x:ml-6, y:ys(v)+3.5, "text-anchor":"end", "font-size":10.5, fill:"#8ea3bb"}, fx(v))); });
+  s.appendChild(svgEl("line", {x1:ml, x2:W-mr, y1:ys(3), y2:ys(3), stroke:"#40c057", "stroke-dasharray":"5 4", "stroke-width":1.4}));
+  s.appendChild(svgEl("text", {x:W-mr+4, y:ys(3)+4, "font-size":10.5, fill:"#69db7c", "font-weight":700}, "3 NTU"));
+  BL.forEach((b,i) => s.appendChild(svgEl("text", {x:xs(i), y:H-9, "text-anchor":"middle", "font-size":10.5, fill:"#8ea3bb"}, b)));
+  const ser = [["Air sungai (intake)", "#ff922b", L.ab.map(r => r[1]), 2.6], ["Reservoir 1 (IPA 1)", "#4dabf7", L.r1.map(r => r[1]), 2], ["Reservoir 2 (IPA 2)", "#3bc9db", L.r2.map(r => r[1]), 2]];
+  ser.forEach(([n, c, v, w], k) => {
+    s.appendChild(svgEl("path", {d:v.map((x,i) => (i ? "L" : "M") + xs(i).toFixed(1) + "," + ys(x).toFixed(1)).join(""), fill:"none", stroke:c, "stroke-width":w, "stroke-linejoin":"round"}));
+    v.forEach((x,i) => tipOn(s.appendChild(svgEl("circle", {cx:xs(i), cy:ys(x), r:k ? 2.6 : 3.4, fill:c})), `${n} · ${BL[i]} 2025: ${f2(x, x < 3 ? 2 : 1)} NTU`));
+    const yEnd = ys(v[11]) + (k === 2 ? 9 : k === 1 ? -3 : 4);
+    s.appendChild(svgEl("text", {x:W-mr+4, y:yEnd, "font-size":10.5, fill:c, "font-weight":700}, k ? (k === 1 ? "Res. 1" : "Res. 2") : "Sungai"));
+  });
+  const iMax = L.ab.reduce((m,r,i,a) => r[1] > a[m][1] ? i : m, 0);
+  s.appendChild(svgEl("text", {x:xs(iMax), y:ys(L.ab[iMax][1]) - 9, "text-anchor":"middle", "font-size":10.5, fill:"#ffc078", "font-weight":700}, "tertinggi " + f2(L.ab[iMax][1], 1)));
+  s.appendChild(svgEl("text", {x:ml, y:10, "font-size":10.5, fill:"#8ea3bb"}, "NTU (skala log)"));
   box.innerHTML = ""; box.appendChild(s);
-  box.insertAdjacentHTML("beforeend", `<div class="kq25l">${series.map(S => `<span style="color:${S.c}">━</span> ${S.n}`).join(" · ")}</div>`);
+}
+function miniKlor(k, res){
+  const o = KQ.ot[k], v = o.v.map(r => num(r[pi("Sisa klor")])), W = 300, H = 150, ml = 30, mr = 8, mt = 10, mb = 20, mx = 1.2;
+  const s = svgEl("svg", {viewBox:`0 0 ${W} ${H}`, width:"100%", role:"img", "aria-label":"Sisa klor " + o.nm});
+  const ys = x => mt + (mx - Math.min(x, mx)) * (H - mt - mb) / mx, bw = (W - ml - mr) / 12, xs = i => ml + i * bw + bw / 2;
+  s.appendChild(svgEl("rect", {x:ml, y:ys(0.5), width:W-ml-mr, height:ys(0.2)-ys(0.5), fill:"rgba(64,192,87,.13)"}));
+  [0,0.2,0.5,1].forEach(t => { s.appendChild(svgEl("line", {x1:ml, x2:W-mr, y1:ys(t), y2:ys(t), stroke:"rgba(148,180,220,.14)"})); s.appendChild(svgEl("text", {x:ml-4, y:ys(t)+3, "text-anchor":"end", "font-size":9.5, fill:"#8ea3bb"}, fx(t))); });
+  v.forEach((x,i) => { const c = x < 0.2 ? "#ff6b6b" : x > 0.5 ? "#fcc419" : "#51cf66", y = ys(Math.max(x, 0.012));
+    tipOn(s.appendChild(svgEl("rect", {x:xs(i) - bw * .32, y:y, width:bw * .64, height:ys(0) - y, rx:2, fill:c})), `${BL[i]}: titik serah ${f2(x,2)} mg/L · reservoir ${f2(res[i],2)} mg/L`);
+    s.appendChild(svgEl("text", {x:xs(i), y:H-6, "text-anchor":"middle", "font-size":9, fill:"#8ea3bb"}, BL[i][0])); });
+  s.appendChild(svgEl("path", {d:res.map((x,i) => (i ? "L" : "M") + xs(i).toFixed(1) + "," + ys(x).toFixed(1)).join(""), fill:"none", stroke:"#e7eef7", "stroke-width":1.4, "stroke-dasharray":"4 3", opacity:.8}));
+  return s;
+}
+function miniColi(k){
+  const o = KQ.ot[k], c = o.v.map(r => num(r[pi("Total coliform")])), cl = o.v.map(r => num(r[pi("Sisa klor")])), W = 300, H = 150, ml = 30, mr = 30, mt = 10, mb = 20, mx = 50;
+  const s = svgEl("svg", {viewBox:`0 0 ${W} ${H}`, width:"100%", role:"img", "aria-label":"Coliform " + o.nm});
+  const ys = x => mt + (mx - Math.min(x, mx)) * (H - mt - mb) / mx, yc = x => mt + (0.5 - Math.min(x, 0.5)) * (H - mt - mb) / 0.5, bw = (W - ml - mr) / 12, xs = i => ml + i * bw + bw / 2;
+  [0,25,50].forEach(t => { s.appendChild(svgEl("line", {x1:ml, x2:W-mr, y1:ys(t), y2:ys(t), stroke:"rgba(148,180,220,.14)"})); s.appendChild(svgEl("text", {x:ml-4, y:ys(t)+3, "text-anchor":"end", "font-size":9.5, fill:"#8ea3bb"}, t)); });
+  [0,0.2,0.5].forEach(t => s.appendChild(svgEl("text", {x:W-mr+4, y:yc(t)+3, "font-size":9.5, fill:"#adb5bd"}, fx(t))));
+  c.forEach((x,i) => { if (x > 0){ tipOn(s.appendChild(svgEl("rect", {x:xs(i)-bw*.32, y:ys(x), width:bw*.64, height:ys(0)-ys(x), rx:2, fill:"#ff6b6b"})), `${BL[i]}: ${x} koloni/100 mL · sisa klor ${f2(cl[i],2)} mg/L`); s.appendChild(svgEl("text", {x:xs(i), y:ys(x)-3, "text-anchor":"middle", "font-size":9.5, fill:"#ffa8a8", "font-weight":700}, x)); }
+    else s.appendChild(svgEl("circle", {cx:xs(i), cy:ys(0)-3, r:2.5, fill:"#51cf66"}));
+    s.appendChild(svgEl("text", {x:xs(i), y:H-6, "text-anchor":"middle", "font-size":9, fill:"#8ea3bb"}, BL[i][0])); });
+  s.appendChild(svgEl("path", {d:cl.map((x,i) => (i ? "L" : "M") + xs(i).toFixed(1) + "," + yc(x).toFixed(1)).join(""), fill:"none", stroke:"#adb5bd", "stroke-width":1.5}));
+  return s;
 }
 function render(){
   const P = document.getElementById("kq25"); if (!P || P.dataset.done) return; P.dataset.done = 1;
-  const L = KQ.lab, K = Object.keys(KQ.ot), C = ["#1971c2","#22b8cf","#e8590c","#ae3ec9"];
-  chart(document.getElementById("kq25a"), [{n:"Air baku intake", c:"#e8590c", v:L.ab.map(r => r[1])}, {n:"Reservoir 1", c:"#1971c2", v:L.r1.map(r => r[1])}, {n:"Reservoir 2", c:"#22b8cf", v:L.r2.map(r => r[1])}], {t:"Kekeruhan 2025", u:"NTU", min:0, max:30, ticks:[0,3,10,20,30], band:[0,3]});
-  chart(document.getElementById("kq25b"), K.map((k,j) => ({n:k + " " + KQ.ot[k].nm, c:C[j], v:KQ.ot[k].v.map(r => num(r[pi("Sisa klor")]))})), {t:"Sisa klor titik serah 2025", u:"mg/L", min:0, max:1.2, ticks:[0,0.2,0.5,0.8,1.2], band:[0.2,0.5]});
-  const rows = K.map(k => { const R = ringkas(k), c = n => `<td class="kq25${n === 12 ? "" : " x"}">${n}/12</td>`; return `<tr><td>${k} ${KQ.ot[k].nm}</td>${c(R["Sisa klor"])}${c(R["Total coliform"])}${c(R["E. coli"])}${c(R["Kekeruhan"])}${c(R["pH"])}${c(R["Fe"])}${c(R["Mn"])}</tr>`; }).join("");
-  document.getElementById("kq25t").innerHTML = `<table class="hysrc kqt"><tr><th>Titik serah</th><th>Sisa klor</th><th>Total coliform</th><th>E. coli</th><th>Kekeruhan</th><th>pH</th><th>Besi</th><th>Mangan</th></tr>${rows}</table>` +
-    K.map(k => `<details class="hytek"><summary>${k} ${KQ.ot[k].nm}: semua parameter per bulan</summary><div class="kq25s"><table class="hysrc kqt"><tr><th>Parameter</th><th>Baku mutu</th>${BL.map(b => `<th>${b}</th>`).join("")}</tr>${KQ.par.map((p,i) => `<tr><td>${p}${U[p] ? ` <small>${U[p]}</small>` : ""}</td><td>${STDT[p] || "–"}</td>${KQ.ot[k].v.map(r => `<td class="kq25${st(p, r[i]) === "over" || st(p, r[i]) === "under" ? " x" : ""}">${fx(r[i])}</td>`).join("")}</tr>`).join("")}</table></div></details>`).join("") +
-    `<details class="hytek"><summary>Lab IPA: air baku dan reservoir per bulan</summary><div class="kq25s"><table class="hysrc kqt"><tr><th>Bulan</th><th>Air baku NTU</th><th>R1 NTU</th><th>R2 NTU</th><th>R1 klor</th><th>R2 klor</th><th>Air baku warna</th></tr>${BL.map((b,i) => `<tr><td>${b}</td><td>${fx(L.ab[i][1].toFixed(1))}</td><td>${fx(L.r1[i][1].toFixed(2))}</td><td>${fx(L.r2[i][1].toFixed(2))}</td><td class="kq25${L.r1[i][4] < 0.2 || L.r1[i][4] > 0.5 ? " x" : ""}">${fx(L.r1[i][4].toFixed(2))}</td><td class="kq25${L.r2[i][4] < 0.2 || L.r2[i][4] > 0.5 ? " x" : ""}">${fx(L.r2[i][4].toFixed(2))}</td><td>${Math.round(L.ab[i][3])}</td></tr>`).join("")}</table></div></details>`;
+  const L = KQ.lab, abA = avgA(L.ab.map(r => r[1])), rA = avgA(L.r1.map(r => r[1]).concat(L.r2.map(r => r[1])));
+  document.getElementById("k5eff").textContent = Math.round((1 - rA / abA) * 100) + "%";
+  chartTurb(document.getElementById("kq25a"));
+  // urut dari terdekat ke terjauh dari IPA; Reservoir 2 → OT1/OT2, Reservoir 1 → OT3/OT4
+  const ORD = [["OT2", 0.1, "r2"], ["OT1", 2.6, "r2"], ["OT3", 6, "r1"], ["OT4", 23, "r1"]], gB = document.getElementById("kq25b"), dec = [];
+  gB.innerHTML = "";
+  ORD.forEach(([k, km, rr]) => {
+    const o = KQ.ot[k], v = o.v.map(r => num(r[pi("Sisa klor")])), res = L[rr].map(r => r[4]), ok = v.filter(x => x >= 0.2 && x <= 0.5).length, lo = v.filter(x => x < 0.2).length, hiN = v.filter(x => x > 0.5).length;
+    if (k === "OT3" || k === "OT4") v.forEach((x,i) => res[i] && dec.push(1 - x / res[i]));
+    const st = lo >= 6 ? ["er", "Kurang klor"] : hiN >= 6 ? ["wr", "Kelebihan klor"] : ok >= 9 ? ["ok", "Umumnya aman"] : ["wr", "Naik-turun"];
+    const card = document.createElement("div"); card.className = "k5m";
+    card.innerHTML = `<div class="k5mh"><b>${o.nm}</b><span class="pill ${st[0]}">${st[1]}</span></div><div class="k5ms">±${fx(km)} km dari IPA · dari Reservoir ${rr === "r1" ? "1" : "2"} · aman ${ok}/12, kurang ${lo}, lebih ${hiN}</div>`;
+    card.appendChild(miniKlor(k, res)); gB.appendChild(card);
+  });
+  gB.insertAdjacentHTML("beforeend", `<div class="k5leg"><span style="color:#51cf66">■</span> aman 0,2–0,5 · <span style="color:#fcc419">■</span> kelebihan &gt; 0,5 · <span style="color:#ff6b6b">■</span> kurang &lt; 0,2 · <span style="color:#e7eef7">┄</span> sisa klor keluar reservoir (mg/L)</div>`);
+  document.getElementById("k5dec").textContent = "±" + Math.round(avgA(dec) * 100) + "%";
+  const gC = document.getElementById("kq25c"); gC.innerHTML = "";
+  ["OT3", "OT4"].forEach(k => { const o = KQ.ot[k], n = o.v.filter(r => num(r[pi("Total coliform")]) > 0).length, card = document.createElement("div"); card.className = "k5m";
+    card.innerHTML = `<div class="k5mh"><b>${o.nm}</b><span class="pill ${n ? "er" : "ok"}">${n ? n + " bulan ada coliform" : "bersih"}</span></div><div class="k5ms">batang = koloni/100 mL (kiri) · garis = sisa klor mg/L (kanan)</div>`;
+    card.appendChild(miniColi(k)); gC.appendChild(card); });
+  gC.insertAdjacentHTML("beforeend", `<div class="k5leg">Muslimin dan Pinus II: coliform 0 sepanjang 2025. <i>E. coli</i>: 0 di semua titik, semua bulan.</div>`);
+  // rapor
+  const K = ["OT2","OT1","OT3","OT4"], cols = [["Sisa klor","Sisa klor"],["Total coliform","Coliform"],["E. coli","E. coli"],["Kekeruhan","Kekeruhan"],["pH","pH"],["Warna","Warna"],["Fe","Besi"],["Mn","Mangan"]];
+  const badge = n => `<td><span class="k5n ${n === 12 ? "ok" : n >= 9 ? "wr" : "er"}">${n}/12</span></td>`;
+  const rows = K.map(k => { const o = KQ.ot[k]; return `<tr><td><b>${o.nm}</b></td>${cols.map(([p]) => badge(o.v.filter(r => st(p, r[pi(p)]) === "ok").length)).join("")}</tr>`; }).join("");
+  document.getElementById("kq25t").innerHTML = `<p class="k5ms" style="margin:0 0 6px">Angka = jumlah bulan memenuhi baku mutu Permenkes 2/2023 dari 12 uji bulanan.</p><div class="kq25s"><table class="hysrc kqt k5t"><tr><th>Titik serah</th>${cols.map(c => `<th>${c[1]}</th>`).join("")}</tr>${rows}</table></div>` +
+    `<p class="k5ms" style="margin:6px 0 10px">Parameter lain (TDS, nitrat, nitrit, krom VI, arsen, kadmium, timbal, fluorida, aluminium): memenuhi 12/12 di semua titik.</p>` +
+    K.map(k => `<details class="hytek"><summary>${KQ.ot[k].nm}: semua parameter per bulan</summary><div class="kq25s"><table class="hysrc kqt"><tr><th>Parameter</th><th>Baku mutu</th>${BL.map(b => `<th>${b}</th>`).join("")}</tr>${KQ.par.map((p,i) => `<tr><td>${p}${U[p] ? ` <small>${U[p]}</small>` : ""}</td><td>${STDT[p] || "–"}</td>${KQ.ot[k].v.map(r => `<td class="kq25${st(p, r[i]) === "over" || st(p, r[i]) === "under" ? " x" : ""}">${fx(r[i])}</td>`).join("")}</tr>`).join("")}</table></div></details>`).join("") +
+    `<details class="hytek"><summary>Lab IPA: air sungai dan reservoir per bulan</summary><div class="kq25s"><table class="hysrc kqt"><tr><th>Bulan</th><th>Sungai NTU</th><th>Res. 1 NTU</th><th>Res. 2 NTU</th><th>Res. 1 klor</th><th>Res. 2 klor</th></tr>${BL.map((b,i) => `<tr><td>${b}</td><td>${f2(L.ab[i][1],1)}</td><td>${f2(L.r1[i][1],2)}</td><td>${f2(L.r2[i][1],2)}</td><td class="kq25${L.r1[i][4] < 0.2 || L.r1[i][4] > 0.5 ? " x" : ""}">${f2(L.r1[i][4],2)}</td><td class="kq25${L.r2[i][4] < 0.2 || L.r2[i][4] > 0.5 ? " x" : ""}">${f2(L.r2[i][4],2)}</td></tr>`).join("")}</table></div></details>`;
 }
 const pane = document.querySelector('.anlpane[data-p="q"]');
 if (pane){ new MutationObserver(() => { if (!pane.hidden) render(); }).observe(pane, {attributes:true, attributeFilter:["hidden"]}); if (!pane.hidden) render(); }
