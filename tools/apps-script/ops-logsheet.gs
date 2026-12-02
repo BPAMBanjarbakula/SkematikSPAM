@@ -58,6 +58,8 @@ function tangani(p) {
       case 'verifikasi': return verifikasi(ss, p, akun);
       case 'status_verif': return statusVerif(ss, p);
       case 'jadwal': return jadwal(ss, p);
+      case 'kirim_form': return kirimForm(ss, p, akun);
+      case 'riwayat_form': return riwayatForm(ss, p);
     }
     return { ok: false, err: 'Aksi tidak dikenal' };
   } catch (err) {
@@ -349,4 +351,37 @@ function jadwal(ss, p) {
     for (var c = 2; c < nc; c++) { var k = String(v[i][c]).trim().toUpperCase(); if (v[0][c] && /^[PSMX]$/.test(k)) out.push({ t: t, u: String(v[1][c]).trim(), n: String(v[0][c]).trim(), k: k }); }
   }
   return { ok: true, jadwal: out };
+}
+
+// ---------- form SOP 2026 (daftar periksa FM.08-TRS / FM.08-TU) ----------
+var TAB_FORM = 'Input_FormSOP';
+var KOL_FORM = ['Tanggal', 'Kode form', 'Judul', 'Lokasi', 'Shift', 'Petugas', 'Ringkasan', 'Temuan / perlu tindak lanjut', 'Isi (JSON)', 'Waktu kirim', 'ID'];
+function kirimForm(ss, p, akun) {
+  var d = p.data || {};
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d.tanggal || ''))) return { ok: false, err: 'Tanggal tidak valid' };
+  if (!/^FM\.08[-.][A-Z]+-\d{2}$/.test(String(d.kode || ''))) return { ok: false, err: 'Kode form tidak dikenal' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, err: 'Server sibuk, coba kirim lagi' };
+  try {
+    var sh = tabLog(ss, TAB_FORM, KOL_FORM), n = sh.getLastRow();
+    if (n > 1 && p.id) { var ids = sh.getRange(2, 11, n - 1, 1).getValues(); for (var i = 0; i < ids.length; i++) if (ids[i][0] === p.id) return { ok: true, ulang: true }; }
+    var isi = JSON.stringify(d.isi || {}).slice(0, 45000);
+    sh.appendRow([keTanggal(ss, d.tanggal), d.kode, String(d.judul || '').slice(0, 200), String(d.lokasi || '').slice(0, 100), String(d.shift || ''), akun.nama,
+      String(d.ringkasan || '').slice(0, 300), String(d.temuan || '').slice(0, 2000), isi, new Date(), String(p.id || '')]);
+    sh.getRange(sh.getLastRow(), 1).setNumberFormat('dd/MM/yyyy');
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+function riwayatForm(ss, p) {
+  var sh = ss.getSheetByName(TAB_FORM); if (!sh || sh.getLastRow() < 2) return { ok: true, daftar: [] };
+  var z = zona(ss), n = sh.getLastRow() - 1, a = Math.max(0, n - 400), v = sh.getRange(2 + a, 1, n - a, 11).getValues(), out = [];
+  v.forEach(function (r) {
+    if (!(r[0] instanceof Date)) return;
+    if (p.kode && r[1] !== p.kode) return;
+    var o = { tanggal: Utilities.formatDate(r[0], z, 'yyyy-MM-dd'), kode: r[1], judul: r[2], lokasi: r[3], shift: r[4], petugas: r[5], ringkasan: r[6], temuan: r[7], id: r[10],
+      waktu: r[9] instanceof Date ? Utilities.formatDate(r[9], z, 'yyyy-MM-dd HH:mm') : '' };
+    if (p.lengkap) { try { o.isi = JSON.parse(r[8]); } catch (e) { o.isi = {}; } }
+    out.push(o);
+  });
+  return { ok: true, daftar: out.slice(-(Number(p.maks) || 60)) };
 }

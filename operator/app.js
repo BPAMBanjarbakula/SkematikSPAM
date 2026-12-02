@@ -17,7 +17,7 @@
   pakaiUnit("intake");
   var STATUS = ["ON", "OFF", "STANDBY", "RUSAK"];
   var ASET = [["INT-PLN", "Sambungan PLN 1000 kVA"], ["INT-PNL", "Panel utama"], ["INT-P1", "Pompa intake 1"], ["INT-P2", "Pompa intake 2"],
-    ["INT-P3", "Pompa intake 3"], ["INT-P4", "Pompa intake 4"], ["INT-GEN", "Genset intake"], ["BGT1-PLN", "BGT 1 · sambungan PLN 500 kVA"], ["BGT1-PNL", "BGT 1 · panel utama"],
+    ["INT-P3", "Pompa intake 3"], ["INT-P4", "Pompa intake 4"], ["INT-GEN", "Genset intake"], ["DAR-P", "Intake darurat · pompa"], ["DAR-GEN", "Intake darurat · genset"], ["TRS-PIPA", "Pipa transmisi · perpipaan/katup"], ["BGT1-PLN", "BGT 1 · sambungan PLN 500 kVA"], ["BGT1-PNL", "BGT 1 · panel utama"],
     ["BGT1-P1", "BGT 1 · pompa 1"], ["BGT1-P2", "BGT 1 · pompa 2"], ["BGT1-P3", "BGT 1 · pompa 3"], ["BGT1-RES", "BGT 1 · reservoir"], ["BGT1-GEN", "BGT 1 · genset 500 kVA"],
     ["BGT2-PNL", "BGT 2 · panel (belum operasi)"], ["BGT2-P", "BGT 2 · pompa (belum operasi)"], ["BGT2-GEN", "BGT 2 · genset (belum operasi)"], ["", "Lainnya / tidak spesifik"]];
   var JENIS = ["Trip pompa", "PLN padam", "Penggantian pompa", "Perbaikan / pemeliharaan", "Kebocoran pipa",
@@ -204,15 +204,16 @@
       '<h3 class="sec">Logsheet per jam</h3><div class="tiles">' +
       tile("intake", I.intake, "Intake Mandi Kapau", "FM.08-TRS-01 · mulai 07.00", "c1") +
       tile("bgt", I.bgt, "BGT 1", "FM.08-TRS-12 · mulai 08.00", "c2", "Operasi") +
-      tile("genset", I.genset, "Genset", "FM.08-TRS-04 / TRS-11 · saat genset jalan", "c3") +
+      tile("genset", I.genset, "Genset", "FM.08-TRS-02 / 04 / 11 · saat genset jalan", "c3") +
       tile("", I.bgt, "BGT 2", "Belum beroperasi · form disiapkan", "c0", "Nonaktif") +
       '</div><h3 class="sec">Laporan & analisa</h3><div class="tiles">' +
+      tile("sop", I.check, "Form SOP 2026", "Pemeliharaan rutin/berkala, monitoring pipa, tanggap darurat", "c6", "17 form") +
       tile("kejadian", I.warn, "Lapor Kejadian", "Trip pompa, PLN padam, kebocoran", "c4") +
       tile("formh", I.doc, "Form Harian", "Logsheet sehari dalam format form kertas, siap cetak", "c1") +
       tile("analisa", I.chart, "Analisa Harian", "Korelasi logsheet dengan data server", "c5") +
       (bolehVerif() ? tile("verif", I.check, "Verifikasi Harian", "Paraf koordinator / pengawas", "c6") : "") +
       "</div>" + promoHtml() +
-      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v3.1 · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v3.2 · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean();
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!JAD || Date.now() - JAD.t > 30 * 6e4) muatJadwal(function () { var e = $("#jdwBox"); if (e) e.innerHTML = jadwalHtml(); });
@@ -394,6 +395,7 @@
       $("#pc" + i).className = "card pompa st-" + v;
       cekLangsung(); return;
     }
+    var so = e.target.closest("[data-sop]"); if (so) { sopBuka(so.dataset.sop); return; }
     var a = e.target.closest("[data-act]"); if (!a) return;
     var act = a.dataset.act;
     if (act === "beranda") beranda();
@@ -401,6 +403,8 @@
     else if (act === "bgt") intake("bgt");
     else if (act === "analisa") analisa();
     else if (act === "genset") genset();
+    else if (act === "sop") sopMenu();
+    else if (act === "sopKirim") sopKirim();
     else if (act === "formh") formHarian();
     else if (act === "fhMuat") muatFormHarian();
     else if (act === "fhCetak") window.print();
@@ -513,7 +517,7 @@
     var d = new Date();
     app.innerHTML = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Lapor Kejadian</h2>' +
       '<div class="card"><div class="grid"><label class="f">Tanggal<input type="date" id="kTgl" value="' + isoTgl(d) + '"></label>' +
-      '<label class="f">Lokasi<select id="kLok"><option value="Intake Mandi Kapau">Intake</option><option>BGT 1</option><option>BGT 2</option><option>Pipa transmisi</option></select></label>' +
+      '<label class="f">Lokasi<select id="kLok"><option value="Intake Mandi Kapau">Intake</option><option>Intake Darurat</option><option>BGT 1</option><option>BGT 2</option><option>Pipa transmisi</option></select></label>' +
       '<label class="f">Jam mulai<input type="time" id="kMulai" value="' + dua(d.getHours()) + ":" + dua(d.getMinutes()) + '"></label>' +
       '<label class="f">Jam selesai<input type="time" id="kSelesai"><span class="hint">kosongkan bila belum selesai</span></label></div>' +
       '<label class="f" style="margin-top:10px">Aset<select id="kAset">' + asetOpsi("Intake") + "</select></label>" +
@@ -524,7 +528,7 @@
     $("#kLok").onchange = function () { $("#kAset").innerHTML = asetOpsi(this.value); };
   }
   function asetOpsi(lok) {
-    var pre = /BGT 1/.test(lok) ? "BGT1-" : /BGT 2/.test(lok) ? "BGT2-" : /Intake/.test(lok) ? "INT-" : "";
+    var pre = /BGT 1/.test(lok) ? "BGT1-" : /BGT 2/.test(lok) ? "BGT2-" : /Darurat/.test(lok) ? "DAR-" : /Pipa/.test(lok) ? "TRS-" : /Intake/.test(lok) ? "INT-" : "";
     return ASET.filter(function (a) { return !pre || !a[0] || a[0].indexOf(pre) === 0; }).map(function (a) { return '<option value="' + a[0] + '">' + (a[0] ? a[0] + " · " : "") + a[1] + "</option>"; }).join("");
   }
   function kirimKejadian() {
@@ -539,7 +543,7 @@
   }
 
   // ---------- genset (FM.08-TRS-04 / FM.08-TRS-11) ----------
-  var GLOK = [["Intake Mandi Kapau", "Genset Intake Darurat · FM.08-TRS-04"], ["BGT 1", "Genset BGT 1 · FM.08-TRS-11"]];
+  var GLOK = [["Intake Mandi Kapau", "Genset Intake (Bendung) · FM.08-TRS-02"], ["Intake Darurat", "Genset Intake Darurat · FM.08-TRS-04"], ["BGT 1", "Genset BGT 1 · FM.08-TRS-11"]];
   var GF = [["hm", "Hour meter (jam)", "stan jam pada panel genset"], ["tek", "Tekanan oli (kg/cm²)", ""], ["temp", "Suhu (°C)", "suhu mesin / air pendingin"], ["v", "Tegangan (V)", ""],
     ["a", "Arus (A)", ""], ["hz", "Frekuensi (Hz)", ""], ["rpm", "Putaran (rpm)", ""], ["solar", "Pemakaian solar (L)", "isi bila ada pengisian/pemakaian"], ["oli", "Pemakaian oli (L)", ""]];
   var G = null, GS = null;
@@ -564,7 +568,7 @@
       '<div class="card"><div class="grid"><label class="f">Lokasi<select id="gLok">' + GLOK.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === G.lokasi ? " selected" : "") + ">" + x[1] + "</option>"; }).join("") + "</select></label>" +
       '<label class="f">Jam<select id="gJam">' + opsJam + '</select></label><label class="f" style="grid-column:1/-1">Tanggal laporan<input type="date" id="gTgl" value="' + G.tanggal + '"></label></div>' +
       '<p class="muted" style="margin-top:8px">Hari laporan genset mulai pukul 07.00, sama seperti form kertas; pembacaan 00.00–06.00 memakai tanggal hari sebelumnya.</p><p class="muted" id="gInfo" style="margin-top:6px">' + gInfo() + "</p>" +
-      '<div class="note bl" style="margin-top:10px">Isi hanya saat genset berjalan (PLN padam, uji beban mingguan, atau pemanasan). Form kertas: FM.08-TRS-04 (intake) dan FM.08-TRS-11 (BGT).</div></div>' +
+      '<div class="note bl" style="margin-top:10px">Isi hanya saat genset berjalan (PLN padam, uji beban mingguan, atau pemanasan). Form kertas: FM.08-TRS-02 (genset intake), FM.08-TRS-04 (genset intake darurat), FM.08-TRS-11 (genset BGT).</div></div>' +
       '<div class="card"><h3>' + I.genset + " Pembacaan panel genset</h3><div class=\"grid\">" + GF.map(function (x) { return inp("g_" + x[0], x[1], G[x[0]] || "", { hint: x[2] }); }).join("") + "</div></div>" +
       '<div class="card"><label class="f">Keterangan<textarea id="gKet" placeholder="Alasan genset jalan: PLN padam / uji beban / pemanasan, kondisi mesin">' + esc(G.ket) + "</textarea></label></div>" +
       '<div class="bar"><div class="in"><button class="btn" data-act="kirimGenset">Kirim catatan genset</button></div></div>';
@@ -703,6 +707,184 @@
     var hari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][new Date(tgl + "T00:00:00").getDay()];
     return '<div class="fm"><div class="fmhd"><div><small>FORMULIR · BLU Balai Pengelolaan Air Minum Banjarbakula Provinsi Kalimantan Selatan</small><b>' + FMDOK[u][1] + "</b><span>HARI/TANGGAL: " + hari + ", " + tglIndo(tgl) + '</span></div><div class="fmno">No.Dok. : ' + FMDOK[u][0] + "<br>Edisi : 1 · Revisi : 0<br>Sumber : aplikasi OPS Bakula</div></div>" +
       '<div class="fmwrap"><table class="fmt">' + H1 + H2 + body + jl + "</table></div>" + paraf + "</div>";
+  }
+
+  // ---------- Form SOP 2026 (paket POS.08, Edisi 1 Rev 0, 4 Sep 2026) ----------
+  // jenis: r = rutin (Ya/Baik · Tidak/Rusak), b = berkala (A status · B kerusakan · C permintaan barang), m = monitoring (Baik/Normal/Rusak + nilai alat ukur), d = tanggap darurat
+  var SOP = [
+    { g: "Intake Bendung", lok: "Bangunan Penyadap (Intake) Bendung", ic: "intake", f: [
+      { k: "FM.08-TRS-03", j: "Pemeliharaan Rutin Bangunan Penyadap (Intake) Bendung", t: "r", oleh: "Operator Intake Air Baku", tahu: "Koordinator Transmisi Air Baku",
+        a: ["Membersihkan sampah di sekitar bar screen", "Membersihkan rumput dan lumpur di sekitar bangunan penyadap (intake)", "Mengontrol sistem perpipaan, katup, dan aksesorisnya dari kebocoran", "Mengecek alat-alat ukur agar debit pengambilan dapat terpantau", "Menjaga kebersihan alat monitoring papan duga"] },
+      { k: "FM.08-TU-01", j: "Pemeliharaan Rutin M&E Bangunan Penyadap (Intake) Bendung", t: "r", me: 1, lok: "Rumah Pompa / Intake",
+        a: ["Membersihkan dan memeriksa kebocoran pada pompa", "Membersihkan genset (power supply utama / stand by)", "Memeriksa instrumen kelistrikan / panel kontrol indikator (visual)"] },
+      { k: "FM.08-TU-02", j: "Pemeliharaan Berkala M&E Bangunan Penyadap (Intake) Bendung", t: "b", me: 1, lok: "Rumah Pompa / Intake",
+        a: ["Mengecek kinerja operasi pompa secara menyeluruh (debit, getaran, suhu)", "Test run genset / pemanasan rutin mesin", "Pengecekan motor pompa dan panel kontrol listrik"],
+        b: ["Pompa / Motor Pompa", "Genset", "Kontrol Panel Listrik", "Lain-lain"], c: "Barang / BBM (misal: solar, oli, sparepart)" }] },
+    { g: "BGT 1", lok: "BGT Air Baku", ic: "bgt", f: [
+      { k: "FM.08-TRS-14", j: "Pemeliharaan Rutin (Booster Ground Transfer) Air Baku", t: "r", oleh: "Operator BGT", tahu: "Koordinator Transmisi Air Baku",
+        a: ["Membersihkan sampah, rumput liar, kotoran di luar stasiun BGT & atas pelat reservoir", "Menjaga kebersihan & ventilasi ruang panel kontrol serta ruang pompa dari debu/genangan air", "Mengontrol sistem instalasi perpipaan (header), fitting, dan katup (valve) dari rembesan/kebocoran"] },
+      { k: "FM.08-TRS-13", j: "Pemeliharaan Berkala (Booster Ground Transfer) Air Baku", t: "b", oleh: "Operator BGT", tahu: "Koordinator Transmisi Air Baku",
+        a: ["Pengurasan (wash out) endapan lumpur & pembersihan dinding dalam reservoir BGT", "Mengecat ulang pipa header, katup, serta pelindung logam di ruang BGT", "Memberikan pelumas (grease/gemuk) pada ulir poros pergerakan katup (valve)"],
+        b: ["Bangunan Sipil (Reservoir/Atap)", "Pipa Header & Fitting", "Katup (Valve)", "Lain-lain"], c: "Barang / Material (misal: cat, kuas, gemuk/pelumas)" },
+      { k: "FM.08-TU-24", j: "Pemeliharaan Rutin M&E (Booster Ground Transfer) Air Baku", t: "r", me: 1,
+        a: ["Memeriksa & membersihkan instrumen ukur (kaca manometer, flow meter, water level indicator)", "Memeriksa secara visual kondisi mesin pompa dan motor dari keausan eksternal", "Memanaskan (warming up) & memeriksa level BBM, air radiator, serta aki genset cadangan"] },
+      { k: "FM.08-TU-25", j: "Pemeliharaan Berkala M&E (Booster Ground Transfer) Air Baku", t: "b", me: 1,
+        a: ["Memberikan pelumas (grease/gemuk) pada bantalan poros (bearing) pompa motor", "Memeriksa dan mengencangkan koneksi kabel pada terminal panel listrik", "Servis berkala genset (penggantian oli, filter oli, filter bahan bakar)", "Kalibrasi alat ukur debit & tekanan (koordinasi pihak ketiga/lab)"],
+        b: ["Pompa / Motor Pompa", "Genset Cadangan", "Kontrol Panel Listrik", "Instrumen Alat Ukur"], c: "Barang / BBM (misal: solar, oli, filter, sparepart)" }] },
+    { g: "Pipa Transmisi", lok: "Jalur Transmisi Air Baku", ic: "pipe", f: [
+      { k: "FM.08-TRS-08", j: "Monitoring Pipa Transmisi Air Baku", t: "m", oleh: "Operator Intake Air Baku", tahu: "Koordinator Transmisi Air Baku",
+        a: ["Alat ukur tekanan air (manometer) pada pipa transmisi", "Alat ukur aliran air (water meter / flow meter)", "Kondisi fisik perpipaan dan aksesoris (cek kebocoran)", "Jalur transmisi, jembatan pipa, trust block, abutmen", "Kebersihan bak katup/stratpot dari kotoran/sampah/akar", "Kondisi katup pelepas udara (air valve)", "Kondisi gate valve dan katup penguras (wash out valve)", "Kondisi fisik bangunan jembatan pipa & sarana penunjang"] },
+      { k: "FM.08-TRS-09", j: "Pemeliharaan Rutin Pipa Transmisi Air Baku", t: "r", oleh: "Operator Intake Air Baku", tahu: "Koordinator Transmisi Air Baku",
+        a: ["Memeriksa kondisi perpipaan dan aksesorisnya dari kerusakan", "Memeriksa jalur transmisi, jembatan pipa, bak, katup, dan trust block", "Membersihkan bak katup/stratpot, trust block, dan abutmen jembatan pipa dari kotoran/akar", "Memeriksa kondisi katup pelepas udara, gate valve, dan katup penguras", "Memeriksa kondisi fisik bangunan jembatan pipa dan bangunan penunjang lainnya"] },
+      { k: "FM.08-TRS-10", j: "Pemeliharaan Berkala Pipa Transmisi Air Baku", t: "b", oleh: "Operator Intake Air Baku", tahu: "Koordinator Transmisi Air Baku",
+        a: ["Mengganti gasket, mur atau baut pada sistem perpipaan yang rusak/bocor", "Memperbaiki kebocoran pada bangunan air", "Mengecat bangunan air, pipa besi/baja, dan jembatan pipa", "Memperbaiki atau mengganti komponen jembatan pipa dan katup rusak"],
+        b: ["Perpipaan & Aksesoris", "Jembatan Pipa", "Bangunan Penunjang", "Lain-lain"], c: "Barang / Material (misal: gasket, cat, mur/baut)" },
+      { k: "FM.08-TU-28", j: "Pemeliharaan Rutin M&E Pipa Transmisi Air Baku", t: "r", me: 1, lok: "Pipa Transmisi Air Baku",
+        a: ["Memeriksa fisik & alat ukur tekanan air (manometer) pada pipa transmisi", "Memeriksa fisik & operasi alat ukur aliran air (water meter/flow meter)", "Memeriksa kondisi dan pengoperasian pompa (opsional jika sistem pompa)", "Memeriksa panel kontrol kelistrikan dan instrumen"] },
+      { k: "FM.08-TU-26", j: "Pemeliharaan Berkala M&E Pipa Transmisi Air Baku", t: "b", me: 1, lok: "Pipa Transmisi Air Baku",
+        a: ["Kalibrasi / pengecekan fungsi alat-alat ukur (manometer, flow meter)", "Pengecekan kinerja operasi pompa (debit, getaran, suhu motor)", "Pengecekan & perawatan komponen panel kontrol listrik"],
+        b: ["Alat Ukur (Manometer/Flowmeter)", "Pompa / Motor Pompa", "Kontrol Panel Listrik", "Lain-lain"], c: "Barang / BBM (misal: sparepart alat ukur, solar, oli)" }] },
+    { g: "Intake Darurat", lok: "Bangunan Penyadap (Intake) Darurat Saluran Irigasi", ic: "intake", f: [
+      { k: "FM.08-TRS-06", j: "Pemeliharaan Rutin Bangunan Penyadap (Intake) Darurat Saluran Irigasi", t: "r", oleh: "Operator Intake Air Baku", tahu: "Koordinator Transmisi Air Baku",
+        a: ["Membersihkan sampah di sekitar bar screen", "Membersihkan rumput dan lumpur di sekitar bangunan penyadap (intake)", "Mengontrol sistem perpipaan, katup, dan aksesorisnya dari kebocoran", "Mengecek alat-alat ukur agar debit pengambilan dapat terpantau", "Menjaga kebersihan alat monitoring papan duga"] },
+      { k: "FM.08-TRS-07", j: "Pemeliharaan Berkala Bangunan Penyadap (Intake) Darurat Saluran Irigasi", t: "b", oleh: "Operator Intake Air Baku", tahu: "Koordinator Transmisi Air Baku",
+        a: ["Mengecat bangunan sipil umum, papan duga, bar screen, & perlengkapan logam", "Pengerukan lumpur akibat pendangkalan sungai di sekitar intake", "Memberi gemuk atau pelumas pada katup dan pintu air"],
+        b: ["Bangunan Utama/Sipil", "Pipa & Aksesoris", "Lain-lain"], c: "Barang / Material (misal: cat, kuas, pelumas)" },
+      { k: "FM.08-TU-03", j: "Pemeliharaan Rutin M&E Intake Darurat Saluran Irigasi", t: "r", me: 1, lok: "Rumah Pompa / Intake Darurat",
+        a: ["Membersihkan dan memeriksa kebocoran pada pompa", "Membersihkan genset (power supply utama / stand by)", "Memeriksa instrumen kelistrikan / panel kontrol indikator (visual)"] },
+      { k: "FM.08-TU-04", j: "Pemeliharaan Berkala M&E Intake Darurat Saluran Irigasi", t: "b", me: 1, lok: "Rumah Pompa / Intake Darurat Saluran Irigasi",
+        a: ["Mengecek kinerja operasi pompa secara menyeluruh (debit, getaran, suhu)", "Test run genset / pemanasan rutin mesin", "Pengecekan motor pompa dan panel kontrol listrik"],
+        b: ["Pompa / Motor Pompa", "Genset", "Kontrol Panel Listrik", "Lain-lain"], c: "Barang / BBM (misal: solar, oli, sparepart)" }] },
+    { g: "Tanggap Darurat", lok: "", ic: "warn", f: [
+      { k: "FM.08-TRS-15", j: "Tanggap Darurat Penanggulangan Gangguan Air Baku", t: "d", oleh: "Petugas / Tim Tanggap Darurat", tahu: "Koordinator",
+        a: ["Menginformasikan adanya gangguan air baku ke bagian terkait", "Melaksanakan rapat koordinasi internal maupun eksternal", "Menyiapkan peralatan dan perlengkapan penanggulangan darurat"],
+        b: ["Faktor penyebab gangguan (eksternal: bencana/pencemaran · internal: kerusakan)", "Pengaruh terhadap kualitas, kuantitas, & kontinuitas air baku", "Pengaruh langsung terhadap tingkat pelayanan ke unit produksi / pelanggan"],
+        c: ["Peninjauan lapangan, pemberitahuan pelanggan, & koordinasi lintas instansi (SDA/LH/Pemda)", "Optimalisasi sisa kapasitas air baku, cek reservoir distribusi, & pengerahan mobil tangki", "Perbaikan / penggantian instalasi rusak atau pembangunan sarana baru"] }] }
+  ];
+  SOP.forEach(function (g) { g.f.forEach(function (f) { f.grup = g.g; f.lok = f.lok || g.lok; if (f.me) { f.oleh = "Operator Pemeliharaan Mekanikal/Elektrikal"; f.tahu = "Koordinator Pemeliharaan Mekanikal/Elektrikal"; } }); });
+  var JNS = { r: "Rutin", b: "Berkala", m: "Monitoring", d: "Darurat" };
+  function cariSop(k) { var x = null; SOP.forEach(function (g) { g.f.forEach(function (f) { if (f.k === k) x = f; }); }); return x; }
+  var RIW = ambil("ops_riwform", null);
+  function muatRiwayat(cb) { if (!navigator.onLine) { if (cb) cb(); return; } panggil({ aksi: "riwayat_form", maks: 200 }).then(function (j) { if (j.ok) { RIW = { t: Date.now(), d: j.daftar || [] }; simpan("ops_riwform", RIW); } if (cb) cb(); }).catch(function () { if (cb) cb(); }); }
+  function terakhirSop(k) { var r = (RIW ? RIW.d : []).filter(function (x) { return x.kode === k; }); antrean().forEach(function (q) { if (q.req.aksi === "kirim_form" && q.req.data.kode === k) r.push({ tanggal: q.req.data.tanggal, antre: 1 }); }); return r.length ? r[r.length - 1] : null; }
+  function sopMenu() {
+    var akun = ambil("ops_akun", null) || {}, lok = akun.lokasi || "", pilih = /bgt/i.test(lok) && !/intake/i.test(lok) ? "BGT 1" : "";
+    var h = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Form SOP 2026</h2>' +
+      '<p class="muted" style="margin:-4px 0 12px">Formulir pemeliharaan dan monitoring dari paket POS BPAM (Edisi 1, 4 September 2026). Isi langsung di HP; hasilnya tersimpan di sheet dan bisa dicetak dalam format FM.</p>';
+    var urut = SOP.slice().sort(function (a, b) { return (b.g === pilih) - (a.g === pilih); });
+    urut.forEach(function (g) {
+      h += '<h3 class="sec">' + I[g.ic] + " " + esc(g.g) + "</h3><div class=\"soplist\">" + g.f.map(function (f) {
+        var t = terakhirSop(f.k);
+        return '<button class="sopi" data-sop="' + f.k + '"><span class="sk">' + f.k.replace("FM.08-", "") + '</span><span class="sj"><b>' + esc(f.j) + "</b><small>" + JNS[f.t] + (f.me ? " · M&E" : "") +
+          (t ? " · terakhir " + tglIndo(t.tanggal) + (t.antre ? " (antre)" : "") : " · belum pernah diisi") + '</small></span><span class="sa">›</span></button>'; }).join("") + "</div>";
+    });
+    h += '<div class="note bl" style="margin-top:14px">Laporan harian per jam (Intake TRS-01, BGT 1 TRS-12, Genset TRS-02/04/11) ada di menu Logsheet per jam di beranda.</div>';
+    app.innerHTML = h; window.scrollTo(0, 0);
+    if (!RIW || Date.now() - RIW.t > 5 * 6e4) muatRiwayat(function () { if ($(".soplist")) sopMenu(); });
+  }
+  var S = null;
+  function sopBuka(k) {
+    var f = cariSop(k); if (!f) return;
+    var d = new Date(), akun = ambil("ops_akun", null) || {};
+    S = ambil("ops_draf_" + k, null) || { kode: k, tanggal: isoTgl(d), shift: shift(d.getHours()), catatan: "", lokasiD: "", klas: "" };
+    ["a", "ak", "b", "c2", "c2k"].forEach(function (x) { S[x] = S[x] || {}; }); if (!S.c || !S.c.length) S.c = [{}, {}, {}];
+    var opsi = f.t === "r" ? [["ok", "Ya / Baik"], ["no", "Tidak / Rusak"]] : f.t === "m" ? [["ok", "Baik"], ["nm", "Normal"], ["no", "Rusak"]] : f.t === "d" ? [["ok", "Ya"], ["no", "Tidak"]] : [["ok", "Selesai"], ["no", "Belum / Tunda"]];
+    var item = function (pre, i, teks, op, ph) { var v = S[pre][i] || ""; return '<div class="sitem' + (v ? " v-" + v : "") + '" data-pre="' + pre + '" data-i="' + i + '"><div class="sit"><span>' + (i + 1) + "</span>" + esc(teks) + '</div><div class="sop-seg">' +
+      op.map(function (o) { return '<button type="button" data-v="' + o[0] + '" class="' + (v === o[0] ? "on" : "") + '">' + o[1] + "</button>"; }).join("") + '</div><input class="sket" data-k="' + pre + "k" + '" data-i="' + i + '" placeholder="' + esc(ph) + '" value="' + esc((S[pre + "k"] || {})[i] || "") + '"></div>'; };
+    var h = '<button class="back" data-act="sop">‹ Form SOP</button><div class="sophd"><span class="sk">' + f.k + "</span><h2>" + esc(f.j) + "</h2><small>" + JNS[f.t] + " · " + esc(f.lok || "lokasi diisi di bawah") + "</small></div>" +
+      '<div class="card"><div class="grid"><label class="f">Hari/Tanggal<input type="date" id="sTgl" value="' + S.tanggal + '"></label><label class="f">Waktu shift<select id="sShift">' + ["Pagi", "Siang", "Malam"].map(function (x) { return "<option" + (S.shift === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select></label></div>" +
+      '<p class="muted" style="margin-top:8px">Petugas: <b>' + esc(akun.nama || "") + "</b> · Lokasi: <b>" + esc(f.lok || "lihat isian lokasi gangguan") + "</b></p></div>";
+    if (f.t === "d") h += '<div class="card"><label class="f">Lokasi gangguan<input id="sLokD" inputmode="text" value="' + esc(S.lokasiD) + '" placeholder="mis. pipa GRP km 3,2 / Intake Karang Intan"></label>' +
+      '<div class="muted" style="margin:10px 0 6px">Klasifikasi</div><div class="sop-seg" id="sKlas">' + ["Internal", "Eksternal / Force Majeure"].map(function (x) { return '<button type="button" data-v="' + x + '" class="' + (S.klas === x ? "on" : "") + '">' + x + "</button>"; }).join("") + "</div></div>";
+    var judA = f.t === "b" ? "A. Pemeliharaan berkala" : f.t === "d" ? "A. Persiapan & koordinasi darurat" : f.t === "m" ? "Objek / lokasi pemeriksaan" : "Pemeriksaan & pembersihan";
+    h += '<div class="card"><h3>' + judA + '<span class="tag" id="sProg"></span></h3>' + f.a.map(function (t, i) { return item("a", i, t, opsi, f.t === "m" ? "Keterangan / nilai alat ukur" : f.t === "b" ? "Keterangan / hasil pelaksanaan" : "Keterangan / catatan temuan"); }).join("") + "</div>";
+    if (f.t === "b") {
+      h += '<div class="card"><h3>B. Identifikasi & tingkat kerusakan</h3><p class="muted" style="margin:-4px 0 8px">Isi hanya objek yang rusak.</p>' + f.b.map(function (o, i) { var x = S.b[i] || {};
+        return '<div class="skr' + (x.ada ? " on" : "") + '" data-i="' + i + '"><label class="chk"><input type="checkbox" class="sbAda"' + (x.ada ? " checked" : "") + "> <b>" + esc(o) + '</b></label><div class="skrisi"><input class="sbF" data-f="id" placeholder="Identifikasi kerusakan (fisik / bocor / malfungsi)" value="' + esc(x.id || "") + '">' +
+          '<div class="sop-seg tk">' + ["Ringan", "Sedang", "Berat"].map(function (t) { return '<button type="button" data-v="' + t + '" class="' + (x.tk === t ? "on" : "") + '">' + t + "</button>"; }).join("") + '</div><input class="sbF" data-f="us" placeholder="Usulan perbaikan / tindak lanjut" value="' + esc(x.us || "") + '"></div></div>'; }).join("") + "</div>";
+      h += '<div class="card"><h3>C. Permintaan barang / material</h3><div id="sC">' + S.c.map(function (x, i) { return cRow(x, i, f.c); }).join("") + '</div><button type="button" class="btn sec sm" id="sCTambah" style="margin-top:8px">+ Tambah baris</button></div>';
+    }
+    if (f.t === "d") {
+      h += '<div class="card"><h3>B. Identifikasi penyebab & dampak</h3>' + f.b.map(function (t, i) { var x = S.b[i] || {}; return '<div class="sitem" data-i="' + i + '"><div class="sit"><span>' + (i + 1) + "</span>" + esc(t) + '</div><textarea class="sbD" data-i="' + i + '" placeholder="Analisa penyebab / dampak faktual">' + esc(x.an || "") + '</textarea><label class="chk"><input type="checkbox" class="sbDs" data-i="' + i + '"' + (x.sel ? " checked" : "") + "> Selesai</label></div>"; }).join("") + "</div>";
+      h += '<div class="card"><h3>C. Tindakan tanggap darurat & perbaikan</h3>' + f.c.map(function (t, i) { return item("c2", i, t, opsi, "Keterangan / instansi terkait"); }).join("") + "</div>";
+    }
+    h += '<div class="card"><label class="f">Catatan khusus / temuan<textarea id="sCat" placeholder="Opsional">' + esc(S.catatan) + "</textarea></label></div>" +
+      '<div class="card"><h3>Riwayat ' + f.k.replace("FM.08-", "") + '</h3><div id="sRiw" class="muted">Memuat…</div></div>' +
+      '<div class="bar"><div class="in"><button class="btn" data-act="sopKirim">Kirim ' + f.k.replace("FM.08-", "") + "</button></div></div>";
+    app.innerHTML = h; window.scrollTo(0, 0); sopProg(); sopRiw(k);
+    sopIkat(f);
+  }
+  function cRow(x, i, ph) { return '<div class="crow" data-i="' + i + '"><span>' + (i + 1) + '</span><input class="scF" data-f="n" placeholder="' + esc(ph) + '" value="' + esc(x.n || "") + '"><input class="scF" data-f="j" placeholder="Jumlah" value="' + esc(x.j || "") + '"><input class="scF" data-f="u" placeholder="Keterangan / urgensi" value="' + esc(x.u || "") + '"></div>'; }
+  function sopSimpan() { simpan("ops_draf_" + S.kode, S); }
+  function sopProg() { var f = cariSop(S.kode), n = f.a.filter(function (t, i) { return S.a[i]; }).length; var e = $("#sProg"); if (e) e.textContent = n + "/" + f.a.length + " terisi"; }
+  function sopIkat(f) {
+    $("#sTgl").onchange = function () { S.tanggal = this.value; sopSimpan(); }; $("#sShift").onchange = function () { S.shift = this.value; sopSimpan(); };
+    $("#sCat").oninput = function () { S.catatan = this.value; sopSimpan(); };
+    if ($("#sLokD")) $("#sLokD").oninput = function () { S.lokasiD = this.value; sopSimpan(); };
+    app.querySelectorAll(".sitem[data-pre] .sop-seg button").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); var it = b.closest(".sitem"), pre = it.dataset.pre, i = it.dataset.i, v = b.dataset.v;
+      S[pre][i] = v; it.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); it.className = "sitem v-" + v; sopSimpan(); sopProg();
+      if (v === "no") { var inp = it.querySelector(".sket"); inp.focus(); } }; });
+    app.querySelectorAll(".sket").forEach(function (x) { x.oninput = function () { var k = x.dataset.k; S[k] = S[k] || {}; S[k][x.dataset.i] = x.value; sopSimpan(); }; });
+    if ($("#sKlas")) $("#sKlas").querySelectorAll("button").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); S.klas = b.dataset.v; $("#sKlas").querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); sopSimpan(); }; });
+    app.querySelectorAll(".skr").forEach(function (r) { var i = r.dataset.i; S.b[i] = S.b[i] || {};
+      r.querySelector(".sbAda").onchange = function () { S.b[i].ada = this.checked; r.classList.toggle("on", this.checked); sopSimpan(); };
+      r.querySelectorAll(".sbF").forEach(function (x) { x.oninput = function () { S.b[i][x.dataset.f] = x.value; sopSimpan(); }; });
+      r.querySelectorAll(".tk button").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); S.b[i].tk = b.dataset.v; r.querySelectorAll(".tk button").forEach(function (x) { x.classList.toggle("on", x === b); }); sopSimpan(); }; }); });
+    var ikatC = function () { app.querySelectorAll(".crow").forEach(function (r) { var i = r.dataset.i; r.querySelectorAll(".scF").forEach(function (x) { x.oninput = function () { S.c[i] = S.c[i] || {}; S.c[i][x.dataset.f] = x.value; sopSimpan(); }; }); }); };
+    if ($("#sC")) { ikatC(); $("#sCTambah").onclick = function () { S.c.push({}); $("#sC").insertAdjacentHTML("beforeend", cRow({}, S.c.length - 1, f.c)); ikatC(); sopSimpan(); }; }
+    app.querySelectorAll(".sbD").forEach(function (x) { x.oninput = function () { var i = x.dataset.i; S.b[i] = S.b[i] || {}; S.b[i].an = x.value; sopSimpan(); }; });
+    app.querySelectorAll(".sbDs").forEach(function (x) { x.onchange = function () { var i = x.dataset.i; S.b[i] = S.b[i] || {}; S.b[i].sel = x.checked; sopSimpan(); }; });
+  }
+  function sopKirim() {
+    var f = cariSop(S.kode), g = [], tem = [];
+    var lbl = f.t === "r" ? { ok: "Ya/Baik", no: "Tidak/Rusak" } : f.t === "m" ? { ok: "Baik", nm: "Normal", no: "Rusak" } : f.t === "d" ? { ok: "Ya", no: "Tidak" } : { ok: "Selesai", no: "Belum/Tunda" };
+    f.a.forEach(function (t, i) { var v = S.a[i], k = (S.ak[i] || "").trim(); if (!v) g.push("Butir " + (i + 1) + " belum dipilih"); else if (v === "no") { if (k.length < 3) g.push("Butir " + (i + 1) + ": tulis keterangan " + lbl.no.toLowerCase()); tem.push((i + 1) + ". " + t + " — " + lbl.no + (k ? ": " + k : "")); } });
+    if (f.t === "b") f.b.forEach(function (o, i) { var x = S.b[i] || {}; if (!x.ada) return; if (!(x.id || "").trim() || !x.tk) g.push("Kerusakan " + o + ": isi identifikasi dan tingkat"); else tem.push(o + ": " + x.id + " (" + x.tk + ")" + (x.us ? " → " + x.us : "")); });
+    if (f.t === "d") { if (!(S.lokasiD || "").trim()) g.push("Lokasi gangguan belum diisi"); if (!S.klas) g.push("Klasifikasi gangguan belum dipilih"); f.c.forEach(function (t, i) { if (!S.c2[i]) g.push("Tindakan C" + (i + 1) + " belum dipilih"); }); }
+    if (!S.tanggal) g.push("Tanggal belum diisi");
+    if (g.length) { sheet("<h2>Belum bisa dikirim</h2><ul>" + g.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ul><button class="btn" onclick="document.getElementById(\'ov\').click()">Lengkapi</button>'); return; }
+    var nOk = f.a.filter(function (t, i) { return S.a[i] === "ok" || S.a[i] === "nm"; }).length, ring = nOk + "/" + f.a.length + " " + (f.t === "b" ? "selesai" : f.t === "d" ? "dilaksanakan" : "baik") + (tem.length ? " · " + tem.length + " temuan" : "");
+    var isi = { a: S.a, ak: S.ak, b: S.b, c: (S.c || []).filter(function (x) { return x && (x.n || "").trim(); }), c2: S.c2, c2k: S.c2k, catatan: S.catatan, lokasiD: S.lokasiD, klas: S.klas };
+    var data = { tanggal: S.tanggal, kode: f.k, judul: f.j, lokasi: f.t === "d" ? S.lokasiD : f.lok, shift: S.shift, ringkasan: ring, temuan: tem.join("\n"), isi: isi };
+    kirim({ aksi: "kirim_form", data: data }, f.k + " " + tglIndo(S.tanggal)).then(function (j) {
+      if (!j.ok) { toast("Ditolak: " + j.err, 5000); return; }
+      localStorage.removeItem("ops_draf_" + f.k); RIW = null;
+      toast(j.antre ? "Tidak ada sinyal. Tersimpan di HP, dikirim otomatis nanti." : f.k + " terkirim · " + ring, 4000); sopMenu();
+    });
+  }
+  function sopRiw(k) {
+    panggil({ aksi: "riwayat_form", kode: k, maks: 10, lengkap: 1 }).then(function (j) {
+      var e = $("#sRiw"); if (!e) return; if (!j.ok) { e.textContent = j.err; return; }
+      var L = (j.daftar || []).slice().reverse(); sopRiw.L = L;
+      e.innerHTML = L.length ? L.map(function (x, i) { return '<button class="sriw" data-ri="' + i + '"><b>' + tglIndo(x.tanggal) + " · " + esc(x.shift || "") + "</b><small>" + esc(x.petugas) + " · " + esc(x.ringkasan) + '</small><span>Lihat ›</span></button>'; }).join("") : "Belum ada isian.";
+      e.querySelectorAll(".sriw").forEach(function (b) { b.onclick = function () { sopCetak(cariSop(k), L[b.dataset.ri]); }; });
+    }).catch(function () { var e = $("#sRiw"); if (e) e.textContent = "Perlu internet untuk melihat riwayat."; });
+  }
+  function sopCetak(f, x) {
+    var I2 = x.isi || {}, lbl = f.t === "r" ? [["ok", "Ya / Baik"], ["no", "Tidak / Rusak"]] : f.t === "m" ? [["ok", "Baik"], ["nm", "Normal"], ["no", "Rusak"]] : f.t === "d" ? [["ok", "Ya"], ["no", "Tdk"]] : [["ok", "Selesai"], ["no", "Belum/Tunda"]];
+    var cb = function (v) { return lbl.map(function (o) { return (v === o[0] ? "☑" : "☐") + " " + o[1]; }).join("<br>"); };
+    var tbl = function (judul, kol, rows) { return (judul ? '<p class="fmsub">' + judul + "</p>" : "") + '<table class="fmt fms"><tr>' + kol.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr>" + rows + "</table>"; };
+    var rowsA = function (pre, items) { return items.map(function (t, i) { return "<tr><td>" + (i + 1) + '</td><td class="l">' + esc(t) + "</td><td class=\"l\">" + cb((I2[pre] || {})[i]) + '</td><td class="l">' + esc(((I2[pre + "k"] || {})[i]) || "") + "</td></tr>"; }).join(""); };
+    var hari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][new Date(x.tanggal + "T00:00:00").getDay()];
+    var body = '<div class="fmhd"><div><small>FORMULIR · BLU Balai Pengelolaan Air Minum Banjarbakula Provinsi Kalimantan Selatan</small><b>' + esc(f.j.toUpperCase()) + '</b></div><div class="fmno">No.Dok. : ' + f.k + "<br>Edisi : 1 · Revisi : 0<br>Tanggal : 04 September 2026</div></div>" +
+      '<table class="fmmeta"><tr><td>Hari/Tanggal</td><td>: ' + hari + ", " + tglIndo(x.tanggal) + "</td><td>Lokasi</td><td>: " + esc(x.lokasi || f.lok) + "</td></tr><tr><td>Waktu Shift</td><td>: " + esc(x.shift || "") + "</td><td>Petugas</td><td>: " + esc(x.petugas) + "</td></tr>" + (f.t === "d" ? "<tr><td>Klasifikasi</td><td colspan=3>: " + esc(I2.klas || "") + "</td></tr>" : "") + "</table>";
+    if (f.t === "r") body += tbl("", ["No", "Objek / Lokasi Pemeriksaan & Pembersihan", "Kondisi / Dilaksanakan", "Keterangan / Catatan Temuan"], rowsA("a", f.a));
+    if (f.t === "m") body += tbl("", ["No", "Objek / Lokasi Pemeriksaan", "Kondisi (Baik / Rusak / Normal)", "Keterangan (nilai alat ukur)"], rowsA("a", f.a));
+    if (f.t === "b") {
+      body += tbl("A. Formulir Isian (FI) Pemeliharaan Berkala", ["No", "Objek Pemeliharaan Berkala", "Status Pelaksanaan", "Keterangan / Hasil"], rowsA("a", f.a));
+      body += tbl("B. Formulir Isian (FI) Identifikasi & Laporan Tingkat Kerusakan", ["Objek Kerusakan", "Identifikasi Kerusakan", "Tingkat (Ringan/Sedang/Berat)", "Usulan Perbaikan"], f.b.map(function (o, i) { var y = (I2.b || {})[i] || {}; return '<tr><td class="l">' + esc(o) + '</td><td class="l">' + esc(y.ada ? y.id || "" : "–") + "</td><td>" + esc(y.ada ? y.tk || "" : "") + '</td><td class="l">' + esc(y.ada ? y.us || "" : "") + "</td></tr>"; }).join(""));
+      var C = (I2.c || []); while (C.length < 3) C.push({});
+      body += tbl("C. Formulir Isian (FI) Permintaan Barang / Material", ["No", esc(f.c), "Jumlah/Volume", "Keterangan / Urgensi"], C.map(function (y, i) { return "<tr><td>" + (i + 1) + '</td><td class="l">' + esc(y.n || "") + "</td><td>" + esc(y.j || "") + '</td><td class="l">' + esc(y.u || "") + "</td></tr>"; }).join(""));
+    }
+    if (f.t === "d") {
+      body += tbl("A. Monitoring Persiapan & Koordinasi Darurat Air Baku", ["No", "Langkah Persiapan & Koordinasi", "Status / Pelaksanaan", "Keterangan / Catatan"], rowsA("a", f.a));
+      body += tbl("B. Formulir Isian (FI) Identifikasi Penyebab & Dampak Gangguan Air Baku", ["No", "Aspek Identifikasi Gangguan", "Analisa Penyebab / Dampak Faktual", "Status"], f.b.map(function (t, i) { var y = (I2.b || {})[i] || {}; return "<tr><td>" + (i + 1) + '</td><td class="l">' + esc(t) + '</td><td class="l">' + esc(y.an || "") + "</td><td>" + (y.sel ? "☑" : "☐") + " Selesai</td></tr>"; }).join(""));
+      body += tbl("C. Monitoring Tindakan Tanggap Darurat dan Perbaikan", ["No", "Langkah Tanggap Darurat & Perbaikan Fisik", "Status Pelaksanaan", "Keterangan / Instansi Terkait"], rowsA("c2", f.c));
+    }
+    if (I2.catatan) body += '<p class="fmsub">Catatan khusus / temuan</p><p style="font-size:11.5px;margin:2px 0 6px">' + esc(I2.catatan) + "</p>";
+    body += '<div class="fmttd"><div><b>Mengetahui,</b><p>' + esc(f.tahu) + '</p><p class="kosong">(verifikasi koordinator)</p></div><div><b>Dibuat oleh,</b><p>' + esc(f.oleh) + "</p><p>" + esc(x.petugas) + ' <span class="ok">✓ via aplikasi ' + esc(x.waktu || "") + "</span></p></div></div>";
+    app.innerHTML = '<button class="back noprint" data-sop="' + f.k + '">‹ ' + f.k.replace("FM.08-", "") + '</button><div class="row noprint" style="margin:6px 0 10px"><button class="btn sec" data-act="fhCetak">Cetak / simpan PDF</button></div><div class="fm">' + body + "</div>";
+    window.scrollTo(0, 0);
   }
 
   // ---------- promosi GeoSPAM ----------
