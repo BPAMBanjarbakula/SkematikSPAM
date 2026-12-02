@@ -96,9 +96,9 @@
   function layarMasuk() {
     $("#sub").textContent = "Logsheet operator SPAM";
     var pin = "";
-    app.innerHTML = '<div class="card login"><img src="logo-bpam-light.png" alt="" class="llogo"><h2>OPS Bakula</h2><p class="muted">Logsheet & pemeliharaan operator SPAM Regional Banjarbakula</p><p class="lsub">Masukkan PIN Anda</p>' +
+    app.innerHTML = '<div class="card login"><img src="ops-bakula-logo.png" alt="OPS Bakula" class="lops"><h2 class="sr">OPS Bakula</h2><p class="muted">Logsheet & pemeliharaan operator SPAM Regional Banjarbakula</p><p class="lsub">Masukkan PIN Anda</p>' +
       '<div class="pin" id="dots"></div><div class="pad" id="pad"></div><p class="muted" id="pesan" style="margin-top:14px"></p></div>' +
-      '<p class="muted" style="text-align:center">PIN diberikan oleh koordinator. Lupa PIN? Hubungi koordinator.</p>' +
+      '<p class="muted" style="text-align:center">PIN diberikan oleh koordinator. Lupa PIN? Hubungi koordinator.</p>' + duoLogo() +
       '<div class="row" style="justify-content:center;gap:8px;margin-top:12px"><button class="btn sec sm" data-act="petunjuk">Petunjuk</button><button class="btn sec sm" data-act="unduh">Pasang di HP</button></div>';
     var tombol = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "OK"];
     $("#pad").innerHTML = tombol.map(function (t) { return "<button>" + t + "</button>"; }).join("");
@@ -272,8 +272,8 @@
       (koor ? "" : qtile("formh", I.doc, "Form Harian", "Format kertas · PDF", "c1") + qtile("hasil", I.chart, "Hasil Pemeliharaan", "Rekap di WebGIS", "c5")) +
       qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + qtile("petunjuk", I.info, "Petunjuk", "Cara memakai aplikasi", "c0") + "</div>" +
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
-      '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v5.2 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v5.3 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -1342,6 +1342,8 @@
 
   // ---------- promosi GeoSPAM ----------
   var GEOSPAM = "https://geospambakula.netlify.app/";
+  function duoLogo() { // logo OPS Bakula berdampingan dengan GeoSPAM (seperti cover RPAM)
+    return '<div class="duo"><img src="ops-bakula-logo.png" alt="OPS Bakula"><i></i><a href="' + GEOSPAM + '" target="_blank" rel="noopener"><img src="geospam-logo-kecil.png" alt="GeoSPAM Bakula"></a></div>'; }
   function promoHtml() {
     return '<a class="promo" href="' + GEOSPAM + '" target="_blank" rel="noopener">' +
       '<img class="shot" src="geospam_promo.jpg" alt="Tampilan GeoSPAM Bakula" loading="lazy">' +

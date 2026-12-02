@@ -430,3 +430,7 @@ em.agp{font-style:normal}.sopi .agp{margin-top:6px}
 .wapre{white-space:pre-wrap;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;background:color-mix(in srgb,var(--fg) 5%,transparent);border:1px solid var(--line);border-radius:12px;padding:10px 12px;max-height:40vh;overflow:auto;margin-top:10px;color:var(--tx)}
 .qnote{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.qnote span{font-size:12px;color:var(--mut)}
 .qnote button{font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:99px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 5%,transparent);color:var(--tx2)}
+
+.lops{width:min(270px,80%);height:auto;border-radius:18px;margin:0 auto 6px;display:block;box-shadow:0 10px 28px rgba(0,0,0,.28)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.duo{display:flex;align-items:center;justify-content:center;gap:12px;margin:22px 0 4px}.duo img{height:42px;width:auto;border-radius:10px;display:block;box-shadow:0 4px 14px rgba(0,0,0,.22)}.duo i{width:1px;height:34px;background:var(--line)}
+.duot{text-align:center;font-size:11px;color:var(--mut);margin:4px 0 10px}
