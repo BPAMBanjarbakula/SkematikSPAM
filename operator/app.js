@@ -273,7 +273,7 @@
       qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + qtile("petunjuk", I.info, "Petunjuk", "Cara memakai aplikasi", "c0") + "</div>" +
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v5.7 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v5.8 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -1366,8 +1366,8 @@
           if (I2.catatan) h += '<p class="lptem"><b>Catatan:</b> ' + esc(I2.catatan) + "</p>";
           h += "</div>"; });
         h += "</div>"; });
-      h += '<p class="lpnote" style="margin-top:14px">Dibuat dari aplikasi OPS Bakula pada ' + tglIndo(isoTgl(new Date())) + ". Foto asli tersimpan di Google Drive BPAM (folder OPS Bakula - Foto Bukti Form SOP).</p>" +
-        '<div class="lpttd"><div>Mengetahui,<br>Kepala Seksi<br><br><br><br>…………………………</div><div>Banjarbaru, …………………<br>Koordinator<br><br><br><br>…………………………</div></div></div>';
+      h += '<p class="lpnote" style="margin-top:14px">Dibuat dari aplikasi OPS Bakula pada ' + tglIndo(isoTgl(new Date())) + ". Foto asli tersimpan di Google Drive BPAM; setiap tanggal 3 laporan bulan sebelumnya dibuat otomatis (Word + PDF) lalu foto bulan itu diarsipkan, sehingga foto bulan lalu bisa tidak tampil di sini.</p>" +
+        '<div class="lpttd"><div>Mengetahui,<br>Kepala Seksi Distribusi<span class="lpsp"></span><b><u>WAHIDAH, S.A.P.</u></b><br>NIP. 19770105 199703 2 002</div><div>Banjarbaru, ' + tglIndo(isoTgl(new Date())) + '<br>Koordinator Transmisi Air Baku<span class="lpsp"></span><b><u>BOBI YANUAR, S.T.</u></b><br>&nbsp;</div></div></div>';
       out.innerHTML = h;
       if (foto) { var ims = [].slice.call(out.querySelectorAll("img[data-fid]")), jalan = 0, ambilF = function () { while (jalan < 3 && ims.length) { var im = ims.shift(); jalan++;
           panggil({ aksi: "lihat_foto", idFoto: im.dataset.fid }).then(function (q) { if (q.ok) this.src = "data:" + (q.mime || "image/jpeg") + ";base64," + q.b64; else this.alt = q.err; }.bind(im)).catch(function () {}).then(function () { jalan--; ambilF(); }); } };

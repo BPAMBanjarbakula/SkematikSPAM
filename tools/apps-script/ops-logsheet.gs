@@ -502,3 +502,154 @@ function gantiPin(ss, p, akun) {
     return { ok: true };
   } finally { lock.releaseLock(); }
 }
+
+
+// =================== LAPORAN BULANAN OTOMATIS (pemicu tiap tgl 3, pukul 06) ===================
+// Menyusun "Laporan Bulanan Pemeliharaan SPAM" format BPAM (Folio, KOP, tabel capaian, temuan, dokumentasi foto terpilih, ttd),
+// menyimpan Word + PDF ke Drive › 01 BPAM Banjarbakula › 2026 › Dokumen Lainnya › Laporan Bulanan Pemeliharaan SPAM (OPS Bakula),
+// lalu membuang folder foto bulan itu ke Trash (bisa dipulihkan 30 hari). Jejak dicatat di tab Log_Laporan.
+var LB = { folder: '1h5hByIYkzxPKKkF-3LpDdZRYqLOfIjTY', kop: '1oWLJ9QxyZaNxGQbZkS4ZENQdcVh3LI5Q', tpl: '19egoCjQFsftDzN5mN9reZpy3-wzfOvQAdlI7X-FRl3I', mulai: '2026-12-03',
+  kiri: ['Mengetahui,', 'Kepala Seksi Distribusi', 'WAHIDAH, S.A.P.', 'NIP. 19770105 199703 2 002'], kanan: ['', 'Koordinator Transmisi Air Baku', 'BOBI YANUAR, S.T.', ''] };
+var LB_BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+var LB_PER = { H: 'Harian', M: 'Mingguan', B: 'Bulanan', I: 'Insidental' };
+var LB_MG = { 1: [1, 7], 2: [8, 14], 3: [15, 21], 4: [22, 31] };
+var LB_SOP = [{"k": "FM.08-TRS-03", "n": "Bersihkan sampah bar screen, rumput & lumpur Intake Bendung", "j": "Pemeliharaan Rutin Bangunan Penyadap (Intake) Bendung", "g": "Intake Bendung", "p": "H", "x": 0, "t": "r", "tim": "intake", "no": null, "a": ["Membersihkan sampah di sekitar bar screen", "Membersihkan rumput dan lumpur di sekitar bangunan penyadap (intake)", "Mengontrol sistem perpipaan, katup, dan aksesorisnya dari kebocoran", "Mengecek alat-alat ukur agar debit pengambilan dapat terpantau", "Menjaga kebersihan alat monitoring papan duga"]}, {"k": "FM.08-TU-01", "n": "Cek pompa & panaskan genset Intake", "j": "Pemeliharaan Rutin M&E Bangunan Penyadap (Intake) Bendung", "g": "Intake Bendung", "p": "M", "x": 1, "t": "r", "tim": "me", "no": null, "a": ["Membersihkan dan memeriksa kebocoran pada pompa", "Membersihkan genset (power supply utama / stand by)", "Memeriksa instrumen kelistrikan / panel kontrol indikator (visual)"]}, {"k": "FM.08-TU-02", "n": "Uji kinerja pompa & genset Intake (bulanan)", "j": "Pemeliharaan Berkala M&E Bangunan Penyadap (Intake) Bendung", "g": "Intake Bendung", "p": "B", "x": 1, "t": "b", "tim": "me", "no": null, "a": ["Mengecek kinerja operasi pompa secara menyeluruh (debit, getaran, suhu)", "Test run genset / pemanasan rutin mesin", "Pengecekan motor pompa dan panel kontrol listrik"]}, {"k": "FM.08-TRS-14", "n": "Bersihkan stasiun BGT 1, ruang pompa & cek kebocoran", "j": "Pemeliharaan Rutin (Booster Ground Transfer) Air Baku", "g": "BGT 1", "p": "H", "x": 0, "t": "r", "tim": "bgt", "no": null, "a": ["Membersihkan sampah, rumput liar, kotoran di luar stasiun BGT & atas pelat reservoir", "Menjaga kebersihan & ventilasi ruang panel kontrol serta ruang pompa dari debu/genangan air", "Mengontrol sistem instalasi perpipaan (header), fitting, dan katup (valve) dari rembesan/kebocoran"]}, {"k": "FM.08-TRS-13", "n": "Pemeliharaan berkala BGT 1: pelumasan, cat, kuras", "j": "Pemeliharaan Berkala (Booster Ground Transfer) Air Baku", "g": "BGT 1", "p": "B", "x": 2, "t": "b", "tim": "bgt", "no": null, "a": ["Pengurasan (wash out) endapan lumpur & pembersihan dinding dalam reservoir BGT", "Mengecat ulang pipa header, katup, serta pelindung logam di ruang BGT", "Memberikan pelumas (grease/gemuk) pada ulir poros pergerakan katup (valve)"]}, {"k": "FM.08-TU-24", "n": "Bersihkan alat ukur & panaskan genset BGT 1", "j": "Pemeliharaan Rutin M&E (Booster Ground Transfer) Air Baku", "g": "BGT 1", "p": "M", "x": 1, "t": "r", "tim": "me", "no": null, "a": ["Memeriksa & membersihkan instrumen ukur (kaca manometer, flow meter, water level indicator)", "Memeriksa secara visual kondisi mesin pompa dan motor dari keausan eksternal", "Memanaskan (warming up) & memeriksa level BBM, air radiator, serta aki genset cadangan"]}, {"k": "FM.08-TU-25", "n": "Servis M&E BGT 1: bearing, panel, genset", "j": "Pemeliharaan Berkala M&E (Booster Ground Transfer) Air Baku", "g": "BGT 1", "p": "B", "x": 2, "t": "b", "tim": "me", "no": null, "a": ["Memberikan pelumas (grease/gemuk) pada bantalan poros (bearing) pompa motor", "Memeriksa dan mengencangkan koneksi kabel pada terminal panel listrik", "Servis berkala genset (penggantian oli, filter oli, filter bahan bakar)", "Kalibrasi alat ukur debit & tekanan (koordinasi pihak ketiga/lab)"]}, {"k": "FM.08-TRS-08", "n": "Patroli jalur pipa & baca manometer/flow meter", "j": "Monitoring Pipa Transmisi Air Baku", "g": "Pipa Transmisi", "p": "M", "x": 2, "t": "m", "tim": "intake", "no": null, "a": ["Alat ukur tekanan air (manometer) pada pipa transmisi", "Alat ukur aliran air (water meter / flow meter)", "Kondisi fisik perpipaan dan aksesoris (cek kebocoran)", "Jalur transmisi, jembatan pipa, trust block, abutmen", "Kebersihan bak katup/stratpot dari kotoran/sampah/akar", "Kondisi katup pelepas udara (air valve)", "Kondisi gate valve dan katup penguras (wash out valve)", "Kondisi fisik bangunan jembatan pipa & sarana penunjang"]}, {"k": "FM.08-TRS-09", "n": "Bersihkan bak katup & cek air valve jalur pipa", "j": "Pemeliharaan Rutin Pipa Transmisi Air Baku", "g": "Pipa Transmisi", "p": "M", "x": 4, "t": "r", "tim": "intake", "no": null, "a": ["Memeriksa kondisi perpipaan dan aksesorisnya dari kerusakan", "Memeriksa jalur transmisi, jembatan pipa, bak, katup, dan trust block", "Membersihkan bak katup/stratpot, trust block, dan abutmen jembatan pipa dari kotoran/akar", "Memeriksa kondisi katup pelepas udara, gate valve, dan katup penguras", "Memeriksa kondisi fisik bangunan jembatan pipa dan bangunan penunjang lainnya"]}, {"k": "FM.08-TRS-10", "n": "Perbaikan berkala jalur pipa: gasket, cat, katup", "j": "Pemeliharaan Berkala Pipa Transmisi Air Baku", "g": "Pipa Transmisi", "p": "B", "x": 3, "t": "b", "tim": "intake", "no": null, "a": ["Mengganti gasket, mur atau baut pada sistem perpipaan yang rusak/bocor", "Memperbaiki kebocoran pada bangunan air", "Mengecat bangunan air, pipa besi/baja, dan jembatan pipa", "Memperbaiki atau mengganti komponen jembatan pipa dan katup rusak"]}, {"k": "FM.08-TU-28", "n": "Bersihkan & baca alat ukur jalur pipa", "j": "Pemeliharaan Rutin M&E Pipa Transmisi Air Baku", "g": "Pipa Transmisi", "p": "M", "x": 4, "t": "r", "tim": "me", "no": null, "a": ["Memeriksa fisik & alat ukur tekanan air (manometer) pada pipa transmisi", "Memeriksa fisik & operasi alat ukur aliran air (water meter/flow meter)", "Memeriksa kondisi dan pengoperasian pompa (opsional jika sistem pompa)", "Memeriksa panel kontrol kelistrikan dan instrumen"]}, {"k": "FM.08-TU-26", "n": "Kalibrasi alat ukur jalur pipa", "j": "Pemeliharaan Berkala M&E Pipa Transmisi Air Baku", "g": "Pipa Transmisi", "p": "B", "x": 3, "t": "b", "tim": "me", "no": null, "a": ["Kalibrasi / pengecekan fungsi alat-alat ukur (manometer, flow meter)", "Pengecekan kinerja operasi pompa (debit, getaran, suhu motor)", "Pengecekan & perawatan komponen panel kontrol listrik"]}, {"k": "FM.08-TRS-06", "n": "Bersihkan sampah bar screen Intake Darurat", "j": "Pemeliharaan Rutin Bangunan Penyadap (Intake) Darurat Saluran Irigasi", "g": "Intake Darurat", "p": "H", "x": 0, "t": "r", "tim": "bgt", "no": null, "a": ["Membersihkan sampah di sekitar bar screen", "Membersihkan rumput dan lumpur di sekitar bangunan penyadap (intake)", "Mengontrol sistem perpipaan, katup, dan aksesorisnya dari kebocoran", "Mengecek alat-alat ukur agar debit pengambilan dapat terpantau", "Menjaga kebersihan alat monitoring papan duga"]}, {"k": "FM.08-TRS-07", "n": "Pemeliharaan berkala Intake Darurat: cat, keruk, gemuk", "j": "Pemeliharaan Berkala Bangunan Penyadap (Intake) Darurat Saluran Irigasi", "g": "Intake Darurat", "p": "B", "x": 4, "t": "b", "tim": "intake", "no": null, "a": ["Mengecat bangunan sipil umum, papan duga, bar screen, & perlengkapan logam", "Pengerukan lumpur akibat pendangkalan sungai di sekitar intake", "Memberi gemuk atau pelumas pada katup dan pintu air"]}, {"k": "FM.08-TU-03", "n": "Cek pompa, genset & panel Intake Darurat", "j": "Pemeliharaan Rutin M&E Intake Darurat Saluran Irigasi", "g": "Intake Darurat", "p": "M", "x": 3, "t": "r", "tim": "me", "no": null, "a": ["Membersihkan dan memeriksa kebocoran pada pompa", "Membersihkan genset (power supply utama / stand by)", "Memeriksa instrumen kelistrikan / panel kontrol indikator (visual)"]}, {"k": "FM.08-TU-04", "n": "Uji kinerja pompa & genset Intake Darurat (bulanan)", "j": "Pemeliharaan Berkala M&E Intake Darurat Saluran Irigasi", "g": "Intake Darurat", "p": "B", "x": 1, "t": "b", "tim": "me", "no": null, "a": ["Mengecek kinerja operasi pompa secara menyeluruh (debit, getaran, suhu)", "Test run genset / pemanasan rutin mesin", "Pengecekan motor pompa dan panel kontrol listrik"]}, {"k": "FM.08-TRS-15", "n": "Tanggap darurat gangguan air baku", "j": "Tanggap Darurat Penanggulangan Gangguan Air Baku", "g": "Tanggap Darurat", "p": "I", "x": 0, "t": "d", "tim": "semua", "no": null, "a": ["Menginformasikan adanya gangguan air baku ke bagian terkait", "Melaksanakan rapat koordinasi internal maupun eksternal", "Menyiapkan peralatan dan perlengkapan penanggulangan darurat"]}, {"k": "FM.08-KBR-01", "n": "Kebersihan pos Intake: halaman, pipa, screen luar, buang sampah", "j": "Kebersihan Harian Intake Mandikapau · Shift Pagi (luar ruang)", "g": "Kebersihan Intake", "p": "H", "x": 0, "t": "k", "tim": "intake", "no": ["1.2", "1.3", "1.7"], "a": ["Membersihkan sekitaran halaman rumah jaga, pipa transmisi, dan tutup manhole pompa", "Membersihkan screen luar air baku dan kolam penampungan air baku", "Membuang sampah dari bak sampah ke TPA (tempat pembuangan sampah) terdekat"]}, {"k": "FM.08-KBR-02", "n": "Kebersihan Intake: ruang panel, WC, genset, kubikal", "j": "Kebersihan Harian Intake Mandikapau · Shift Siang (panel & genset)", "g": "Kebersihan Intake", "p": "H", "x": 0, "t": "k", "tim": "intake", "no": ["2.1", "2.2", "2.3", "2.4", "2.5", "2.6", "3.1", "3.2"], "a": ["Membersihkan ruangan panel pompa, termasuk bagian dalam panel pompa yang sedang tidak dinyalakan, dan plafon ruangan", "Membersihkan WC di ruangan panel pompa", "Membersihkan ruangan genset (mesin dan tangki solar) dan plafon ruangan", "Membersihkan jendela, kusen, dan kaca ruangan panel pompa", "Membersihkan halaman ruangan panel pompa dan genset, serta halaman belakangnya", "Membersihkan ruangan kubikal dan plafon ruangan", "Berkala: merondap/membersihkan rumput di sekitar Intake Mandikapau bila rumput sudah banyak", "Berkala: mencuci dan menjemur karpet, alas istirahat, keset, rompi, helm safety, sepatu bot, dan alas tidur"]}, {"k": "FM.08-KBR-03", "n": "Kebersihan Intake: rumah jaga, kaca, meja, tempat makan", "j": "Kebersihan Harian Intake Mandikapau · Shift Malam (dalam ruang)", "g": "Kebersihan Intake", "p": "H", "x": 0, "t": "k", "tim": "intake", "no": ["1.1", "1.4", "1.5", "1.6"], "a": ["Membersihkan ruang rumah jaga, termasuk WC, gudang, dan plafon ruangan", "Membersihkan jendela, kusen, dan kaca rumah jaga", "Membersihkan TV, meja, tempat absen, dan meja kerja", "Mencuci tempat makan dan minum"]}, {"k": "FM.08-KBR-04", "n": "Kebersihan pos BGT: halaman, pipa, bak valve, pagar, sampah", "j": "Kebersihan Harian BGT · Shift Pagi (luar ruang)", "g": "Kebersihan BGT", "p": "H", "x": 0, "t": "k", "tim": "bgt", "no": ["1.2", "1.3", "1.6", "1.7"], "a": ["Membersihkan halaman rumah jaga depan dan belakang, serta pipa transmisi", "Membersihkan bak valve di dalam dan di luar", "Membuang sampah dari bak sampah ke TPA (tempat pembuangan sampah) terdekat", "Membersihkan bagian depan pagar BGT"]}, {"k": "FM.08-KBR-05", "n": "Kebersihan BGT: ruang panel, genset, kubikal", "j": "Kebersihan Harian BGT · Shift Siang (panel & genset)", "g": "Kebersihan BGT", "p": "H", "x": 0, "t": "k", "tim": "bgt", "no": ["2.1", "2.2", "2.3", "2.4", "2.5", "3.1", "3.2"], "a": ["Membersihkan ruangan panel pompa, termasuk bagian dalam panel pompa yang sedang tidak dinyalakan, dan plafon ruangan", "Membersihkan ruangan genset (mesin dan tangki solar) dan plafon ruangan", "Membersihkan jendela, kusen, dan kaca ruangan panel pompa", "Membersihkan halaman ruangan panel pompa dan genset, serta halaman belakangnya", "Membersihkan ruangan kubikal dan plafon ruangan", "Berkala: merondap/membersihkan rumput di sekitar BGT bila rumput sudah banyak", "Berkala: mencuci dan menjemur karpet, alas istirahat, keset, rompi, helm safety, sepatu bot, dan alas tidur"]}, {"k": "FM.08-KBR-06", "n": "Kebersihan BGT: rumah jaga, kaca, tempat makan", "j": "Kebersihan Harian BGT · Shift Malam (dalam ruang)", "g": "Kebersihan BGT", "p": "H", "x": 0, "t": "k", "tim": "bgt", "no": ["1.1", "1.4", "1.5"], "a": ["Membersihkan ruangan rumah jaga, termasuk WC dan plafon ruangan", "Membersihkan jendela, kusen, dan kaca rumah jaga", "Mencuci tempat makan dan minum"]}];
+
+function pasangPemicuLaporan() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'laporanBulananOtomatis') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('laporanBulananOtomatis').timeBased().onMonthDay(3).atHour(6).inTimezone('Asia/Makassar').create();
+  return 'Pemicu laporan bulanan terpasang: tiap tanggal 3 pukul 06.00 WITA';
+}
+function laporanBulananOtomatis() {
+  var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);
+  return buatLaporanBulanan(Utilities.formatDate(d, 'Asia/Makassar', 'yyyy-MM'), true);
+}
+function ujiLaporanBulanan() { return buatLaporanBulanan(Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy-MM'), false); }  // uji: tidak menghapus foto
+
+function lbJadwal(f, bln, hariIni) {
+  if (f.p === 'I') return null;
+  var y = +bln.slice(0, 4), m = +bln.slice(5) - 1, akhir = new Date(y, m + 1, 0).getDate(), dua = function (n) { return ('0' + n).slice(-2); };
+  if (f.p === 'B') { var a = bln + '-' + dua(LB_MG[f.x][0]), b = bln + '-' + dua(Math.min(LB_MG[f.x][1], akhir)); return b < LB.mulai || a > hariIni ? 0 : 1; }
+  var n = 0;
+  for (var dd = 1; dd <= akhir; dd++) { var t = bln + '-' + dua(dd); if (t < LB.mulai || t >= hariIni) continue;
+    if (f.p === 'H' || (f.p === 'M' && ((new Date(y, m, dd).getDay() + 6) % 7) + 1 === f.x)) n++; }
+  return n;
+}
+function lbPilihFoto(f, L, n) {  // foto terbaik: diambil langsung (bukan galeri), ada GPS, berkas besar (tajam), temuan diutamakan, butir & tanggal beragam
+  var c = [];
+  L.forEach(function (x) { ((x.isi || {}).foto || []).forEach(function (z) { var m = /^p(\d+)$/.exec(z.s || ''), i = m ? +m[1] : -1;
+    var rusak = z.s === 'temuan' || (i >= 0 && ((x.isi.a || {})[i] === 'no'));
+    c.push({ id: z.id, s: z.s, i: i, t: x.t, p: x.p, rusak: rusak, sk: (z.gal ? 0 : 3) + (z.lat ? 2 : 0) + (rusak ? 2 : 0) + (i >= 0 || /^sesudah/.test(z.s) ? 1 : 0) }); }); });
+  c.sort(function (a, b) { return b.sk - a.sk; }); c = c.slice(0, 30);
+  c.forEach(function (o) { try { o.f = DriveApp.getFileById(o.id); if (o.f.isTrashed()) throw 0; o.sk += Math.min(3, o.f.getSize() / 150000); } catch (e) { o.sk = -99; } });
+  var pick = [];
+  while (pick.length < n) { var best = null, bs = -1e9;
+    c.forEach(function (o) { if (o.sk < -50 || pick.indexOf(o) >= 0) return;
+      var s = o.sk - (pick.some(function (q) { return q.i === o.i && o.i >= 0; }) ? 2 : 0) - (pick.some(function (q) { return q.t === o.t; }) ? 1.5 : 0) - (pick.some(function (q) { return q.s === o.s; }) ? 1 : 0);
+      if (s > bs) { bs = s; best = o; } });
+    if (!best) break; pick.push(best); }
+  return pick;
+}
+function lbGaya(p, o) { o = o || {}; var t = p.editAsText();
+  if (p.getText() !== '') { t.setFontFamily('Arial').setFontSize(o.sz || 11).setBold(!!o.b).setItalic(!!o.i).setForegroundColor(o.c || '#000000'); }
+  p.setLineSpacing(o.ls || 1.15).setSpacingBefore(o.sb || 0).setSpacingAfter(o.sa == null ? 4 : o.sa);
+  if (o.al) p.setAlignment(o.al); return p; }
+function lbTabel(b, head, rows, lebar, kiri) {
+  var t = b.appendTable([head].concat(rows)); t.setBorderColor('#8c9aa8').setBorderWidth(0.5);
+  for (var r = 0; r < t.getNumRows(); r++) { var row = t.getRow(r);
+    for (var c = 0; c < row.getNumCells(); c++) { var cell = row.getCell(c); cell.setPaddingTop(2).setPaddingBottom(2).setPaddingLeft(4).setPaddingRight(4).setVerticalAlignment(DocumentApp.VerticalAlignment.CENTER);
+      var p = cell.getChild(0).asParagraph();
+      lbGaya(p, { sz: 9, b: r === 0, ls: 1, sa: 0, al: r === 0 || (kiri || []).indexOf(c) < 0 ? DocumentApp.HorizontalAlignment.CENTER : DocumentApp.HorizontalAlignment.LEFT });
+      if (r === 0) cell.setBackgroundColor('#DCE6F1'); else if (c === 0) cell.setBackgroundColor('#F2F2F2'); } }
+  lebar.forEach(function (w, i) { t.setColumnWidth(i, w); });
+  return t;
+}
+function buatLaporanBulanan(bln, hapus) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), z = zona(ss), hariIni = Utilities.formatDate(new Date(), z, 'yyyy-MM-dd');
+  var log = tabLog(ss, 'Log_Laporan', ['Bulan', 'Dibuat', 'Word', 'PDF', 'Form SOP', 'Foto dimuat', 'Foto bulan ini', 'Status']);
+  if (hapus && log.getLastRow() > 1 && log.getRange(2, 1, log.getLastRow() - 1, 8).getDisplayValues().some(function (r) { return r[0] === bln && /Trash/.test(r[7]); })) return 'Laporan ' + bln + ' sudah dibuat sebelumnya';
+  var nBln = LB_BLN[+bln.slice(5) - 1] + ' ' + bln.slice(0, 4), D = [];
+  var sh = ss.getSheetByName(TAB_FORM);
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 11).getValues().forEach(function (r) {
+    if (!(r[0] instanceof Date) || Utilities.formatDate(r[0], z, 'yyyy-MM') !== bln) return; var isi = {}; try { isi = JSON.parse(r[8]); } catch (e) {}
+    D.push({ t: Utilities.formatDate(r[0], z, 'yyyy-MM-dd'), k: String(r[1]), shift: String(r[4]), p: String(r[5]), ring: String(r[6]), tem: String(r[7] || ''), isi: isi }); });
+  var per = function (k) { return D.filter(function (x) { return x.k === k; }).sort(function (a, b) { return a.t < b.t ? -1 : 1; }); };
+  var sop = LB_SOP.filter(function (f) { return f.t !== 'k'; }), kbr = LB_SOP.filter(function (f) { return f.t === 'k'; });
+  var totJ = 0, totT = 0, totTem = 0, totF = 0, nForm = 0;
+  var baris = sop.map(function (f) { var L = per(f.k), jd = lbJadwal(f, bln, hariIni), tg = {}, tem = 0, nf = 0;
+    L.forEach(function (x) { tg[x.t] = 1; var m = x.ring.match(/(\d+) temuan/); if (m) tem += +m[1]; nf += ((x.isi || {}).foto || []).length; });
+    var isi = f.p === 'H' ? Object.keys(tg).length : L.length, cap = jd ? Math.min(100, Math.round(isi / jd * 100)) : null;
+    if (jd) { totJ += jd; totT += Math.min(isi, jd); } totTem += tem; totF += nf; nForm += L.length;
+    return [f.k.replace('FM.08-', ''), f.n, LB_PER[f.p], jd == null ? '–' : String(jd), String(isi), cap == null ? '–' : cap + '%', String(tem)]; });
+  var bKbr = kbr.map(function (f) { var L = per(f.k), jd = lbJadwal(f, bln, hariIni), tg = {}; L.forEach(function (x) { tg[x.t] = 1; }); var n = Object.keys(tg).length;
+    return [f.k.replace('FM.08-', ''), f.n, String(jd), String(n), jd ? Math.min(100, Math.round(n / jd * 100)) + '%' : '–']; });
+  var capT = totJ ? Math.round(totT / totJ * 100) : null;
+  // ---- dokumen dari templat (footer "Halaman x dari y" sudah ada di templat) ----
+  var out = DriveApp.getFolderById(LB.folder), nama = 'Laporan Bulanan Pemeliharaan SPAM - ' + nBln;
+  [nama, nama + '.pdf', nama + '.docx'].forEach(function (nm) { var it = out.getFilesByName(nm); while (it.hasNext()) it.next().setTrashed(true); });
+  var salin = DriveApp.getFileById(LB.tpl).makeCopy(nama, out), doc = DocumentApp.openById(salin.getId()), b = doc.getBody();
+  b.setPageWidth(612).setPageHeight(936).setMarginLeft(85.04).setMarginRight(56.69).setMarginTop(42.5).setMarginBottom(42.5);
+  var ft = doc.getFooter(); if (ft) for (var q = 0; q < ft.getNumChildren(); q++) { var fp = ft.getChild(q); if (fp.getType() !== DocumentApp.ElementType.PARAGRAPH) continue;
+    fp = fp.asParagraph(); fp.editAsText().replaceText('\t', '     |     '); fp.setAlignment(DocumentApp.HorizontalAlignment.CENTER); if (fp.getText()) fp.editAsText().setFontFamily('Arial').setFontSize(8).setForegroundColor('#555555'); }
+  var p0 = b.getChild(0).asParagraph(), kop = p0.appendInlineImage(DriveApp.getFileById(LB.kop).getBlob()), lebarIsi = 612 - 85.04 - 56.69;
+  kop.setHeight(Math.round(lebarIsi * kop.getHeight() / kop.getWidth())).setWidth(Math.round(lebarIsi)); p0.setAlignment(DocumentApp.HorizontalAlignment.CENTER).setSpacingAfter(6);
+  var C = DocumentApp.HorizontalAlignment.CENTER, J = DocumentApp.HorizontalAlignment.JUSTIFY;
+  lbGaya(b.appendParagraph('LAPORAN BULANAN PEMELIHARAAN SPAM'), { sz: 12, b: 1, al: C, sa: 0, sb: 6 });
+  lbGaya(b.appendParagraph('Operasi dan Pemeliharaan Transmisi Air Baku SPAM Regional Banjarbakula'), { sz: 11, al: C, sa: 0 });
+  lbGaya(b.appendParagraph('Bulan ' + nBln), { sz: 11, b: 1, al: C, sa: 2 });
+  b.appendHorizontalRule();
+  lbGaya(b.appendParagraph('A. Ringkasan'), { b: 1, sb: 6 });
+  lbGaya(b.appendParagraph('Selama bulan ' + nBln + ' tercatat ' + nForm + ' form SOP pemeliharaan yang diisi operator melalui aplikasi OPS Bakula' +
+    (capT == null ? '' : ', dengan capaian pelaksanaan sesuai jadwal sebesar ' + capT + '%') + '. Ditemukan ' + totTem + ' kondisi tidak baik/rusak yang memerlukan tindak lanjut, dan terkumpul ' + totF +
+    ' foto bukti pekerjaan. Jadwal dihitung sejak SOP berlaku tanggal 3 Desember 2026.'), { al: J });
+  lbGaya(b.appendParagraph('B. Capaian Jadwal Form SOP Pemeliharaan'), { b: 1, sb: 6 });
+  lbTabel(b, ['Kode', 'Pekerjaan', 'Periode', 'Jadwal', 'Terisi', 'Capaian', 'Temuan'], baris, [52, 190, 58, 44, 42, 46, 38], [1]);
+  lbGaya(b.appendParagraph('C. Kebersihan Pos Intake dan BGT'), { b: 1, sb: 8 });
+  lbTabel(b, ['Kode', 'Kebersihan', 'Jadwal (hari)', 'Terisi', 'Capaian'], bKbr, [52, 250, 62, 52, 54], [1]);
+  lbGaya(b.appendParagraph('D. Temuan dan Tindak Lanjut'), { b: 1, sb: 8 });
+  var tem = D.filter(function (x) { return x.tem && !/-KBR-/.test(x.k); });
+  if (!tem.length) lbGaya(b.appendParagraph('Tidak ada temuan kerusakan pada bulan ini.'), {});
+  else lbTabel(b, ['Tanggal', 'Form', 'Temuan / kondisi', 'Petugas'], tem.map(function (x) { return [x.t.slice(8) + '/' + x.t.slice(5, 7), x.k.replace('FM.08-', ''), x.tem.replace(/\n/g, '; '), x.p]; }), [46, 52, 280, 92], [2, 3]);
+  lbGaya(b.appendParagraph('E. Dokumentasi Pelaksanaan (foto terpilih)'), { b: 1, sb: 8 });
+  lbGaya(b.appendParagraph('Foto dipilih otomatis dari foto bukti operator: diambil langsung dari kamera, memiliki koordinat GPS, paling tajam, dan mewakili butir serta tanggal yang berbeda; temuan kerusakan diutamakan.'), { sz: 9, i: 1, c: '#444444', al: J });
+  var nFoto = 0, adaFoto = D.some(function (x) { return ((x.isi || {}).foto || []).length; });
+  LB_SOP.forEach(function (f) { var L = per(f.k); if (!L.length) return; var pk = lbPilihFoto(f, L, f.t === 'k' ? 1 : 4); if (!pk.length) return;
+    lbGaya(b.appendParagraph(f.k.replace('FM.08-', '') + ' · ' + f.j + ' (' + f.g + ')'), { sz: 10, b: 1, sb: 6, sa: 2 });
+    var sel = []; for (var i = 0; i < pk.length; i += 2) sel.push([' ', ' ']);
+    var t = b.appendTable(sel); t.setBorderWidth(0);
+    pk.forEach(function (o, j) { var cell = t.getRow(Math.floor(j / 2)).getCell(j % 2), p = cell.getChild(0).asParagraph(); p.setText('');
+      try { var im = p.appendInlineImage(o.f.getBlob()), w = 228; im.setHeight(Math.round(w * im.getHeight() / im.getWidth())).setWidth(w); } catch (e) { return; }
+      p.setAlignment(C); nFoto++;
+      var bt = o.i >= 0 ? 'Butir ' + (f.no ? f.no[o.i] : o.i + 1) + ': ' + String(f.a[o.i] || '').slice(0, 70) : ({ sebelum: 'Sebelum dikerjakan', sesudah: 'Sesudah dikerjakan', sesudah2: 'Sesudah dikerjakan', temuan: 'Temuan' }[o.s] || o.s);
+      lbGaya(cell.appendParagraph('Foto ' + nFoto + '. ' + bt + (o.rusak ? ' (temuan)' : '') + ' — ' + o.t.slice(8) + '/' + o.t.slice(5, 7) + '/' + o.t.slice(0, 4) + ', ' + o.p), { sz: 8, i: 1, al: C, ls: 1, sa: 4 }); });
+    for (var r = 0; r < t.getNumRows(); r++) for (var c2 = 0; c2 < 2; c2++) t.getRow(r).getCell(c2).setPaddingLeft(2).setPaddingRight(2);
+    t.setColumnWidth(0, 235).setColumnWidth(1, 235); });
+  if (!nFoto) lbGaya(b.appendParagraph('Belum ada foto bukti pada bulan ini.'), {});
+  lbGaya(b.appendParagraph('Demikian laporan ini disusun sebagai bahan evaluasi kinerja operasi dan pemeliharaan SPAM. Foto bukti selengkapnya telah diarsipkan; yang dimuat dalam laporan ini adalah foto terpilih yang paling mewakili pelaksanaan pekerjaan.'), { al: J, sb: 10 });
+  var tgl = Utilities.formatDate(new Date(), z, 'd') + ' ' + LB_BLN[+Utilities.formatDate(new Date(), z, 'M') - 1] + ' ' + Utilities.formatDate(new Date(), z, 'yyyy');
+  var kanan = LB.kanan.slice(); kanan[0] = 'Banjarbaru, ' + tgl;
+  var tt = b.appendTable([[' ', ' ']]); tt.setBorderWidth(0); tt.setColumnWidth(0, 235).setColumnWidth(1, 235);
+  [LB.kiri, kanan].forEach(function (L, ci) { var cell = tt.getRow(0).getCell(ci); cell.getChild(0).asParagraph().setText(L[0] || ' ');
+    lbGaya(cell.getChild(0).asParagraph(), { al: C, sa: 0, sb: 36 });
+    lbGaya(cell.appendParagraph(L[1]), { al: C, sa: 0 });
+    lbGaya(cell.appendParagraph(' '), { al: C, sa: 0, sb: 48 });
+    var nm = cell.appendParagraph(L[2]); lbGaya(nm, { b: 1, al: C, sa: 0 }); nm.editAsText().setUnderline(true);
+    if (L[3]) lbGaya(cell.appendParagraph(L[3]), { al: C, sa: 0 }); });
+  doc.saveAndClose();
+  // ---- ekspor Word + PDF, hapus salinan Google Doc ----
+  var pdf = out.createFile(salin.getAs('application/pdf').setName(nama + '.pdf'));
+  var docx = out.createFile(UrlFetchApp.fetch('https://docs.google.com/document/d/' + salin.getId() + '/export?format=docx', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } }).getBlob().setName(nama + '.docx'));
+  salin.setTrashed(true);
+  // ---- buang folder foto bulan ini ke Trash (hanya bila laporan sudah tersimpan) ----
+  var status = 'Laporan dibuat (uji, foto tidak dihapus)', fb = folderFoto().getFoldersByName(bln), nBulan = 0;
+  if (hapus) {
+    if (pdf.getSize() < 5000 || (adaFoto && !nFoto)) status = 'GAGAL: laporan/foto tidak lengkap, foto TIDAK dihapus';
+    else { status = 'Laporan dibuat; folder foto ' + bln + ' tidak ada';
+      while (fb.hasNext()) { var fol = fb.next(), it = fol.getFiles(), sub = fol.getFolders(); while (sub.hasNext()) { var sf = sub.next().getFiles(); while (sf.hasNext()) { sf.next(); nBulan++; } } while (it.hasNext()) { it.next(); nBulan++; }
+        fol.setTrashed(true); status = 'Laporan dibuat; folder foto ' + bln + ' (' + nBulan + ' foto) dibuang ke Trash'; } } }
+  log.appendRow([bln, new Date(), docx.getUrl(), pdf.getUrl(), nForm, nFoto, nBulan || '', status]);
+  try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'OPS Bakula: Laporan Bulanan Pemeliharaan SPAM ' + nBln,
+    'Laporan bulanan sudah dibuat otomatis.\n\nWord: ' + docx.getUrl() + '\nPDF: ' + pdf.getUrl() + '\n\nForm SOP: ' + nForm + ' · foto dimuat: ' + nFoto + '\nStatus: ' + status +
+    '\n\nFolder foto yang dibuang masih bisa dipulihkan dari Trash Google Drive selama 30 hari.'); } catch (e) {}
+  return status + ' · ' + pdf.getUrl();
+}
