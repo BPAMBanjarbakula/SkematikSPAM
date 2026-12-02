@@ -5368,8 +5368,8 @@ function render(){
   const MS = []; { const d = new Date(); for (let i = 2; i >= 0; i--){ const x = new Date(d.getFullYear(), d.getMonth()-i, 1); MS.push(iso(x).slice(0,7)); } }
   const okRange = (k,a,b) => Object.keys(done[k] || {}).some(t => t >= a && t <= b);
   let eM = 0, nM = 0;
-  const wc = (f,w) => { const due = plus(w, f.hr-1), end = plus(w,6); if (end < MULAI) return "na"; const ok = okRange(f.k, w, end); if (ok) return "ok"; return hari <= end ? (hari < due ? "na" : "pd") : "no"; };
-  const mc = (f,m) => { const a = m + "-01", b = m + "-31", s = m + "-" + String([1,8,15,22][f.mg-1]).padStart(2,"0"); if (b < MULAI) return "na"; if (okRange(f.k,a,b)) return "ok"; return hari.slice(0,7) === m ? (hari < s ? "na" : "pd") : "no"; };
+  const wc = (f,w) => { const due = plus(w, f.hr-1), end = plus(w,6), ok = okRange(f.k, w, end); if (!ok && due < MULAI) return "na"; if (ok) return "ok"; return hari <= end ? (hari < due ? "na" : "pd") : "no"; };
+  const mc = (f,m) => { const a = m + "-01", b = m + "-31", s = m + "-" + String([1,8,15,22][f.mg-1]).padStart(2,"0"); const ok = okRange(f.k,a,b), we = m + "-" + String([7,14,21,31][f.mg-1]).padStart(2,"0"); if (ok) return "ok"; if (we < MULAI) return "na"; return hari.slice(0,7) === m ? (hari < s ? "na" : "pd") : "no"; };
   const Mf = F.filter(f => f.p === "M"), Bf = F.filter(f => f.p === "B");
   Mf.forEach(f => W.forEach(w => { const c = wc(f,w); if (c === "ok" || c === "no"){ eM++; if (c === "ok") nM++; } }));
   Bf.forEach(f => MS.forEach(m => { const c = mc(f,m); if (c === "ok" || c === "no"){ eM++; if (c === "ok") nM++; } }));
