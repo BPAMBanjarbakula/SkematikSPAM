@@ -509,7 +509,7 @@ function gantiPin(ss, p, akun) {
 // analisa hidrologi & hidrometri (AWLR, logger debit, hujan, debit sungai), kesimpulan, dokumentasi foto; menyimpan PDF ke Drive › 01 BPAM Banjarbakula › 2026 › Dokumen Lainnya › Laporan Bulanan Pemeliharaan SPAM (OPS Bakula),
 // lalu membuang folder foto yang sudah berumur 6 bulan ke Trash (bisa dipulihkan 30 hari). Jejak dicatat di tab Log_Laporan.
 var LB = { folder: '1h5hByIYkzxPKKkF-3LpDdZRYqLOfIjTY', kop: '1oWLJ9QxyZaNxGQbZkS4ZENQdcVh3LI5Q', tpl: '19egoCjQFsftDzN5mN9reZpy3-wzfOvQAdlI7X-FRl3I', mulai: '2026-12-03',
-  ttdAde: '1-JgDN51F-AgDM9Gco-ARlEmh3Hvh81LF',   // TTD Ade Nafis Prawira - laporan (natural).png
+  ttdAde: '1Hsv62eXUy_RXw1EE9dPepOscQIGacuT4',   // TTD Ade Nafis Prawira - laporan (natural).png
   ttdWahidah: '1_1Srlk6kyNwgVLfjEEKgrZvuxDokmF8a',   // TTD Wahidah - laporan (natural).png
   kiri: ['Mengetahui,', 'Kepala Seksi Distribusi', 'WAHIDAH, S.A.P.', 'NIP. 19770105 199703 2 002'],
   kanan: ['Disusun oleh,', 'Pengelola Sumber Daya Air Ahli Pertama', 'ADE NAFIS PRAWIRA, S.T.', 'NIP. 19980618 202421 1 008'],
@@ -625,6 +625,25 @@ function lbHidro(bln, hariIni) {   // hujan (Open-Meteo arsip), debit sungai (Gl
   if (csv) csv.split(/\r?\n/).slice(1).forEach(function (ln) { var c = ln.split(','); if (!c[0] || c[0] < t0 || c[0] > t1) return;
     var dn = lbNum(c[1]), pm = lbNum(c[10]); if (dn !== null) { H.dn.push(dn); H.volDn += lbNum(c[5]) || dn * 86.4; } if (pm !== null) { H.pm.push(pm); H.volPm += lbNum(c[14]) || pm * 86.4; } H.hariLogger++; });
   return H;
+}
+// Kerapian halaman lewat Docs API (Layanan lanjutan "Docs"): baris tabel tidak terbelah, judul tabel berulang,
+// judul bab/sub dan kalimat sebelum tabel menempel ke isi sesudahnya (tidak yatim di bawah halaman).
+function lbRapiHalaman(id) {
+  if (typeof Docs === 'undefined') return;
+  try {
+    var isi = Docs.Documents.get(id).body.content || [], req = [];
+    isi.forEach(function (el, i) {
+      if (el.table) { var loc = { index: el.startIndex };
+        req.push({ updateTableRowStyle: { tableStartLocation: loc, tableRowStyle: { preventOverflow: true }, fields: 'preventOverflow' } });
+        if (el.table.rows > 2) req.push({ pinTableHeaderRows: { tableStartLocation: loc, pinnedHeaderRowsCount: 1 } });
+        return; }
+      if (!el.paragraph) return;
+      var tx = (el.paragraph.elements || []).map(function (e) { return e.textRun ? e.textRun.content : ''; }).join('').trim(), nx = isi[i + 1] || {};
+      var judul = /^[IVX]+\. [A-Z]/.test(tx) || /^[A-F]\. \S/.test(tx) || /^[A-Z]{2,3}-\d+ · /.test(tx) || /^Demikian laporan/.test(tx);
+      if (judul || (nx.table && tx)) req.push({ updateParagraphStyle: { range: { startIndex: el.startIndex, endIndex: el.endIndex }, paragraphStyle: { keepWithNext: true, keepLinesTogether: true }, fields: 'keepWithNext,keepLinesTogether' } });
+    });
+    if (req.length) Docs.Documents.batchUpdate({ requests: req }, id);
+  } catch (e) { Logger.log('Rapi halaman gagal: ' + e); }
 }
 function lbPoin(b, teks, o) { var li = b.appendListItem(teks); li.setGlyphType(DocumentApp.GlyphType.BULLET); lbGaya(li, o || { sa: 2 }); li.setIndentStart(18).setIndentFirstLine(6); return li; }
 
@@ -762,6 +781,7 @@ function buatLaporanBulanan(bln, hapus) {
     if (L[3]) { var np = cell.appendParagraph(L[3]); lbGaya(np, { al: C, sa: 0 }); np.editAsText().setUnderline(false); } });
   var akhirP = b.getChild(b.getNumChildren() - 1); if (akhirP.getType() === DocumentApp.ElementType.PARAGRAPH) { akhirP = akhirP.asParagraph(); akhirP.setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1); if (!akhirP.getText()) { akhirP.setText(' '); akhirP.editAsText().setFontSize(1); } }
   doc.saveAndClose();
+  lbRapiHalaman(salin.getId());
   // ---- simpan PDF saja; salinan Google Doc dibuang ----
   var pdf = out.createFile(salin.getAs('application/pdf').setName(nama + '.pdf'));
   salin.setTrashed(true);
