@@ -3963,7 +3963,7 @@ document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
     <button class="anlx" id="anlX" aria-label="Tutup"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
     <div class="anlhd"><span class="anlic"><svg class="i" aria-hidden="true"><use href="#i-drop"/></svg></span><div><h2 id="anlT">Analisa Air Baku</h2><p>Intake Bendung Karang Intan · Sungai Riam Kanan</p></div></div>
     <div class="anlbd">
-      <div class="anltabs" role="tablist"><button role="tab" data-t="h" class="on">Hidrologi <span class="lv">LIVE</span></button><button role="tab" data-t="q">Kualitas air baku</button><button role="tab" data-t="k">Ketersediaan air baku</button><button role="tab" data-t="g">Geoteknik &amp; lereng</button><button role="tab" data-t="s" hidden>Sumber data</button><button role="tab" data-t="l">Analisa lainnya</button></div>
+      <div class="anltabs" role="tablist"><button role="tab" data-t="h" class="on">Hidrologi <span class="lv">LIVE</span></button><button role="tab" data-t="q">Kualitas air baku</button><button role="tab" data-t="k">Ketersediaan air baku</button><button role="tab" data-t="o">Pemeliharaan <span class="lv">LIVE</span></button><button role="tab" data-t="g">Geoteknik &amp; lereng</button><button role="tab" data-t="s" hidden>Sumber data</button><button role="tab" data-t="l">Analisa lainnya</button></div>
       <div class="anlpane" data-p="h">
         <div id="hyW"></div>
         <div class="hysum" id="hyS"><div class="hyst"><span class="hydot"></span><b>Memuat kondisi…</b></div><ul></ul><div class="hyupd" id="hyU">Mengambil data live…</div><p class="srcx" style="margin:6px 0 0"><b>Sumber:</b> AWLR & ARR BWS Kalimantan III, BMKG, model GloFAS/Open-Meteo.</p></div>
@@ -4036,6 +4036,25 @@ document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
         <div id="kq25t"></div>
         <details class="hytek"><summary>Penjelasan teknis</summary><p>Data: LHU PT Sucofindo air curah titik serah (satu sampel per bulan, Jan–Des 2025, 18 parameter Permenkes 2/2023) dan rekap bulanan Laboratorium IPA BPAM (rata-rata lembar harian air baku, Reservoir 1 = IPA 1 250 L/dtk melayani OT3/OT4, Reservoir 2 = IPA 2 500 L/dtk melayani OT1/OT2). Nilai di bawah batas deteksi (&lt;) dihitung memenuhi. Efisiensi penurunan kekeruhan = 1 − (rata-rata reservoir / rata-rata air baku). Peluruhan klor dihitung dari sisa klor reservoir ke titik serah pada bulan yang sama; peluruhan ke Guntung Manggis dan Bati-Bati rata-rata <span id="k5dec">–</span>, konsisten dengan waktu tinggal panjang dan kebutuhan klor dinding pipa (biofilm). Kelebihan klor di Pinus II menunjukkan titik itu menerima air yang belum sempat bereaksi (dekat titik pembubuhan) atau dosis yang dinaikkan untuk mengejar ujung jaringan. Jarak = jarak garis lurus dari IPA Pinus, bukan panjang pipa. Data yang sama dipakai di Tabel III.9 RPAM 2025.</p></details>
         <p class="anlsrc">Sumber: rekap kualitas air Lab BPAM (Google Sheet), Laporan Kualitas Air BPAM Mei 2026, LHU BBLKM air baku Jan–Jun 2026, Sucofindo. Baku mutu Permenkes 2/2023 dan PP 22/2021 kelas 1. <a href="https://docs.google.com/spreadsheets/d/1rXplhdV1Ltvoiaja1MLBJc3d5ONfdWf_U2JUIEZGQuA/htmlview" target="_blank" rel="noopener">Buka sheet ↗</a></p>
+      </div>
+      <div class="anlpane" data-p="o" hidden>
+        <div class="hysum" id="omS"><div class="hyst"><span class="hydot"></span><b>Memuat rekap pemeliharaan…</b></div><ul></ul><div class="hyupd" id="omU"></div><p class="srcx" style="margin:6px 0 0"><b>Sumber:</b> aplikasi operator OPS Bakula (Form SOP 2026 dan logsheet per jam), diperbarui otomatis. Tanpa nama petugas.</p></div>
+        <div class="anlkpi" id="omK"><div><b>–</b><span>Tugas terjadwal dikerjakan, 7 hari</span></div><div><b>–</b><span>Tugas terjadwal dikerjakan, 30 hari</span></div><div><b>–</b><span>Temuan kerusakan, 30 hari</span></div><div><b>–</b><span>Kejadian/gangguan, 30 hari</span></div></div>
+        <h3>1. Jadwal pemeliharaan: siapa, kapan <span class="hyb">SOP 2026</span></h3>
+        <div class="hyart"><b>Cara membaca:</b> setiap pekerjaan punya shift dan jam tetap agar operator tidak bingung. Pagi untuk pekerjaan luar ruang (sampah bar screen, patroli pipa, berkala), Siang untuk cek mesin dan genset sebelum pukul 17.00, Malam hanya pencatatan dan tanggap darurat.</div>
+        <div id="omJ"></div>
+        <h3>2. Pekerjaan harian, 30 hari terakhir <span class="hyb">LIVE</span></h3>
+        <div class="hyart" id="omA2"><b>Artinya:</b> memuat…</div>
+        <div id="omH"></div>
+        <h3>3. Pekerjaan mingguan dan bulanan <span class="hyb">LIVE</span></h3>
+        <div id="omM"></div>
+        <h3>4. Apakah pemeliharaan berpengaruh ke operasi? <span class="hyb es">ANALISA</span></h3>
+        <div class="hyart" id="omA4"><b>Artinya:</b> memuat…</div>
+        <div id="omC"></div>
+        <details class="hytek"><summary>Penjelasan teknis</summary><p>Perbandingan rata-rata harian dari logsheet per jam (arus pompa dan debit) antara hari ketika form pemeliharaan rutin dikirim dan hari ketika tidak dikirim, dihitung sejak aplikasi dipakai (2 Desember 2026). Korelasi Pearson (r) dihitung antara persentase tugas harian yang dikerjakan dan jumlah kejadian/gangguan yang dilaporkan pada hari yang sama. Analisa hanya ditampilkan bila tiap kelompok berisi minimal 7 hari. Korelasi menunjukkan hubungan, belum tentu sebab-akibat: hujan deras, misalnya, bisa menambah sampah sekaligus menurunkan debit. Data agregat diambil maksimal 45 hari terakhir dan disimpan sementara 5 menit di server.</p></details>
+        <h3>5. Temuan dan kejadian terakhir</h3>
+        <div id="omT"></div>
+        <p class="anlsrc">Sumber: Google Sheet "Logsheet Operasional Intake dan BGT" (tab Input_FormSOP, Input_Intake, Input_Darurat, Input_BGT, Kejadian) melalui aplikasi OPS Bakula. Jadwal mengikuti POS.08 BPAM Banjarbakula Edisi 1 (4 September 2026) dan IK.09 terkait.</p>
       </div>
       <div class="anlpane" data-p="s" hidden>
         <p class="anllead">Semua data yang dipakai GeoSPAM, dikelompokkan menurut instansi sumbernya. Tekan <b>Lihat data</b> untuk melihat angkanya, atau <b>CSV</b> untuk mengunduh (bisa dibuka di Excel). Label: <span class="bd">LIVE</span> = alat ukur otomatis, <span class="bd lab">LAB</span> = hasil laboratorium, <span class="bd pub">BMKG</span> = data resmi BMKG, <span class="bd es">ESTIMASI</span> = keluaran model.</p>
@@ -4243,11 +4262,11 @@ window.anlOpen = function(){ const m = document.getElementById("anl"); m.hidden 
   addEventListener("resize", () => { if (!m.hidden && sm) sm.invalidateSize(); });
   if (location.hash === "#skematik" || location.hash === "#skematik-batola") { if (location.hash === "#skematik-batola") show("B"); setTimeout(() => { window.closeIntro && window.closeIntro(true); window.skemOpen(); }, 400); }
 })();
-(function(){ const m = document.getElementById("anl"), close = () => { m.hidden = true; document.body.style.overflow = ""; if (/^#(analisa|hidrologi|kualitas|ketersediaan|geoteknik|analisa-lain|sumber-data)/.test(location.hash)) try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){} };
+(function(){ const m = document.getElementById("anl"), close = () => { m.hidden = true; document.body.style.overflow = ""; if (/^#(analisa|hidrologi|kualitas|ketersediaan|pemeliharaan|geoteknik|analisa-lain|sumber-data)/.test(location.hash)) try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){} };
   window.anlClose = close;
   document.getElementById("anlX").onclick = close; m.addEventListener("click", e => { if (e.target === m) close(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !m.hidden) close(); });
-  const H2T = {hidrologi:"h", kualitas:"q", ketersediaan:"k", geoteknik:"g", "analisa-lain":"l", "sumber-data":"s", analisa:"h"}, hm = /[#?&](hidrologi|kualitas|ketersediaan|geoteknik|analisa-lain|sumber-data|analisa)\b/.exec(location.href);
+  const H2T = {hidrologi:"h", kualitas:"q", ketersediaan:"k", geoteknik:"g", pemeliharaan:"o", "analisa-lain":"l", "sumber-data":"s", analisa:"h"}, hm = /[#?&](hidrologi|kualitas|ketersediaan|pemeliharaan|geoteknik|analisa-lain|sumber-data|analisa)\b/.exec(location.href);
   if (hm) setTimeout(() => window.anlOpen(H2T[hm[1]]), 800); })();
 </script>
 <script>/* BMKG & satelit: peringatan dini cuaca (nowcast), gempa terkini, lapisan awan hujan Himawari-9 */
@@ -4626,7 +4645,7 @@ window.anlOpen = function(){ const m = document.getElementById("anl"); m.hidden 
   // tab + buka panel
   const tabs = document.querySelectorAll(".anltabs button");
   tabs.forEach(b => b.onclick = () => { tabs.forEach(x => x.classList.toggle("on", x === b)); document.querySelectorAll(".anlpane").forEach(p => p.hidden = p.dataset.p !== b.dataset.t); if (b.dataset.t === "h") refresh(); if (b.dataset.t === "q" && window.kqOpen) window.kqOpen(); });
-  const T2H = {h:"hidrologi", q:"kualitas", k:"ketersediaan", g:"geoteknik", s:"sumber-data", l:"analisa-lain"};
+  const T2H = {h:"hidrologi", q:"kualitas", k:"ketersediaan", o:"pemeliharaan", g:"geoteknik", s:"sumber-data", l:"analisa-lain"};
   tabs.forEach(b => b.addEventListener("click", () => { try{ history.replaceState(null, "", location.pathname + location.search + "#" + T2H[b.dataset.t]); if (b.dataset.t !== "l" && b.dataset.t !== "s") localStorage.setItem("bpam_anl_tab", b.dataset.t); }catch(e){} }));
   document.querySelectorAll(".anlgo [data-go]").forEach(b => b.onclick = () => { const g = b.dataset.go; if (g === "src"){ document.querySelector('.anltabs [data-t="s"]').click(); return; } window.anlClose();
     setTimeout(() => { if (g === "nrc") window.nrcOpen && window.nrcOpen(); else if (g === "tele"){ const t = document.getElementById("tele"); t && t.classList.remove("min"); }
@@ -4639,7 +4658,7 @@ window.anlOpen = function(){ const m = document.getElementById("anl"); m.hidden 
   // status hidrologi live di kartu tampilan awal
   let nI = 0; const iv = setInterval(() => { const a = window.__awlr && window.__awlr.last, e = document.getElementById("ianH"); if (++nI > 40) clearInterval(iv); if (!a || !e || !window.__lvStat) return;
     e.textContent = window.__lvStat(a.v)[1].split(" –")[0] + " · " + a.v.toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2}) + " m"; clearInterval(iv); }, 1500);
-  const o = window.anlOpen; window.anlOpen = function(t){ o(); const want = ["k","q","g","l","s"].includes(t) ? t : "h"; const b = document.querySelector(`.anltabs button[data-t="${want}"]`); b && b.click(); };
+  const o = window.anlOpen; window.anlOpen = function(t){ o(); const want = ["k","q","o","g","l","s"].includes(t) ? t : "h"; const b = document.querySelector(`.anltabs button[data-t="${want}"]`); b && b.click(); };
 })();
 </script>
 <script>/* Panel Kualitas air: rekap Lab BPAM (harian), offtaker (mingguan), lab eksternal BBLKM & Sucofindo — dibaca dari Google Sheet */
@@ -5284,6 +5303,116 @@ function render(){
 }
 const pane = document.querySelector('.anlpane[data-p="q"]');
 if (pane){ new MutationObserver(() => { if (!pane.hidden) render(); }).observe(pane, {attributes:true, attributeFilter:["hidden"]}); if (!pane.hidden) render(); }
+})();
+</script>
+<style>
+.omtb{width:100%;border-collapse:collapse;font-size:12.5px;margin:4px 0 10px}.omtb th,.omtb td{padding:6px 7px;border-bottom:1px solid #e3ebf2;text-align:left;vertical-align:top}.omtb th{font-size:11.5px;color:#5c6b7a;font-weight:700;background:#f4f8fb}
+.omtb td small{color:#7a8794}.omsh{display:inline-block;font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 6px;color:#fff}.omsh.P{background:#1c7ed6}.omsh.S{background:#e8590c}.omsh.I{background:#868e96}
+.omhm{display:grid;gap:2px;align-items:center;font-size:11.5px;margin:4px 0 6px;overflow-x:auto}.omhm .l{white-space:nowrap;padding-right:6px;color:#1c2b3a}.omhm i{display:block;height:16px;border-radius:3px;background:#e9ecef}
+.omhm i.ok{background:#2f9e44}.omhm i.no{background:#e03131}.omhm i.pd{background:#fab005}.omhm i.na{background:#f1f3f5}.omhm .d{font-size:9.5px;color:#7a8794;text-align:center}
+.omlg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:#5c6b7a;margin:0 0 10px}.omlg span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:var(--c)}
+.omcg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin:6px 0 8px}.omc{border:1px solid #d0ebff;background:#f8fbfe;border-radius:12px;padding:10px 12px;font-size:12.8px;line-height:1.45}.omc h5{margin:0 0 6px;font-size:13px;color:#0b5cad}.omc .v{font-size:18px;font-weight:800;color:#1c2b3a}.omc .m{color:#7a8794;font-size:11.5px}
+body.dark .omtb th{background:#122238;color:#9fb3c8}body.dark .omtb td,body.dark .omtb th{border-color:#1e3550}body.dark .omhm .l{color:#dbe8f5}body.dark .omhm i{background:#22344a}body.dark .omhm i.na{background:#18283c}body.dark .omc{background:#122238;border-color:#1e3550;color:#dbe8f5}body.dark .omc h5{color:#66d9e8}body.dark .omc .v{color:#fff}body.dark .omlg{color:#9fb3c8}
+</style>
+<script>/* Panel Operasi & Pemeliharaan: rekap Form SOP 2026 + logsheet dari OPS Bakula (agregat tanpa nama, aksi rekap_publik) */
+(function(){
+const MULAI = "2026-12-02";
+const F = [ // jadwal sama dengan aplikasi operator (operator/app.js: SOP + PAND)
+  {k:"FM.08-TRS-03",n:"Rutin Intake Bendung (sampah bar screen, rumput, alat ukur)",g:"Intake Bendung",p:"H",sh:"P",jm:"08.15–09.30",o:"Operator Intake"},
+  {k:"FM.08-TRS-14",n:"Rutin BGT 1 (kebersihan, ventilasi, kebocoran)",g:"BGT 1",p:"H",sh:"P",jm:"08.30–09.30",o:"Operator BGT"},
+  {k:"FM.08-TRS-06",n:"Rutin Intake Darurat (sampah bar screen)",g:"Intake Darurat",p:"H",sh:"P",jm:"09.30–10.30",o:"Operator BGT"},
+  {k:"FM.08-TU-01",n:"Rutin M&E Intake Bendung (pompa, genset, panel)",g:"Intake Bendung",p:"M",hr:1,sh:"S",jm:"15.30–16.30",o:"Operator Intake"},
+  {k:"FM.08-TU-24",n:"Rutin M&E BGT 1 (alat ukur, pemanasan genset)",g:"BGT 1",p:"M",hr:1,sh:"S",jm:"15.30–16.30",o:"Operator BGT"},
+  {k:"FM.08-TRS-08",n:"Monitoring Pipa Transmisi (patroli, baca alat ukur)",g:"Pipa Transmisi",p:"M",hr:2,sh:"P",jm:"09.00–12.00",o:"Operator Intake"},
+  {k:"FM.08-TU-03",n:"Rutin M&E Intake Darurat",g:"Intake Darurat",p:"M",hr:3,sh:"S",jm:"15.30–16.30",o:"Operator BGT"},
+  {k:"FM.08-TRS-09",n:"Rutin Pipa Transmisi (bak katup, air valve)",g:"Pipa Transmisi",p:"M",hr:4,sh:"P",jm:"09.00–12.00",o:"Operator Intake"},
+  {k:"FM.08-TU-28",n:"Rutin M&E Pipa Transmisi (alat ukur jalur)",g:"Pipa Transmisi",p:"M",hr:4,sh:"P",jm:"09.00–12.00",o:"Operator Intake"},
+  {k:"FM.08-TU-02",n:"Berkala M&E Intake Bendung (kinerja pompa, genset)",g:"Intake Bendung",p:"B",mg:1,sh:"P",jm:"09.00–12.00",o:"Teknisi M&E + Koordinator"},
+  {k:"FM.08-TU-04",n:"Berkala M&E Intake Darurat",g:"Intake Darurat",p:"B",mg:1,sh:"P",jm:"13.00–15.00",o:"Teknisi M&E + Koordinator"},
+  {k:"FM.08-TRS-13",n:"Berkala BGT 1 (pelumasan, cat, kuras reservoir)",g:"BGT 1",p:"B",mg:2,sh:"P",jm:"09.00–14.00",o:"Operator BGT + Koordinator"},
+  {k:"FM.08-TU-25",n:"Berkala M&E BGT 1 (bearing, panel, servis genset)",g:"BGT 1",p:"B",mg:2,sh:"P",jm:"09.00–14.00",o:"Teknisi M&E"},
+  {k:"FM.08-TRS-10",n:"Berkala Pipa Transmisi (gasket, cat, jembatan pipa)",g:"Pipa Transmisi",p:"B",mg:3,sh:"P",jm:"09.00–14.00",o:"Operator Intake + Koordinator"},
+  {k:"FM.08-TU-26",n:"Berkala M&E Pipa Transmisi (kalibrasi alat ukur)",g:"Pipa Transmisi",p:"B",mg:3,sh:"P",jm:"09.00–14.00",o:"Teknisi M&E + Koordinator"},
+  {k:"FM.08-TRS-07",n:"Berkala Intake Darurat (cat, keruk lumpur, gemuk)",g:"Intake Darurat",p:"B",mg:4,sh:"P",jm:"09.00–14.00",o:"Operator Intake + Koordinator"},
+  {k:"FM.08-TRS-15",n:"Tanggap darurat gangguan air baku",g:"Semua lokasi",p:"I",sh:"I",jm:"segera",o:"Petugas yang bertugas"}];
+const HR = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"], MG = {1:"tgl 1–7",2:"tgl 8–14",3:"tgl 15–21",4:"tgl 22–akhir"};
+const $ = s => document.getElementById(s), esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const iso = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+const plus = (t,n) => { const d = new Date(t + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); };
+const senin = t => { const d = new Date(t + "T12:00:00"); d.setDate(d.getDate() - ((d.getDay()+6)%7)); return iso(d); };
+const pct = (a,b) => b ? Math.round(a/b*100) + "%" : "–", f1 = x => x == null ? "–" : (+x).toLocaleString("id-ID",{maximumFractionDigits:1});
+let R = null, T = 0, busy = false;
+function jadwal(){
+  const kap = f => f.p === "H" ? "Setiap hari" : f.p === "M" ? "Setiap " + HR[f.hr] : f.p === "B" ? MG[f.mg] + " tiap bulan" : "Saat terjadi gangguan";
+  const shn = {P:"Pagi",S:"Siang",I:"Bertugas"};
+  return `<div style="overflow-x:auto"><table class="omtb"><tr><th>Pekerjaan</th><th>Kapan</th><th>Shift · jam</th><th>Dikerjakan oleh</th></tr>${F.map(f => `<tr><td>${esc(f.n)}<br><small>${f.k.replace("FM.08-","")} · ${esc(f.g)}</small></td><td>${kap(f)}</td><td><span class="omsh ${f.sh}">${shn[f.sh]}</span> ${f.jm}</td><td>${esc(f.o)}</td></tr>`).join("")}</table></div><p class="srcx">Nama petugas per hari diatur otomatis di aplikasi operator dari jadwal shift (bergilir), tidak ditampilkan di peta publik.</p>`;
+}
+function render(){
+  const hari = iso(new Date()), jam = new Date().getHours(), d0 = [MULAI, plus(hari,-29)].sort()[1], done = {};
+  (R.form || []).forEach(x => { (done[x.k] = done[x.k] || {})[x.t] = (done[x.k][x.t] || 0) + 1; });
+  const days = []; for (let t = plus(hari,-29); t <= hari; t = plus(t,1)) days.push(t);
+  // harian
+  const H = F.filter(f => f.p === "H"); let e7 = 0, n7 = 0, e30 = 0, n30 = 0; const cmpH = {};
+  const cell = (f,t) => { if (t < MULAI) return "na"; if (done[f.k] && done[f.k][t]) return "ok"; if (t === hari) return jam < 15 ? "pd" : "no"; return "no"; };
+  H.forEach(f => days.forEach(t => { const c = cell(f,t); if (c === "na" || c === "pd") return; const ok = c === "ok"; e30++; if (ok) n30++; if (t >= plus(hari,-6)){ e7++; if (ok) n7++; } (cmpH[t] = cmpH[t] || [0,0]); cmpH[t][1]++; if (ok) cmpH[t][0]++; }));
+  $("omH").innerHTML = `<div class="omlg"><span style="--c:#2f9e44">dikerjakan</span><span style="--c:#e03131">tidak dikerjakan</span><span style="--c:#fab005">hari ini, belum lewat shift Pagi</span><span style="--c:#f1f3f5">sebelum aplikasi dipakai</span></div><div class="omhm" style="grid-template-columns:minmax(150px,auto) repeat(${days.length},minmax(9px,1fr))"><span></span>${days.map(t => `<span class="d">${+t.slice(8)}</span>`).join("")}${H.map(f => `<span class="l">${f.k.replace("FM.08-","")} ${esc(f.g)}</span>${days.map(t => `<i class="${cell(f,t)}" title="${t}"></i>`).join("")}`).join("")}</div>`;
+  // mingguan & bulanan
+  const W = []; for (let i = 7; i >= 0; i--) W.push(senin(plus(hari, -7*i)));
+  const MS = []; { const d = new Date(); for (let i = 2; i >= 0; i--){ const x = new Date(d.getFullYear(), d.getMonth()-i, 1); MS.push(iso(x).slice(0,7)); } }
+  const okRange = (k,a,b) => Object.keys(done[k] || {}).some(t => t >= a && t <= b);
+  let eM = 0, nM = 0;
+  const wc = (f,w) => { const due = plus(w, f.hr-1), end = plus(w,6); if (end < MULAI) return "na"; const ok = okRange(f.k, w, end); if (ok) return "ok"; return hari <= end ? (hari < due ? "na" : "pd") : "no"; };
+  const mc = (f,m) => { const a = m + "-01", b = m + "-31", s = m + "-" + String([1,8,15,22][f.mg-1]).padStart(2,"0"); if (b < MULAI) return "na"; if (okRange(f.k,a,b)) return "ok"; return hari.slice(0,7) === m ? (hari < s ? "na" : "pd") : "no"; };
+  const Mf = F.filter(f => f.p === "M"), Bf = F.filter(f => f.p === "B");
+  Mf.forEach(f => W.forEach(w => { const c = wc(f,w); if (c === "ok" || c === "no"){ eM++; if (c === "ok") nM++; } }));
+  Bf.forEach(f => MS.forEach(m => { const c = mc(f,m); if (c === "ok" || c === "no"){ eM++; if (c === "ok") nM++; } }));
+  const bln = m => ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][+m.slice(5)-1];
+  $("omM").innerHTML = `<div class="omhm" style="grid-template-columns:minmax(150px,auto) repeat(8,minmax(22px,1fr))"><span></span>${W.map(w => `<span class="d">${+w.slice(8)}/${+w.slice(5,7)}</span>`).join("")}${Mf.map(f => `<span class="l">${f.k.replace("FM.08-","")} ${HR[f.hr]}</span>${W.map(w => `<i class="${wc(f,w)}" title="minggu ${w}"></i>`).join("")}`).join("")}</div>
+    <div class="omhm" style="grid-template-columns:minmax(150px,auto) repeat(3,minmax(40px,1fr));margin-top:10px"><span></span>${MS.map(m => `<span class="d">${bln(m)}</span>`).join("")}${Bf.map(f => `<span class="l">${f.k.replace("FM.08-","")} ${MG[f.mg]}</span>${MS.map(m => `<i class="${mc(f,m)}" title="${m}"></i>`).join("")}`).join("")}</div><p class="srcx">Kolom mingguan dimulai hari Senin. Kuning = periode berjalan, jadwal sudah tiba tetapi belum dikirim.</p>`;
+  // KPI
+  const tem30 = (R.form || []).filter(x => x.t >= plus(hari,-29)).reduce((a,x) => a + (x.tem || 0), 0), kej30 = (R.kej || []).filter(x => x.t >= plus(hari,-29));
+  const k = $("omK").children; k[0].firstChild.textContent = pct(n7,e7); k[1].firstChild.textContent = pct(n30 + nM, e30 + eM); k[2].firstChild.textContent = tem30; k[3].firstChild.textContent = kej30.length;
+  // korelasi
+  const L = R.log || {}, byT = a => { const m = {}; (a || []).forEach(x => m[x.t] = x); return m; };
+  const banding = (kode, unit, fld, sat, judul) => {
+    const lg = byT(L[unit]), ya = [], tdk = [];
+    Object.keys(lg).filter(t => t >= MULAI && t < hari).forEach(t => { const v = lg[t][fld]; if (v == null) return; (done[kode] && done[kode][t] ? ya : tdk).push(v); });
+    const avg = a => a.reduce((s,x) => s+x, 0) / a.length;
+    if (ya.length < 7 || tdk.length < 7) return `<div class="omc"><h5>${judul}</h5><div class="m">Data belum cukup: ${ya.length} hari dikerjakan, ${tdk.length} hari tidak (perlu minimal 7 hari di tiap kelompok). Analisa muncul otomatis saat data terkumpul.</div></div>`;
+    const a = avg(ya), b = avg(tdk), dp = b ? (a-b)/b*100 : 0;
+    return `<div class="omc"><h5>${judul}</h5><div class="v">${dp >= 0 ? "+" : ""}${f1(dp)}%</div><div>Rata-rata ${f1(a)} ${sat} saat dikerjakan vs ${f1(b)} ${sat} saat tidak.</div><div class="m">${ya.length} vs ${tdk.length} hari.</div></div>`;
+  };
+  const tk = days.filter(t => t >= MULAI && t < hari && cmpH[t]), kc = {}; (R.kej || []).forEach(x => kc[x.t] = (kc[x.t] || 0) + 1);
+  let rTxt = `<div class="omc"><h5>Kedisiplinan harian vs gangguan</h5><div class="m">Data belum cukup (${tk.length} hari, perlu minimal 14).</div></div>`, rVal = null;
+  if (tk.length >= 14){ const xs = tk.map(t => cmpH[t][0]/cmpH[t][1]), ys = tk.map(t => kc[t] || 0), mx = xs.reduce((a,b)=>a+b)/xs.length, my = ys.reduce((a,b)=>a+b)/ys.length;
+    let sxy = 0, sxx = 0, syy = 0; xs.forEach((x,i) => { sxy += (x-mx)*(ys[i]-my); sxx += (x-mx)**2; syy += (ys[i]-my)**2; });
+    rVal = sxx && syy ? sxy/Math.sqrt(sxx*syy) : null; const kuat = rVal == null ? "tidak bisa dihitung" : Math.abs(rVal) < .3 ? "lemah" : Math.abs(rVal) < .6 ? "sedang" : "kuat";
+    rTxt = `<div class="omc"><h5>Kedisiplinan harian vs gangguan</h5><div class="v">r = ${rVal == null ? "–" : rVal.toFixed(2).replace(".",",")}</div><div>Hubungan ${kuat}${rVal != null && rVal < -.3 ? ": makin rutin dikerjakan, makin sedikit gangguan" : rVal != null && rVal > .3 ? ": gangguan justru tercatat lebih banyak di hari yang rajin dicatat (kemungkinan karena pelaporannya lebih lengkap)" : ""}.</div><div class="m">${tk.length} hari.</div></div>`; }
+  $("omC").innerHTML = `<div class="omcg">${banding("FM.08-TRS-06","darurat","ap","A","Bar screen Intake Darurat dibersihkan → arus pompa Intake Darurat")}${banding("FM.08-TRS-06","darurat","debit","L/dtk","Bar screen Intake Darurat dibersihkan → debit Intake Darurat")}${banding("FM.08-TRS-03","intake","ap","A","Bar screen Intake Bendung dibersihkan → arus pompa Intake")}${banding("FM.08-TRS-14","bgt","debit","L/dtk","Rutin BGT dikerjakan → debit BGT 1")}${rTxt}</div>`;
+  // temuan & kejadian
+  const tem = (R.form || []).filter(x => x.tem > 0).slice(-8).reverse(), kj = (R.kej || []).slice(-8).reverse(), nm = Object.fromEntries(F.map(f => [f.k, f]));
+  $("omT").innerHTML = `<div class="omcg"><div class="omc"><h5>Form dengan temuan</h5>${tem.length ? tem.map(x => `<div>${x.t.slice(8)}/${x.t.slice(5,7)} · ${x.k.replace("FM.08-","")} ${esc((nm[x.k]||{}).g || "")} · <b>${x.tem}</b> temuan</div>`).join("") : '<div class="m">Belum ada temuan tercatat.</div>'}</div><div class="omc"><h5>Kejadian/gangguan</h5>${kj.length ? kj.map(x => `<div>${x.t.slice(8)}/${x.t.slice(5,7)} · ${esc(x.jenis)} · ${esc(x.lokasi)}</div>`).join("") : '<div class="m">Belum ada kejadian tercatat.</div>'}</div></div><p class="srcx">Rincian temuan (uraian, foto, petugas) hanya dapat dibuka koordinator di aplikasi operator.</p>`;
+  // ringkasan
+  const kurang = H.filter(f => cell(f,hari) === "no" || (cell(f,plus(hari,-1)) === "no" && plus(hari,-1) >= MULAI));
+  const p7 = e7 ? n7/e7 : null, S = $("omS");
+  S.className = "hysum" + (p7 == null ? "" : p7 >= .9 ? "" : p7 >= .7 ? " w" : " a");
+  S.querySelector(".hyst b").textContent = p7 == null ? "Rekap mulai terisi saat operator mengirim form SOP" : p7 >= .9 ? "Pemeliharaan rutin berjalan sesuai jadwal" : p7 >= .7 ? "Sebagian pemeliharaan rutin terlewat" : "Banyak pemeliharaan rutin terlewat";
+  S.querySelector("ul").innerHTML = [ `Pekerjaan harian 7 hari terakhir: ${n7} dari ${e7} dikerjakan (${pct(n7,e7)}).`,
+    kurang.length ? `Perlu dicek: ${kurang.map(f => f.k.replace("FM.08-","") + " " + f.g).join(", ")} belum dikirim pada jadwal terakhir.` : (e7 ? "Tidak ada pekerjaan harian yang terlewat kemarin dan hari ini." : `Aplikasi mulai dipakai ${+MULAI.slice(8)} Desember 2026; isi rekap bertambah setiap hari.`),
+    `Temuan kerusakan 30 hari: ${tem30}. Kejadian/gangguan: ${kej30.length}.` ].map(x => `<li>${x}</li>`).join("");
+  $("omU").textContent = "Diperbarui " + new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}) + " · data server " + (R.dibuat || "").replace("T"," pukul ");
+  $("omA2").innerHTML = `<b>Artinya:</b> tiap kotak satu hari. Hijau = form dikirim hari itu, merah = tidak. ${e30 ? `Dalam 30 hari, ${n30} dari ${e30} pekerjaan harian dikerjakan (${pct(n30,e30)}).` : "Belum ada hari yang bisa dinilai."} Bar screen yang bersih menjaga pompa tidak menyedot sampah dan debit tetap stabil.`;
+  $("omA4").innerHTML = `<b>Artinya:</b> kotak di bawah membandingkan kondisi operasi pada hari pemeliharaan dikerjakan dan tidak. ${rVal == null ? "Perbandingan akan terisi otomatis setelah 1–2 minggu data terkumpul." : "Angka positif pada arus atau debit berarti operasi lebih lancar saat pemeliharaan dikerjakan."}`;
+}
+async function muat(paksa){
+  if (busy || (!paksa && R && Date.now() - T < 5*60e3)) return; busy = true;
+  try { const r = await fetch("/api/ops", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({aksi:"rekap_publik"})}); const j = await r.json(); if (!j.ok) throw new Error(j.err || "gagal"); R = j; T = Date.now(); render(); }
+  catch(e){ if (!R){ $("omS").className = "hysum w"; $("omS").querySelector(".hyst b").textContent = "Rekap pemeliharaan belum bisa dimuat"; $("omU").textContent = e.message; } }
+  busy = false;
+}
+const pane = document.querySelector('.anlpane[data-p="o"]');
+if (pane){ $("omJ").innerHTML = jadwal(); new MutationObserver(() => { if (!pane.hidden) muat(); }).observe(pane, {attributes:true, attributeFilter:["hidden"]}); if (!pane.hidden) muat();
+  setInterval(() => { if (!pane.hidden && !document.hidden) muat(true); }, 5*60e3); }
 })();
 </script>
 </body>
