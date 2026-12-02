@@ -49,6 +49,23 @@ exports.handler = async (event) => {
         { fields: ["id", "logger_id", "name", "value_unit_name", "interval_minutes", "last_date", "last_value", "last_totalizer"], order: "logger_id, id" });
       return json(200, { t: Date.now(), channels: rows }, 60);
     }
+    if (mode === "range") {
+      // arsip: semua kanal kedua stasiun untuk rentang tanggal (WITA), maks. 32 hari per panggilan
+      const re = /^\d{4}-\d{2}-\d{2}$/;
+      if (!re.test(q.from || "") || !re.test(q.to || "")) return json(400, { error: "from/to wajib (YYYY-MM-DD)" });
+      const a = Date.parse(q.from + "T00:00:00+08:00"), b = Date.parse(q.to + "T00:00:00+08:00") + 864e5;
+      if (!(b > a) || b - a > 32 * 864e5) return json(400, { error: "rentang maks. 32 hari" });
+      const ids = Object.values(ST).flatMap((s) => Object.values(s));
+      const rows = await kw(cookie, "onpoint.logger.value", "search_read",
+        [[["channel_id", "in", ids], ["dates", ">=", odoo(a)], ["dates", "<", odoo(b)]]],
+        { fields: ["channel_id", "dates", "channel_value"], order: "dates asc" });
+      const name = {}; for (const [st, s] of Object.entries(ST)) for (const [k, id] of Object.entries(s)) name[id] = st + "_" + k;
+      return json(200, { from: q.from, to: q.to, n: rows.length, rows: rows.map((r) => [utc(r.dates), name[r.channel_id[0]], r.channel_value]) }, 3600);
+    }
+    if (mode === "first") {
+      const r = await kw(cookie, "onpoint.logger.value", "search_read", [[["channel_id", "in", [ST.dn900.flow, ST.pematang.flow]]]], { fields: ["channel_id", "dates"], order: "dates asc", limit: 1 });
+      return json(200, { first: r[0] ? utc(r[0].dates) : null }, 3600);
+    }
     if (mode !== "flow") return json(400, { error: "mode tidak dikenal" });
 
     const days = Math.min(Math.max(parseInt(q.days || "7", 10) || 7, 1), 31);
