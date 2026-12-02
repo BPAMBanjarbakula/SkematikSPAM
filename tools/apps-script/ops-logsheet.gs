@@ -507,7 +507,7 @@ function gantiPin(ss, p, akun) {
 // =================== LAPORAN BULANAN OTOMATIS (pemicu tiap tgl 3, pukul 06) ===================
 // Menyusun "Laporan Bulanan Pemeliharaan SPAM" format BPAM (Folio, KOP, tabel capaian, temuan, dokumentasi foto terpilih, ttd),
 // menyimpan Word + PDF ke Drive › 01 BPAM Banjarbakula › 2026 › Dokumen Lainnya › Laporan Bulanan Pemeliharaan SPAM (OPS Bakula),
-// lalu membuang folder foto bulan itu ke Trash (bisa dipulihkan 30 hari). Jejak dicatat di tab Log_Laporan.
+// lalu membuang folder foto yang sudah berumur 6 bulan ke Trash (bisa dipulihkan 30 hari). Jejak dicatat di tab Log_Laporan.
 var LB = { folder: '1h5hByIYkzxPKKkF-3LpDdZRYqLOfIjTY', kop: '1oWLJ9QxyZaNxGQbZkS4ZENQdcVh3LI5Q', tpl: '19egoCjQFsftDzN5mN9reZpy3-wzfOvQAdlI7X-FRl3I', mulai: '2026-12-03',
   kiri: ['Mengetahui,', 'Kepala Seksi Distribusi', 'WAHIDAH, S.A.P.', 'NIP. 19770105 199703 2 002'], kanan: ['', 'Koordinator Transmisi Air Baku', 'BOBI YANUAR, S.T.', ''] };
 var LB_BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -567,7 +567,7 @@ function lbTabel(b, head, rows, lebar, kiri) {
 function buatLaporanBulanan(bln, hapus) {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), z = zona(ss), hariIni = Utilities.formatDate(new Date(), z, 'yyyy-MM-dd');
   var log = tabLog(ss, 'Log_Laporan', ['Bulan', 'Dibuat', 'Word', 'PDF', 'Form SOP', 'Foto dimuat', 'Foto bulan ini', 'Status']);
-  if (hapus && log.getLastRow() > 1 && log.getRange(2, 1, log.getLastRow() - 1, 8).getDisplayValues().some(function (r) { return r[0] === bln && /Trash/.test(r[7]); })) return 'Laporan ' + bln + ' sudah dibuat sebelumnya';
+  if (hapus && log.getLastRow() > 1 && log.getRange(2, 1, log.getLastRow() - 1, 8).getDisplayValues().some(function (r) { return r[0] === bln && /^Laporan dibuat;/.test(r[7]); })) return 'Laporan ' + bln + ' sudah dibuat sebelumnya';
   var nBln = LB_BLN[+bln.slice(5) - 1] + ' ' + bln.slice(0, 4), D = [];
   var sh = ss.getSheetByName(TAB_FORM);
   if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 11).getValues().forEach(function (r) {
@@ -641,15 +641,19 @@ function buatLaporanBulanan(bln, hapus) {
   var docx = out.createFile(UrlFetchApp.fetch('https://docs.google.com/document/d/' + salin.getId() + '/export?format=docx', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } }).getBlob().setName(nama + '.docx'));
   salin.setTrashed(true);
   // ---- buang folder foto bulan ini ke Trash (hanya bila laporan sudah tersimpan) ----
-  var status = 'Laporan dibuat (uji, foto tidak dihapus)', fb = folderFoto().getFoldersByName(bln), nBulan = 0;
+  // foto disimpan 6 bulan: saat laporan bulan M dibuat, yang dibuang adalah folder foto bulan M-6
+  var dh = new Date(+bln.slice(0, 4), +bln.slice(5) - 1 - 6, 15), blnHapus = Utilities.formatDate(dh, 'Asia/Makassar', 'yyyy-MM');
+  var status = 'Laporan dibuat (uji, foto tidak dihapus)', fb = folderFoto().getFoldersByName(blnHapus), nBulan = 0;
   if (hapus) {
+    var adaLapLama = log.getLastRow() > 1 && log.getRange(2, 1, log.getLastRow() - 1, 8).getDisplayValues().some(function (r) { return r[0] === blnHapus && /^Laporan dibuat;/.test(r[7]); });
     if (pdf.getSize() < 5000 || (adaFoto && !nFoto)) status = 'GAGAL: laporan/foto tidak lengkap, foto TIDAK dihapus';
-    else { status = 'Laporan dibuat; folder foto ' + bln + ' tidak ada';
+    else if (fb.hasNext() && !adaLapLama) status = 'Laporan dibuat; folder foto ' + blnHapus + ' TIDAK dihapus karena laporan bulan itu belum ada';
+    else { status = 'Laporan dibuat; foto ' + bln + ' disimpan 6 bulan; folder foto ' + blnHapus + ' tidak ada';
       while (fb.hasNext()) { var fol = fb.next(), it = fol.getFiles(), sub = fol.getFolders(); while (sub.hasNext()) { var sf = sub.next().getFiles(); while (sf.hasNext()) { sf.next(); nBulan++; } } while (it.hasNext()) { it.next(); nBulan++; }
-        fol.setTrashed(true); status = 'Laporan dibuat; folder foto ' + bln + ' (' + nBulan + ' foto) dibuang ke Trash'; } } }
+        fol.setTrashed(true); status = 'Laporan dibuat; folder foto ' + blnHapus + ' (' + nBulan + ' foto, umur 6 bulan) dibuang ke Trash'; } } }
   log.appendRow([bln, new Date(), docx.getUrl(), pdf.getUrl(), nForm, nFoto, nBulan || '', status]);
   try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'OPS Bakula: Laporan Bulanan Pemeliharaan SPAM ' + nBln,
     'Laporan bulanan sudah dibuat otomatis.\n\nWord: ' + docx.getUrl() + '\nPDF: ' + pdf.getUrl() + '\n\nForm SOP: ' + nForm + ' · foto dimuat: ' + nFoto + '\nStatus: ' + status +
-    '\n\nFolder foto yang dibuang masih bisa dipulihkan dari Trash Google Drive selama 30 hari.'); } catch (e) {}
+    '\n\nFoto disimpan 6 bulan; folder foto yang dibuang masih bisa dipulihkan dari Trash Google Drive selama 30 hari.'); } catch (e) {}
   return status + ' · ' + pdf.getUrl();
 }
