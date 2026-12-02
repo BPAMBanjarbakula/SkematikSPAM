@@ -28,7 +28,10 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var app = $("#app");
   var simpan = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  var ambil = function (k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  var ambil0 = function (k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  // Mode pratinjau: koordinator/pengawas melihat aplikasi sebagai operator tertentu (baca saja, tidak bisa mengirim)
+  var PRT = ambil0("ops_pratinjau", null);
+  var ambil = function (k, d) { var v = ambil0(k, d); if (k === "ops_akun" && v && PRT) return { pin: v.pin, nama: PRT.nama, lokasi: PRT.lokasi, peran: "Operator", asli: v.nama, pratinjau: 1 }; return v; };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var dua = function (n) { return ("0" + n).slice(-2); };
   var num = function (s) { if (s == null || String(s).trim() === "") return null; var n = Number(String(s).replace(",", ".")); return isFinite(n) ? n : NaN; };
@@ -83,6 +86,7 @@
     return s;
   }
   function kirim(req, ket) {
+    if (PRT) { toast("Mode pratinjau: data tidak dikirim. Keluar dari pratinjau untuk mengisi sungguhan.", 4500); return Promise.resolve({ ok: false, err: "Mode pratinjau (lihat sebagai " + PRT.nama + "): data tidak dikirim." }); }
     req.id = req.id || uid();
     if (!navigator.onLine) { var q = antrean(); q.push({ req: req, ket: ket }); simpan("ops_antrean", q); return Promise.resolve({ ok: true, antre: true }); }
     return panggil(req).catch(function () { var q = antrean(); q.push({ req: req, ket: ket }); simpan("ops_antrean", q); return { ok: true, antre: true }; });
@@ -118,7 +122,7 @@
     }
   }
   function keluar(paksa) {
-    localStorage.removeItem("ops_akun");
+    localStorage.removeItem("ops_akun"); localStorage.removeItem("ops_pratinjau"); PRT = null;
     if (paksa) toast("PIN tidak berlaku lagi. Silakan masuk ulang.", 5000);
     layarMasuk();
   }
@@ -212,7 +216,7 @@
   }
   function beranda() {
     var akun = ambil("ops_akun", null); if (!akun) return layarMasuk();
-    $("#sub").textContent = akun.nama + " · " + (akun.peran || "Operator");
+    $("#sub").textContent = akun.nama + " · " + (akun.peran || "Operator") + (akun.pratinjau ? " (pratinjau)" : "");
     var now = new Date(), jam = now.getHours(), sapa = jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 18 ? "Selamat sore" : "Selamat malam";
     var lok = akun.lokasi || "", diBgt = /bgt/i.test(lok) && !/intake/i.test(lok), diInt = /intake/i.test(lok) && !/bgt/i.test(lok), utama = diBgt ? "bgt" : "intake";
     var L = {
@@ -226,8 +230,9 @@
     app.innerHTML = '<section class="hero"><small>' + tglIndo(isoTgl(now)) + " · shift " + shift(jam).toLowerCase() + "</small><h2>" + sapa + ", " + esc(panggilan(akun.nama)) + "</h2>" +
       (koor ? "<p>Pantau logsheet operator, verifikasi harian, dan form SOP dari satu tempat.</p>" :
         '<button class="btn hb" data-act="' + utama + '">Isi logsheet ' + (utama === "bgt" ? "BGT 1" : "Intake") + " jam " + dua(jam) + ".00 ›</button>") + "</section>" +
+      (akun.pratinjau ? '<div class="note bl prtb"><b>Mode pratinjau</b>: Anda (' + esc(akun.asli) + ') melihat aplikasi sebagai <b>' + esc(akun.nama) + '</b>. Data tidak bisa dikirim.<button class="btn sm" data-act="prtKeluar">Keluar pratinjau</button></div>' : "") +
       '<div id="infoAntrean">' + infoAntreanHtml() + '</div><div id="agBox">' + agendaHtml() + '</div><div id="jdwBox">' + jadwalHtml() + '</div><div id="liveBox">' + liveHtml() + "</div>" +
-      (koor ? '<h3 class="sec">Koordinator</h3><div class="rlist">' + rtile("verif", I.check, "Verifikasi Harian", "Jam kosong per petugas, persetujuan logsheet & form SOP", "c6") + rtile("formh", I.doc, "Form Harian", "Logsheet sehari dalam format form kertas · cetak/PDF", "c1") + "</div>" : "") +
+      (koor ? '<h3 class="sec">Koordinator</h3><div class="rlist">' + rtile("verif", I.check, "Verifikasi Harian", "Jam kosong per petugas, persetujuan logsheet & form SOP", "c6") + rtile("prt", I.cal, "Lihat sebagai operator", "Uji tampilan agenda & tugas tiap operator (baca saja)", "c2") + rtile("formh", I.doc, "Form Harian", "Logsheet sehari dalam format form kertas · cetak/PDF", "c1") + "</div>" : "") +
       tugasHtml() + '<h3 class="sec">Logsheet per jam</h3><div class="rlist">' + urut.map(function (k) { return L[k]; }).join("") + "</div>" +
       '<h3 class="sec">Pemeliharaan & kejadian</h3><div class="rlist">' +
       rtile("sop", I.check, "Form SOP 2026", "Jadwal harian, mingguan, bulanan · pemeliharaan & monitoring", "c6", RIW && sopTertunda() ? sopTertunda() + " tugas" : "") +
@@ -235,7 +240,7 @@
       '<h3 class="sec">Rekap & analisa</h3><div class="rlist">' + (koor ? "" : rtile("formh", I.doc, "Form Harian", "Logsheet sehari dalam format form kertas · cetak/PDF", "c1")) +
       rtile("hasil", I.chart, "Hasil Pemeliharaan", "Status hari ini, kepatuhan jadwal, dan pengaruhnya ke operasi · WebGIS", "c6") +
       rtile("analisa", I.chart, "Analisa Logsheet", "Korelasi logsheet dengan data logger server", "c5") + "</div>" + promoHtml() +
-      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v4.0 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v4.1 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean();
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { var b = app.querySelector('.rtile[data-act="sop"] b'), n = sopTertunda(); if (b) b.innerHTML = "Form SOP 2026" + (n ? ' <em class="bdg">' + n + " tugas</em>" : ""); var ag = $("#agBox"); if (ag) ag.innerHTML = agendaHtml(); if (!$("#tugasBox") && tugasHtml()) beranda(); });
@@ -437,6 +442,9 @@
     else if (act === "fhCetak") window.print();
     else if (act === "kirimGenset") kirimGenset();
     else if (act === "verif") verif();
+    else if (act === "prt") pilihPratinjau();
+    else if (act === "prtPilih") { PRT = { nama: a.dataset.n, lokasi: a.dataset.u === "BGT 1" ? "BGT 1" : "Intake Mandi Kapau" }; simpan("ops_pratinjau", PRT); tutupSheet(); beranda(); window.scrollTo(0, 0); toast("Melihat sebagai " + PRT.nama, 3000); }
+    else if (act === "prtKeluar") { PRT = null; localStorage.removeItem("ops_pratinjau"); beranda(); toast("Kembali ke akun Anda", 2500); }
     else if (act === "kirimVerif") kirimVerif();
     else if (act === "anlMuat") muatAnalisa();
     else if (act === "kejadian") kejadian();
@@ -863,6 +871,14 @@
     return '<details class="card pand" open><summary>Panduan kerja <small>' + esc(P.ik || "") + '</small></summary><div class="pkv"><span>Kapan</span><b>' + esc(jadwalTeks(f)) + '</b><span>Siapa</span><b>' + esc(w.teks) + (sayaPetugas(f) ? ' <em class="pill ok">Anda</em>' : "") + "</b></div>" +
       '<ol class="plg">' + (P.pd || []).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>" +
       '<p class="muted" style="margin:6px 0 0;font-size:12px">Berhalangan atau tidak sempat? Kabari rekan cadangan/Koordinator dan tulis alasannya di catatan. Jadwal ini bisa digeser Koordinator.</p></details>';
+  }
+  function pilihPratinjau() {
+    var tampil = function () { var tgl = isoTgl(new Date()), M = {};
+      (JAD ? JAD.rows : []).forEach(function (r) { if (r.k === "X" || r.t < tgl || r.t > tglPlus(tgl, 7) || !r.n) return; var k = r.u + "|" + r.n; M[k] = M[k] || { n: r.n, u: r.u, s: [] }; if (M[k].s.length < 3) M[k].s.push(KODE[r.k] + " " + Number(r.t.slice(8))); });
+      var L = Object.keys(M).map(function (k) { return M[k]; }).sort(function (a, b) { return a.u < b.u ? -1 : a.u > b.u ? 1 : a.n < b.n ? -1 : 1; });
+      sheet("<h2>Lihat sebagai operator</h2><p class='muted'>Pilih nama dari jadwal shift 7 hari ke depan. Mode ini hanya untuk melihat; data tidak bisa dikirim.</p>" +
+        (L.length ? '<div class="soplist" style="margin-top:10px">' + L.map(function (x) { return '<button class="sopi" data-act="prtPilih" data-n="' + esc(x.n) + '" data-u="' + esc(x.u) + '"><span class="sk">' + esc(x.u === "BGT 1" ? "BGT" : "INT") + '</span><span class="sj"><b>' + esc(x.n) + "</b><small>" + esc(x.u) + " · " + esc(x.s.join(", ")) + '</small></span><span class="sa">›</span></button>'; }).join("") + "</div>" : '<div class="note wr">Jadwal shift 7 hari ke depan belum ada di tab Jadwal_Shift.</div>')); };
+    if (!JAD || Date.now() - JAD.t > 10 * 6e4) { toast("Memuat jadwal…", 1500); muatJadwal(tampil); } else tampil();
   }
   function samaNama(a, b) { return !!(a && b && String(a).trim().toLowerCase() === String(b).trim().toLowerCase()); }
   function sayaPetugas(f, tglX) { var akun = ambil("ops_akun", null) || {}, s = siapaSop(f, tglX); return samaNama(s.utama, akun.nama); }
