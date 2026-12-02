@@ -35,7 +35,7 @@
   var isoTgl = function (d) { return d.getFullYear() + "-" + dua(d.getMonth() + 1) + "-" + dua(d.getDate()); };
   var tglLaporanSekarang = function () { var d = new Date(); if (d.getHours() < JAM_MULAI) d.setDate(d.getDate() - 1); return isoTgl(d); };
   var kunci = function (tgl, jam) { return Number(String(tgl).replace(/-/g, "")) * 100 + (jam < JAM_MULAI ? jam + 24 : jam); };
-  var shift = function (jam) { return jam >= 16 ? "Siang" : jam >= 8 ? "Pagi" : "Malam"; };
+  var shift = function (jam) { return jam >= 23 || jam < 7 ? "Malam" : jam >= 15 ? "Siang" : "Pagi"; };  // jadwal kerja operator: P 07–15, S 15–23, M 23–07
   var tglIndo = function (s) { var p = s.split("-"); var b = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]; return Number(p[2]) + " " + b[Number(p[1]) - 1] + " " + p[0]; };
 
   // ---------- umum ----------
