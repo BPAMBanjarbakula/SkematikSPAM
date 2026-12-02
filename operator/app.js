@@ -939,7 +939,7 @@
     var hariIni = S.aktif && nx.t === tgl || (S.aktif && nx.k === "M");
     var item = function (x) {
       var sek = S.aktif && x.mulai != null && hm >= x.mulai && hm < (x.selesai || x.mulai + 60), lewat = S.aktif && x.selesai != null && hm >= x.selesai;
-      var pill = x.st === "ok" ? '<em class="pill ok">Sudah</em>' : sek ? '<em class="pill wr">Sekarang</em>' : lewat && x.sop && x.peran && x.peran[0] !== "rekan" ? '<em class="pill no">Belum dikirim</em>' : "";
+      var pill = x.st === "ok" ? '<em class="pill ok">Sudah</em>' : sek ? '<em class="pill wr">Sekarang</em>' : lewat && nx.t >= SOP_MULAI && x.sop && x.peran && x.peran[0] !== "rekan" ? '<em class="pill no">Belum dikirim</em>' : "";
       return '<li class="' + (x.peran ? "pr-" + x.peran[0] : "") + (x.st === "ok" ? " done" : "") + (sek ? " now" : "") + '"' + (x.sop ? ' data-sop="' + x.sop + '"' : x.act ? ' data-act="' + x.act + '"' : "") + ">" +
         '<span class="agj">' + x.jam + (x.sampai ? "<small>–" + x.sampai + "</small>" : "") + '</span><span class="agt"><b>' + esc(x.judul) + "</b>" +
         (x.peran ? '<span class="agp ' + x.peran[0] + '">' + esc(x.peran[1]) + "</span>" : "") + (x.kode ? '<span class="agk">' + x.kode + "</span>" : "") +
@@ -949,6 +949,8 @@
     var judul = S.aktif ? "Tugas Anda di shift ini" : "Tugas Anda shift berikutnya";
     var sub = (S.aktif ? "Shift " + KODE[nx.k] + " " + S.jamS + " · " + UNAMA[tim] : "Shift " + KODE[nx.k] + ", " + S.hariT + " " + S.jamS + " · " + UNAMA[tim]) +
       (nx.k === "M" ? " · malam hanya logsheet & tanggap darurat" : tugasSaya ? " · " + tugasSaya + " pekerjaan pemeliharaan" : " · tidak ada pemeliharaan terjadwal");
+    var rekan = petugasShift(UNAMA[tim], nx.t, nx.k).filter(function (n) { return !samaNama(n, akun.nama); });
+    sub += rekan.length ? "<br>Rekan satu shift: <b>" + esc(rekan.join(", ")) + "</b>" : "<br>Anda bertugas sendiri di shift ini.";
     return '<div class="card agd' + (S.aktif ? " on" : "") + '"><h3>' + I.cal + " " + judul + '</h3><p class="agh">' + sub + "</p>" +
       (telat.length ? '<div class="note er" style="margin:0 0 8px">Belum dikirim dari jadwal sebelumnya: ' + telat.map(function (f) { return '<a data-sop="' + f.k + '">' + esc(AKSI[f.k] || f.k) + "</a>"; }).join(", ") + ".</div>" : "") +
       '<ol class="agl">' + L.map(item).join("") + "</ol>" +
