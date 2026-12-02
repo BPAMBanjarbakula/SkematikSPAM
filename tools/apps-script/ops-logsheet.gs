@@ -748,12 +748,12 @@ function buatLaporanBulanan(bln, hapus) {
   var tgl = Utilities.formatDate(new Date(), z, 'd') + ' ' + LB_BLN[+Utilities.formatDate(new Date(), z, 'M') - 1] + ' ' + Utilities.formatDate(new Date(), z, 'yyyy');
   var tt = b.appendTable([[' ', ' ']]); tt.setBorderWidth(0); tt.setColumnWidth(0, 235).setColumnWidth(1, 235);
   var ttdBlob = null, ttdW = 0, ttdH = 52; try { ttdBlob = DriveApp.getFileById(LB.ttdAde).getBlob(); } catch (e) {}
-  [[LB.kiri, ' ', false], [LB.kanan, 'Banjarbaru, ' + tgl, true]].forEach(function (X, ci) { var L = X[0], cell = tt.getRow(0).getCell(ci), p1 = cell.getChild(0).asParagraph();
+  [[LB.kanan, 'Banjarbaru, ' + tgl, true, 1], [LB.kiri, ' ', false, 0]].forEach(function (X) { var ci = X[3]; var L = X[0], cell = tt.getRow(0).getCell(ci), p1 = cell.getChild(0).asParagraph();
     p1.setText(X[1] || ' '); lbGaya(p1, { al: C, sa: 0, sb: 18 });
     lbGaya(cell.appendParagraph(L[0]), { al: C, sa: 0 }); lbGaya(cell.appendParagraph(L[1]), { al: C, sa: 0 });
     var ps = cell.appendParagraph(''); ps.setAlignment(C).setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1);
-    if (X[2] && ttdBlob) { var ti = ps.appendInlineImage(ttdBlob), r0 = ti.getHeight() / ti.getWidth(); ttdW = Math.min(140, Math.round(ttdH / r0)); ti.setWidth(ttdW).setHeight(Math.round(ttdW * r0)); }
-    else { ps.setText(' '); ps.editAsText().setFontSize(1); ps.setSpacingBefore(ttdH - 1); }
+    if (X[2] && ttdBlob) { var ti = ps.appendInlineImage(ttdBlob), r0 = ti.getHeight() / ti.getWidth(); ttdW = Math.min(160, Math.round(ttdH / r0)); ti.setWidth(ttdW).setHeight(Math.round(ttdW * r0)); ttdH = Math.round(ttdW * r0); }
+    else { ps.setText(' '); ps.editAsText().setFontSize(1); ps.setSpacingBefore(Math.max(0, ttdH - 2)); }
     var nm = cell.appendParagraph(L[2]); lbGaya(nm, { b: 1, al: C, sa: 0 }); nm.editAsText().setUnderline(true);
     if (L[3]) { var np = cell.appendParagraph(L[3]); lbGaya(np, { al: C, sa: 0 }); np.editAsText().setUnderline(false); } });
   var akhirP = b.getChild(b.getNumChildren() - 1); if (akhirP.getType() === DocumentApp.ElementType.PARAGRAPH) { akhirP = akhirP.asParagraph(); akhirP.setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1); if (!akhirP.getText()) { akhirP.setText(' '); akhirP.editAsText().setFontSize(1); } }
