@@ -235,7 +235,7 @@
     kirimAntrean();
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { var b = app.querySelector('.rtile[data-act="sop"] b'), n = sopTertunda(); if (b) b.innerHTML = "Form SOP 2026" + (n ? ' <em class="bdg">' + n + " tugas</em>" : ""); if (!$("#tugasBox") && tugasHtml()) beranda(); });
-    if (!JAD || Date.now() - JAD.t > 30 * 6e4) muatJadwal(function () { var e = $("#jdwBox"); if (e) e.innerHTML = jadwalHtml(); });
+    if (!JAD || Date.now() - JAD.t > 30 * 6e4) muatJadwal(function () { var e = $("#jdwBox"); if (e) e.innerHTML = jadwalHtml(); var tb = $("#tugasBox"); if (tb && tb.parentNode) { var x = document.createElement("div"); x.innerHTML = tugasHtml(); var nb = x.querySelector("#tugasBox"); if (nb) tb.replaceWith(nb); } });
   }
   var DARURAT_AKTIF = true;  // Apps Script Versi 5 (2 Des 2026) sudah memuat status_darurat/kirim_darurat
   var I = {
@@ -849,7 +849,7 @@
     if (p === "M") d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); else if (p === "B") d.setDate(1); return isoTgl(d); }
   function awalPerLalu(p) { var d = new Date(awalPer(p, new Date()) + "T12:00:00"); if (p === "H") d.setDate(d.getDate() - 1); else if (p === "M") d.setDate(d.getDate() - 7); else d.setMonth(d.getMonth() - 1); return isoTgl(d); }
   var HRN = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"], SHN = { P: "Pagi", S: "Siang" }, SHJ = { P: "07–15", S: "15–17 (sebelum gelap & WBP)" };
-  var MGR = { 1: [1, 7], 2: [8, 14], 3: [15, 21], 4: [22, 31] };
+  var MGR = { 1: [1, 7], 2: [8, 14], 3: [15, 21], 4: [22, 31] }, SOP_MULAI = "2026-12-03";  // jadwal SOP berlaku mulai 3 Des 2026
   function tglJadwal(f, now) { // tanggal jadwal pada periode berjalan
     var d = new Date(now); d.setHours(12, 0, 0, 0);
     if (f.p === "M") { d = new Date(awalPer("M", now) + "T12:00:00"); d.setDate(d.getDate() + f.hr - 1); }
@@ -859,6 +859,7 @@
   function statusSop(f) { // ok = sudah · jadwal = belum waktunya · due = waktunya sekarang/hari ini · late = jadwal sudah lewat
     if (f.p === "I") return "na"; var t = terakhirSop(f.k), now = new Date(), hari = isoTgl(now), a0 = awalPer(f.p, now);
     if (t && String(t.tanggal).slice(0, 10) >= a0) return "ok";
+    if (hari < SOP_MULAI || (f.p === "M" && tglJadwal(f, now) < SOP_MULAI) || (f.p === "B" && a0.slice(0, 8) + ("0" + MGR[f.mg][1]).slice(-2) < SOP_MULAI)) return "jadwal";
     if (f.p === "B") { var dd = now.getDate(); return dd < MGR[f.mg][0] ? "jadwal" : dd <= MGR[f.mg][1] ? "due" : "late"; }
     var tj = tglJadwal(f, now); if (hari < tj) return "jadwal"; if (hari > tj) return "late";
     var h = now.getHours(); if (h < 7 || (f.sh === "S" && h < 15)) return "jadwal"; return (f.sh === "P" && h >= 15) || h >= 23 ? "late" : "due"; }
