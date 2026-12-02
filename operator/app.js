@@ -221,13 +221,14 @@
       (koor ? '<h3 class="sec">Koordinator</h3><div class="rlist">' + rtile("verif", I.check, "Verifikasi Harian", "Jam kosong per petugas, persetujuan logsheet & form SOP", "c6") + rtile("formh", I.doc, "Form Harian", "Logsheet sehari dalam format form kertas · cetak/PDF", "c1") + "</div>" : "") +
       '<h3 class="sec">Logsheet per jam</h3><div class="rlist">' + urut.map(function (k) { return L[k]; }).join("") + "</div>" +
       '<h3 class="sec">Pemeliharaan & kejadian</h3><div class="rlist">' +
-      rtile("sop", I.check, "Form SOP 2026", "17 form pemeliharaan rutin/berkala, monitoring pipa, tanggap darurat", "c6") +
+      rtile("sop", I.check, "Form SOP 2026", "Jadwal harian, mingguan, bulanan · pemeliharaan & monitoring", "c6", RIW && sopTertunda() ? sopTertunda() + " jatuh tempo" : "") +
       rtile("kejadian", I.warn, "Lapor Kejadian", "Trip pompa, PLN padam, kebocoran, gangguan lain", "c4") + "</div>" +
       '<h3 class="sec">Rekap & analisa</h3><div class="rlist">' + (koor ? "" : rtile("formh", I.doc, "Form Harian", "Logsheet sehari dalam format form kertas · cetak/PDF", "c1")) +
       rtile("analisa", I.chart, "Analisa Harian", "Korelasi logsheet dengan data logger server", "c5") + "</div>" + promoHtml() +
-      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v3.4 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v3.5 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean();
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
+    if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { var b = app.querySelector('.rtile[data-act="sop"] b'), n = sopTertunda(); if (b) b.innerHTML = "Form SOP 2026" + (n ? ' <em class="bdg">' + n + " jatuh tempo</em>" : ""); });
     if (!JAD || Date.now() - JAD.t > 30 * 6e4) muatJadwal(function () { var e = $("#jdwBox"); if (e) e.innerHTML = jadwalHtml(); });
   }
   var DARURAT_AKTIF = true;  // Apps Script Versi 5 (2 Des 2026) sudah memuat status_darurat/kirim_darurat
@@ -737,50 +738,50 @@
   // jenis: r = rutin (Ya/Baik · Tidak/Rusak), b = berkala (A status · B kerusakan · C permintaan barang), m = monitoring (Baik/Normal/Rusak + nilai alat ukur), d = tanggap darurat
   var SOP = [
     { g: "Intake Bendung", lok: "Bangunan Penyadap (Intake) Bendung", ic: "intake", f: [
-      { k: "FM.08-TRS-03", j: "Pemeliharaan Rutin Bangunan Penyadap (Intake) Bendung", t: "r", oleh: "Operator Intake Air Baku", tahu: "Koordinator Transmisi Air Baku",
+      { k: "FM.08-TRS-03", p: "H", tim: "intake", j: "Pemeliharaan Rutin Bangunan Penyadap (Intake) Bendung", t: "r", oleh: "Operator Intake Air Baku", tahu: "Koordinator Transmisi Air Baku",
         a: ["Membersihkan sampah di sekitar bar screen", "Membersihkan rumput dan lumpur di sekitar bangunan penyadap (intake)", "Mengontrol sistem perpipaan, katup, dan aksesorisnya dari kebocoran", "Mengecek alat-alat ukur agar debit pengambilan dapat terpantau", "Menjaga kebersihan alat monitoring papan duga"] },
-      { k: "FM.08-TU-01", j: "Pemeliharaan Rutin M&E Bangunan Penyadap (Intake) Bendung", t: "r", me: 1, lok: "Rumah Pompa / Intake",
+      { k: "FM.08-TU-01", p: "M", tim: "me", j: "Pemeliharaan Rutin M&E Bangunan Penyadap (Intake) Bendung", t: "r", me: 1, lok: "Rumah Pompa / Intake",
         a: ["Membersihkan dan memeriksa kebocoran pada pompa", "Membersihkan genset (power supply utama / stand by)", "Memeriksa instrumen kelistrikan / panel kontrol indikator (visual)"] },
-      { k: "FM.08-TU-02", j: "Pemeliharaan Berkala M&E Bangunan Penyadap (Intake) Bendung", t: "b", me: 1, lok: "Rumah Pompa / Intake",
+      { k: "FM.08-TU-02", p: "B", tim: "me", j: "Pemeliharaan Berkala M&E Bangunan Penyadap (Intake) Bendung", t: "b", me: 1, lok: "Rumah Pompa / Intake",
         a: ["Mengecek kinerja operasi pompa secara menyeluruh (debit, getaran, suhu)", "Test run genset / pemanasan rutin mesin", "Pengecekan motor pompa dan panel kontrol listrik"],
         b: ["Pompa / Motor Pompa", "Genset", "Kontrol Panel Listrik", "Lain-lain"], c: "Barang / BBM (misal: solar, oli, sparepart)" }] },
     { g: "BGT 1", lok: "BGT Air Baku", ic: "bgt", f: [
-      { k: "FM.08-TRS-14", j: "Pemeliharaan Rutin (Booster Ground Transfer) Air Baku", t: "r", oleh: "Operator BGT", tahu: "Koordinator Transmisi Air Baku",
+      { k: "FM.08-TRS-14", p: "H", tim: "bgt", j: "Pemeliharaan Rutin (Booster Ground Transfer) Air Baku", t: "r", oleh: "Operator BGT", tahu: "Koordinator Transmisi Air Baku",
         a: ["Membersihkan sampah, rumput liar, kotoran di luar stasiun BGT & atas pelat reservoir", "Menjaga kebersihan & ventilasi ruang panel kontrol serta ruang pompa dari debu/genangan air", "Mengontrol sistem instalasi perpipaan (header), fitting, dan katup (valve) dari rembesan/kebocoran"] },
-      { k: "FM.08-TRS-13", j: "Pemeliharaan Berkala (Booster Ground Transfer) Air Baku", t: "b", oleh: "Operator BGT", tahu: "Koordinator Transmisi Air Baku",
+      { k: "FM.08-TRS-13", p: "B", tim: "bgt", j: "Pemeliharaan Berkala (Booster Ground Transfer) Air Baku", t: "b", oleh: "Operator BGT", tahu: "Koordinator Transmisi Air Baku",
         a: ["Pengurasan (wash out) endapan lumpur & pembersihan dinding dalam reservoir BGT", "Mengecat ulang pipa header, katup, serta pelindung logam di ruang BGT", "Memberikan pelumas (grease/gemuk) pada ulir poros pergerakan katup (valve)"],
         b: ["Bangunan Sipil (Reservoir/Atap)", "Pipa Header & Fitting", "Katup (Valve)", "Lain-lain"], c: "Barang / Material (misal: cat, kuas, gemuk/pelumas)" },
-      { k: "FM.08-TU-24", j: "Pemeliharaan Rutin M&E (Booster Ground Transfer) Air Baku", t: "r", me: 1,
+      { k: "FM.08-TU-24", p: "M", tim: "me", j: "Pemeliharaan Rutin M&E (Booster Ground Transfer) Air Baku", t: "r", me: 1,
         a: ["Memeriksa & membersihkan instrumen ukur (kaca manometer, flow meter, water level indicator)", "Memeriksa secara visual kondisi mesin pompa dan motor dari keausan eksternal", "Memanaskan (warming up) & memeriksa level BBM, air radiator, serta aki genset cadangan"] },
-      { k: "FM.08-TU-25", j: "Pemeliharaan Berkala M&E (Booster Ground Transfer) Air Baku", t: "b", me: 1,
+      { k: "FM.08-TU-25", p: "B", tim: "me", j: "Pemeliharaan Berkala M&E (Booster Ground Transfer) Air Baku", t: "b", me: 1,
         a: ["Memberikan pelumas (grease/gemuk) pada bantalan poros (bearing) pompa motor", "Memeriksa dan mengencangkan koneksi kabel pada terminal panel listrik", "Servis berkala genset (penggantian oli, filter oli, filter bahan bakar)", "Kalibrasi alat ukur debit & tekanan (koordinasi pihak ketiga/lab)"],
         b: ["Pompa / Motor Pompa", "Genset Cadangan", "Kontrol Panel Listrik", "Instrumen Alat Ukur"], c: "Barang / BBM (misal: solar, oli, filter, sparepart)" }] },
     { g: "Pipa Transmisi", lok: "Jalur Transmisi Air Baku", ic: "pipe", f: [
-      { k: "FM.08-TRS-08", j: "Monitoring Pipa Transmisi Air Baku", t: "m", oleh: "Operator Intake Air Baku", tahu: "Koordinator Transmisi Air Baku",
+      { k: "FM.08-TRS-08", p: "M", tim: "intake", j: "Monitoring Pipa Transmisi Air Baku", t: "m", oleh: "Operator Intake Air Baku", tahu: "Koordinator Transmisi Air Baku",
         a: ["Alat ukur tekanan air (manometer) pada pipa transmisi", "Alat ukur aliran air (water meter / flow meter)", "Kondisi fisik perpipaan dan aksesoris (cek kebocoran)", "Jalur transmisi, jembatan pipa, trust block, abutmen", "Kebersihan bak katup/stratpot dari kotoran/sampah/akar", "Kondisi katup pelepas udara (air valve)", "Kondisi gate valve dan katup penguras (wash out valve)", "Kondisi fisik bangunan jembatan pipa & sarana penunjang"] },
-      { k: "FM.08-TRS-09", j: "Pemeliharaan Rutin Pipa Transmisi Air Baku", t: "r", oleh: "Operator Intake Air Baku", tahu: "Koordinator Transmisi Air Baku",
+      { k: "FM.08-TRS-09", p: "M", tim: "intake", j: "Pemeliharaan Rutin Pipa Transmisi Air Baku", t: "r", oleh: "Operator Intake Air Baku", tahu: "Koordinator Transmisi Air Baku",
         a: ["Memeriksa kondisi perpipaan dan aksesorisnya dari kerusakan", "Memeriksa jalur transmisi, jembatan pipa, bak, katup, dan trust block", "Membersihkan bak katup/stratpot, trust block, dan abutmen jembatan pipa dari kotoran/akar", "Memeriksa kondisi katup pelepas udara, gate valve, dan katup penguras", "Memeriksa kondisi fisik bangunan jembatan pipa dan bangunan penunjang lainnya"] },
-      { k: "FM.08-TRS-10", j: "Pemeliharaan Berkala Pipa Transmisi Air Baku", t: "b", oleh: "Operator Intake Air Baku", tahu: "Koordinator Transmisi Air Baku",
+      { k: "FM.08-TRS-10", p: "B", tim: "intake", j: "Pemeliharaan Berkala Pipa Transmisi Air Baku", t: "b", oleh: "Operator Intake Air Baku", tahu: "Koordinator Transmisi Air Baku",
         a: ["Mengganti gasket, mur atau baut pada sistem perpipaan yang rusak/bocor", "Memperbaiki kebocoran pada bangunan air", "Mengecat bangunan air, pipa besi/baja, dan jembatan pipa", "Memperbaiki atau mengganti komponen jembatan pipa dan katup rusak"],
         b: ["Perpipaan & Aksesoris", "Jembatan Pipa", "Bangunan Penunjang", "Lain-lain"], c: "Barang / Material (misal: gasket, cat, mur/baut)" },
-      { k: "FM.08-TU-28", j: "Pemeliharaan Rutin M&E Pipa Transmisi Air Baku", t: "r", me: 1, lok: "Pipa Transmisi Air Baku",
+      { k: "FM.08-TU-28", p: "M", tim: "me", j: "Pemeliharaan Rutin M&E Pipa Transmisi Air Baku", t: "r", me: 1, lok: "Pipa Transmisi Air Baku",
         a: ["Memeriksa fisik & alat ukur tekanan air (manometer) pada pipa transmisi", "Memeriksa fisik & operasi alat ukur aliran air (water meter/flow meter)", "Memeriksa kondisi dan pengoperasian pompa (opsional jika sistem pompa)", "Memeriksa panel kontrol kelistrikan dan instrumen"] },
-      { k: "FM.08-TU-26", j: "Pemeliharaan Berkala M&E Pipa Transmisi Air Baku", t: "b", me: 1, lok: "Pipa Transmisi Air Baku",
+      { k: "FM.08-TU-26", p: "B", tim: "me", j: "Pemeliharaan Berkala M&E Pipa Transmisi Air Baku", t: "b", me: 1, lok: "Pipa Transmisi Air Baku",
         a: ["Kalibrasi / pengecekan fungsi alat-alat ukur (manometer, flow meter)", "Pengecekan kinerja operasi pompa (debit, getaran, suhu motor)", "Pengecekan & perawatan komponen panel kontrol listrik"],
         b: ["Alat Ukur (Manometer/Flowmeter)", "Pompa / Motor Pompa", "Kontrol Panel Listrik", "Lain-lain"], c: "Barang / BBM (misal: sparepart alat ukur, solar, oli)" }] },
     { g: "Intake Darurat", lok: "Bangunan Penyadap (Intake) Darurat Saluran Irigasi", ic: "intake", f: [
-      { k: "FM.08-TRS-06", j: "Pemeliharaan Rutin Bangunan Penyadap (Intake) Darurat Saluran Irigasi", t: "r", oleh: "Operator Intake Air Baku", tahu: "Koordinator Transmisi Air Baku",
+      { k: "FM.08-TRS-06", p: "H", tim: "bgt", j: "Pemeliharaan Rutin Bangunan Penyadap (Intake) Darurat Saluran Irigasi", t: "r", oleh: "Operator BGT", tugas: "Tugas tambahan Operator BGT: sampah bar screen Intake Darurat dibersihkan setiap hari (IK.09.TRS-23).", tahu: "Koordinator Transmisi Air Baku",
         a: ["Membersihkan sampah di sekitar bar screen", "Membersihkan rumput dan lumpur di sekitar bangunan penyadap (intake)", "Mengontrol sistem perpipaan, katup, dan aksesorisnya dari kebocoran", "Mengecek alat-alat ukur agar debit pengambilan dapat terpantau", "Menjaga kebersihan alat monitoring papan duga"] },
-      { k: "FM.08-TRS-07", j: "Pemeliharaan Berkala Bangunan Penyadap (Intake) Darurat Saluran Irigasi", t: "b", oleh: "Operator Intake Air Baku", tahu: "Koordinator Transmisi Air Baku",
+      { k: "FM.08-TRS-07", p: "B", tim: "intake", j: "Pemeliharaan Berkala Bangunan Penyadap (Intake) Darurat Saluran Irigasi", t: "b", oleh: "Operator Intake Air Baku", tahu: "Koordinator Transmisi Air Baku",
         a: ["Mengecat bangunan sipil umum, papan duga, bar screen, & perlengkapan logam", "Pengerukan lumpur akibat pendangkalan sungai di sekitar intake", "Memberi gemuk atau pelumas pada katup dan pintu air"],
         b: ["Bangunan Utama/Sipil", "Pipa & Aksesoris", "Lain-lain"], c: "Barang / Material (misal: cat, kuas, pelumas)" },
-      { k: "FM.08-TU-03", j: "Pemeliharaan Rutin M&E Intake Darurat Saluran Irigasi", t: "r", me: 1, lok: "Rumah Pompa / Intake Darurat",
+      { k: "FM.08-TU-03", p: "M", tim: "me", j: "Pemeliharaan Rutin M&E Intake Darurat Saluran Irigasi", t: "r", me: 1, lok: "Rumah Pompa / Intake Darurat",
         a: ["Membersihkan dan memeriksa kebocoran pada pompa", "Membersihkan genset (power supply utama / stand by)", "Memeriksa instrumen kelistrikan / panel kontrol indikator (visual)"] },
-      { k: "FM.08-TU-04", j: "Pemeliharaan Berkala M&E Intake Darurat Saluran Irigasi", t: "b", me: 1, lok: "Rumah Pompa / Intake Darurat Saluran Irigasi",
+      { k: "FM.08-TU-04", p: "B", tim: "me", j: "Pemeliharaan Berkala M&E Intake Darurat Saluran Irigasi", t: "b", me: 1, lok: "Rumah Pompa / Intake Darurat Saluran Irigasi",
         a: ["Mengecek kinerja operasi pompa secara menyeluruh (debit, getaran, suhu)", "Test run genset / pemanasan rutin mesin", "Pengecekan motor pompa dan panel kontrol listrik"],
         b: ["Pompa / Motor Pompa", "Genset", "Kontrol Panel Listrik", "Lain-lain"], c: "Barang / BBM (misal: solar, oli, sparepart)" }] },
     { g: "Tanggap Darurat", lok: "", ic: "warn", f: [
-      { k: "FM.08-TRS-15", j: "Tanggap Darurat Penanggulangan Gangguan Air Baku", t: "d", oleh: "Petugas / Tim Tanggap Darurat", tahu: "Koordinator",
+      { k: "FM.08-TRS-15", p: "I", tim: "semua", j: "Tanggap Darurat Penanggulangan Gangguan Air Baku", t: "d", oleh: "Petugas / Tim Tanggap Darurat", tahu: "Koordinator",
         a: ["Menginformasikan adanya gangguan air baku ke bagian terkait", "Melaksanakan rapat koordinasi internal maupun eksternal", "Menyiapkan peralatan dan perlengkapan penanggulangan darurat"],
         b: ["Faktor penyebab gangguan (eksternal: bencana/pencemaran · internal: kerusakan)", "Pengaruh terhadap kualitas, kuantitas, & kontinuitas air baku", "Pengaruh langsung terhadap tingkat pelayanan ke unit produksi / pelanggan"],
         c: ["Peninjauan lapangan, pemberitahuan pelanggan, & koordinasi lintas instansi (SDA/LH/Pemda)", "Optimalisasi sisa kapasitas air baku, cek reservoir distribusi, & pengerahan mobil tangki", "Perbaikan / penggantian instalasi rusak atau pembangunan sarana baru"] }] }
@@ -789,22 +790,46 @@
   var JNS = { r: "Rutin", b: "Berkala", m: "Monitoring", d: "Darurat" };
   function cariSop(k) { var x = null; SOP.forEach(function (g) { g.f.forEach(function (f) { if (f.k === k) x = f; }); }); return x; }
   var RIW = ambil("ops_riwform", null);
-  function muatRiwayat(cb) { if (!navigator.onLine) { if (cb) cb(); return; } panggil({ aksi: "riwayat_form", maks: 200 }).then(function (j) { if (j.ok) { RIW = { t: Date.now(), d: j.daftar || [] }; simpan("ops_riwform", RIW); } if (cb) cb(); }).catch(function () { if (cb) cb(); }); }
-  function terakhirSop(k) { var r = (RIW ? RIW.d : []).filter(function (x) { return x.kode === k; }); antrean().forEach(function (q) { if (q.req.aksi === "kirim_form" && q.req.data.kode === k) r.push({ tanggal: q.req.data.tanggal, antre: 1 }); }); return r.length ? r[r.length - 1] : null; }
+  function muatRiwayat(cb) { if (!navigator.onLine) { if (cb) cb(); return; } panggil({ aksi: "riwayat_form", maks: 400 }).then(function (j) { if (j.ok) { RIW = { t: Date.now(), d: j.daftar || [] }; simpan("ops_riwform", RIW); } if (cb) cb(); }).catch(function () { if (cb) cb(); }); }
+  function terakhirSop(k) { var r = (RIW ? RIW.d : []).filter(function (x) { return x.kode === k; }); antrean().forEach(function (q) { if (q.req.aksi === "kirim_form" && q.req.data.kode === k) r.push({ tanggal: q.req.data.tanggal, antre: 1 }); }); return r.reduce(function (m, x) { return !m || String(x.tanggal) >= String(m.tanggal) ? x : m; }, null); }
+  // Periode pengisian: H harian · M mingguan (Senin–Minggu) · B bulanan · I insidental. Dasar: POS.08.TRS-08 (rutin harian/mingguan, berkala bulanan/tahunan),
+  // IK.09.TRS-08/TRS-11/TRS-23 (sampah bar screen & lumpur harian), IK.09.TU-13 (cek visual pompa harian), IK.09.TU-14 (pemanasan genset min. seminggu sekali).
+  var PER = { H: { n: "Harian", k: "hari ini", t: "sekali sehari, sebaiknya shift pagi" }, M: { n: "Mingguan", k: "minggu ini", t: "sekali seminggu (Senin–Minggu)" },
+    B: { n: "Bulanan", k: "bulan ini", t: "sekali sebulan; pekerjaan besar (kuras, cat, servis) dicatat Selesai/Belum" }, I: { n: "Insidental", k: "", t: "hanya saat ada gangguan/kejadian" } };
+  var TIM = { intake: "Operator Intake", bgt: "Operator BGT", me: "Tim M&E", semua: "Semua petugas" };
+  function awalPer(p, d) { d = new Date(d); d.setHours(12, 0, 0, 0);
+    if (p === "M") d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); else if (p === "B") d.setDate(1); return isoTgl(d); }
+  function awalPerLalu(p) { var d = new Date(awalPer(p, new Date()) + "T12:00:00"); if (p === "H") d.setDate(d.getDate() - 1); else if (p === "M") d.setDate(d.getDate() - 7); else d.setMonth(d.getMonth() - 1); return isoTgl(d); }
+  function statusSop(f) { // ok = sudah periode ini · due = jatuh tempo · late = periode lalu juga terlewat
+    if (f.p === "I") return "na"; var t = terakhirSop(f.k); if (!t) return "late";
+    var tg = String(t.tanggal).slice(0, 10); return tg >= awalPer(f.p, new Date()) ? "ok" : tg >= awalPerLalu(f.p) ? "due" : "late"; }
+  function timSaya() { var akun = ambil("ops_akun", null) || {}, lok = akun.lokasi || "", pr = akun.peran || "";
+    if (/koordinator|pengawas|kepala/i.test(pr)) return ""; if (/mekanik|elektrik|m&e/i.test(lok + pr)) return "me";
+    return /bgt/i.test(lok) && !/intake/i.test(lok) ? "bgt" : /intake/i.test(lok) && !/bgt/i.test(lok) ? "intake" : ""; }
+  function semuaSop() { var r = []; SOP.forEach(function (g) { g.f.forEach(function (f) { r.push(f); }); }); return r; }
+  function sopTertunda() { var tm = timSaya(); return semuaSop().filter(function (f) { return f.p !== "I" && (!tm || f.tim === tm) && statusSop(f) !== "ok"; }).length; }
+  var STLBL = { ok: ["ok", "Sudah"], due: ["wr", "Jatuh tempo"], late: ["no", "Terlambat"], na: ["", "Saat perlu"] };
+  var SOPTAB = ambil("ops_soptab", "H");
   function sopMenu() {
-    var akun = ambil("ops_akun", null) || {}, lok = akun.lokasi || "", pilih = /bgt/i.test(lok) && !/intake/i.test(lok) ? "BGT 1" : "";
+    var tm = timSaya(), semua = semuaSop();
+    var hit = function (p) { return semua.filter(function (f) { return f.p === p && (!tm || f.tim === tm) && statusSop(f) !== "ok"; }).length; };
     var h = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Form SOP 2026</h2>' +
-      '<p class="muted" style="margin:-4px 0 12px">Formulir pemeliharaan dan monitoring dari paket POS BPAM (Edisi 1, 4 September 2026). Isi langsung di HP; hasilnya tersimpan di sheet dan bisa dicetak dalam format FM.</p>';
-    var urut = SOP.slice().sort(function (a, b) { return (b.g === pilih) - (a.g === pilih); });
-    urut.forEach(function (g) {
-      h += '<h3 class="sec">' + I[g.ic] + " " + esc(g.g) + "</h3><div class=\"soplist\">" + g.f.map(function (f) {
-        var t = terakhirSop(f.k);
-        return '<button class="sopi" data-sop="' + f.k + '"><span class="sk">' + f.k.replace("FM.08-", "") + '</span><span class="sj"><b>' + esc(f.j) + "</b><small>" + JNS[f.t] + (f.me ? " · M&E" : "") +
-          (t ? " · terakhir " + tglIndo(t.tanggal) + (t.antre ? " (antre)" : "") : " · belum pernah diisi") + '</small></span><span class="sa">›</span></button>'; }).join("") + "</div>";
-    });
-    h += '<div class="note bl" style="margin-top:14px">Laporan harian per jam (Intake TRS-01, BGT 1 TRS-12, Genset TRS-02/04/11) ada di menu Logsheet per jam di beranda.</div>';
+      '<p class="muted" style="margin:-4px 0 10px">Jadwal pemeliharaan sesuai paket POS BPAM 2026. Isi di HP; hasil tersimpan di sheet dan bisa dicetak format FM.</p>' +
+      '<div class="ptab">' + ["H", "M", "B", "I"].map(function (p) { var n = p === "I" ? 0 : hit(p);
+        return '<button data-ptab="' + p + '" class="' + (SOPTAB === p ? "on" : "") + '">' + PER[p].n + (n ? "<i>" + n + "</i>" : "") + "</button>"; }).join("") + "</div>" +
+      '<p class="muted pket">' + esc(PER[SOPTAB].t) + (tm ? " · ditampilkan tugas " + TIM[tm] + " dulu" : "") + "</p>";
+    var daftar = semua.filter(function (f) { return f.p === SOPTAB; });
+    var mine = daftar.filter(function (f) { return !tm || f.tim === tm || f.tim === "semua"; }), lain = daftar.filter(function (f) { return mine.indexOf(f) < 0; });
+    var baris = function (f) { var t = terakhirSop(f.k), st = statusSop(f), L = STLBL[st];
+      return '<button class="sopi st-' + st + '" data-sop="' + f.k + '"><span class="sk">' + f.k.replace("FM.08-", "") + '</span><span class="sj"><b>' + esc(f.j) + "</b><small>" + esc(f.grup) + " · " + TIM[f.tim] +
+        (t ? " · terakhir " + tglIndo(t.tanggal) + (t.antre ? " (antre)" : "") : " · belum pernah diisi") + '</small></span><em class="pill ' + L[0] + '">' + L[1] + '</em></button>'; };
+    var blok = function (judul, arr) { return arr.length ? '<h3 class="sec">' + judul + '</h3><div class="soplist">' + arr.map(baris).join("") + "</div>" : ""; };
+    h += tm ? blok("Tugas " + TIM[tm] + " · " + PER[SOPTAB].n.toLowerCase(), mine) + blok("Petugas lain", lain) : blok(PER[SOPTAB].n, daftar);
+    if (tm === "bgt" && SOPTAB === "H") h += '<div class="note bl" style="margin-top:12px">Tugas tambahan Operator BGT: bersihkan sampah bar screen Intake Darurat setiap hari, lalu isi TRS-06.</div>';
+    h += '<div class="note" style="margin-top:14px">Status: <b>Sudah</b> = terisi ' + (PER[SOPTAB].k || "saat kejadian") + ' · <b>Jatuh tempo</b> = belum diisi periode ini · <b>Terlambat</b> = periode sebelumnya juga terlewat. Logsheet per jam (TRS-01, TRS-12, genset) tetap di beranda.</div>';
     app.innerHTML = h; window.scrollTo(0, 0);
-    if (!RIW || Date.now() - RIW.t > 5 * 6e4) muatRiwayat(function () { if ($(".soplist")) sopMenu(); });
+    app.querySelectorAll("[data-ptab]").forEach(function (b) { b.onclick = function () { SOPTAB = b.dataset.ptab; simpan("ops_soptab", SOPTAB); sopMenu(); }; });
+    if (!RIW || Date.now() - RIW.t > 5 * 6e4) muatRiwayat(function () { if ($(".ptab")) sopMenu(); });
   }
   var S = null;
   function sopBuka(k) {
@@ -815,7 +840,7 @@
     var opsi = f.t === "r" ? [["ok", "Ya / Baik"], ["no", "Tidak / Rusak"]] : f.t === "m" ? [["ok", "Baik"], ["nm", "Normal"], ["no", "Rusak"]] : f.t === "d" ? [["ok", "Ya"], ["no", "Tidak"]] : [["ok", "Selesai"], ["no", "Belum / Tunda"]];
     var item = function (pre, i, teks, op, ph) { var v = S[pre][i] || ""; return '<div class="sitem' + (v ? " v-" + v : "") + '" data-pre="' + pre + '" data-i="' + i + '"><div class="sit"><span>' + (i + 1) + "</span>" + esc(teks) + '</div><div class="sop-seg">' +
       op.map(function (o) { return '<button type="button" data-v="' + o[0] + '" class="' + (v === o[0] ? "on" : "") + '">' + o[1] + "</button>"; }).join("") + '</div><input class="sket" data-k="' + pre + "k" + '" data-i="' + i + '" placeholder="' + esc(ph) + '" value="' + esc((S[pre + "k"] || {})[i] || "") + '"></div>'; };
-    var h = '<button class="back" data-act="sop">‹ Form SOP</button><div class="sophd"><span class="sk">' + f.k + "</span><h2>" + esc(f.j) + "</h2><small>" + JNS[f.t] + " · " + esc(f.lok || "lokasi diisi di bawah") + "</small></div>" +
+    var h = '<button class="back" data-act="sop">‹ Form SOP</button><div class="sophd"><span class="sk">' + f.k + "</span><h2>" + esc(f.j) + "</h2><small>" + JNS[f.t] + " · " + PER[f.p].n + " · " + TIM[f.tim] + " · " + esc(f.lok || "lokasi diisi di bawah") + "</small></div>" + (f.tugas ? '<div class="note bl">' + esc(f.tugas) + "</div>" : "") +
       '<div class="card"><div class="grid"><label class="f">Hari/Tanggal<input type="date" id="sTgl" value="' + S.tanggal + '"></label><label class="f">Waktu shift<select id="sShift">' + ["Pagi", "Siang", "Malam"].map(function (x) { return "<option" + (S.shift === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select></label></div>" +
       '<p class="muted" style="margin-top:8px">Petugas: <b>' + esc(akun.nama || "") + "</b> · Lokasi: <b>" + esc(f.lok || "lihat isian lokasi gangguan") + "</b></p></div>";
     if (f.t === "d") h += '<div class="card"><label class="f">Lokasi gangguan<input id="sLokD" inputmode="text" value="' + esc(S.lokasiD) + '" placeholder="mis. pipa GRP km 3,2 / Intake Karang Intan"></label>' +
