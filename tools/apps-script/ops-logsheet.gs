@@ -531,6 +531,8 @@ function laporanBulananOtomatis() {
   return buatLaporanBulanan(Utilities.formatDate(d, 'Asia/Makassar', 'yyyy-MM'), true);
 }
 function ujiLaporanBulanan() { return buatLaporanBulanan(Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy-MM'), false); }  // uji: tidak menghapus foto
+// Minta izin yang belum diberikan (mis. "terhubung ke layanan eksternal") TANPA mencabut izin lama; aplikasi operator tetap berjalan.
+function mintaIzinLengkap() { ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL); return 'Semua izin sudah lengkap'; }
 function ujiLaporanBulanLalu() { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return buatLaporanBulanan(Utilities.formatDate(d, 'Asia/Makassar', 'yyyy-MM'), false); }
 
 function lbJadwal(f, bln, hariIni) {
