@@ -98,7 +98,8 @@
     var pin = "";
     app.innerHTML = '<div class="card login"><img src="logo-bpam-light.png" alt="" class="llogo"><h2>OPS Bakula</h2><p class="muted">Logsheet & pemeliharaan operator SPAM Regional Banjarbakula</p><p class="lsub">Masukkan PIN Anda</p>' +
       '<div class="pin" id="dots"></div><div class="pad" id="pad"></div><p class="muted" id="pesan" style="margin-top:14px"></p></div>' +
-      '<p class="muted" style="text-align:center">PIN diberikan oleh koordinator. Lupa PIN? Hubungi koordinator.</p>';
+      '<p class="muted" style="text-align:center">PIN diberikan oleh koordinator. Lupa PIN? Hubungi koordinator.</p>' +
+      '<div class="row" style="justify-content:center;gap:8px;margin-top:12px"><button class="btn sec sm" data-act="petunjuk">Petunjuk</button><button class="btn sec sm" data-act="unduh">Pasang di HP</button></div>';
     var tombol = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "OK"];
     $("#pad").innerHTML = tombol.map(function (t) { return "<button>" + t + "</button>"; }).join("");
     var gambar = function () { var s = ""; for (var i = 0; i < 6; i++) s += '<span class="' + (i < pin.length ? "f" : "") + '"></span>'; $("#dots").innerHTML = s; };
@@ -267,9 +268,10 @@
       qtile("sop", I.check, "Form SOP", "Harian · mingguan · bulanan", "c6", RIW && sopTertunda() ? sopTertunda() + " tugas" : "") +
       qtile("kejadian", I.warn, "Lapor Kejadian", "Trip, PLN padam, bocor", "c4") +
       (koor ? "" : qtile("formh", I.doc, "Form Harian", "Format kertas · PDF", "c1") + qtile("hasil", I.chart, "Hasil Pemeliharaan", "Rekap di WebGIS", "c5")) +
-      qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + "</div>" +
+      qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + qtile("petunjuk", I.info, "Petunjuk", "Cara memakai aplikasi", "c0") + "</div>" +
+      ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() +
-      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v4.6 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v4.7 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -287,6 +289,9 @@
     trend: '<svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 7-8"/><path d="M14 7h6v6"/></svg>',
     jam: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     org: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+    kunci: '<svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+    info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+    unduh: '<svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>',
     cam: '<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
     cal: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
     intake: '<svg viewBox="0 0 24 24"><path d="M12 3c3.5 4.2 6 7.4 6 10.5A6 6 0 0 1 6 13.5C6 10.4 8.5 7.2 12 3z"/></svg>',
@@ -480,6 +485,9 @@
     else if (act === "kirimGenset") kirimGenset();
     else if (act === "verif") verif();
     else if (act === "prt") pilihPratinjau();
+    else if (act === "akun") akunSaya();
+    else if (act === "petunjuk") petunjuk();
+    else if (act === "unduh") unduh();
     else if (act === "prtPilih") { PRT = { nama: a.dataset.n, lokasi: a.dataset.u === "BGT 1" ? "BGT 1" : "Intake Mandi Kapau" }; simpan("ops_pratinjau", PRT); tutupSheet(); beranda(); window.scrollTo(0, 0); toast("Melihat sebagai " + PRT.nama, 3000); }
     else if (act === "prtKeluar") { PRT = null; localStorage.removeItem("ops_pratinjau"); beranda(); toast("Kembali ke akun Anda", 2500); }
     else if (act === "kirimVerif") kirimVerif();
@@ -1413,11 +1421,66 @@
       ". Energi dihitung dari tegangan × arus × cos φ panel utama; volume dari debit rata-rata. Angka ini estimasi untuk pemantauan, bukan angka resmi.</p></div>";
   }
 
+  // ---------- akun saya: ganti PIN sendiri ----------
+  function akunSaya() {
+    var akun = ambil("ops_akun", null) || {};
+    app.innerHTML = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Akun saya</h2>' +
+      '<div class="card"><div class="pkv"><span>Nama</span><b>' + esc(akun.nama) + "</b><span>Peran</span><b>" + esc(akun.peran || "Operator") + "</b><span>Lokasi</span><b>" + esc(akun.lokasi || "–") + "</b></div></div>" +
+      '<div class="card"><h3>' + I.kunci + ' Ganti PIN</h3><p class="muted" style="margin:-4px 0 10px">PIN 4–8 angka. Hindari angka sama atau berurutan (1111, 1234) dan tanggal lahir. Jangan beri tahu PIN ke orang lain.</p>' +
+      '<div class="grid"><label class="f" style="grid-column:1/-1">PIN sekarang<input id="pLama" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8"></label>' +
+      '<label class="f">PIN baru<input id="pBaru" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label><label class="f">Ulangi PIN baru<input id="pUlang" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label></div>' +
+      '<button class="btn" id="pSimpan" style="margin-top:12px">Simpan PIN baru</button></div>' +
+      '<div class="card"><h3>' + I.info + ' Lainnya</h3><div class="rlist">' + rtile("petunjuk", I.info, "Petunjuk penggunaan", "Cara memakai aplikasi langkah demi langkah", "c2") +
+      rtile("unduh", I.unduh, "Pasang aplikasi di HP", "Android & iPhone", "c1") + "</div></div>" +
+      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar dari akun</button></div>';
+    window.scrollTo(0, 0);
+    $("#pSimpan").onclick = function () {
+      var lama = $("#pLama").value.trim(), baru = $("#pBaru").value.trim(), ul = $("#pUlang").value.trim(), b = this;
+      if (PRT) { toast("Mode pratinjau: tidak bisa mengganti PIN", 3500); return; }
+      if (lama !== String(akun.pin)) { toast("PIN sekarang salah", 3000); return; }
+      if (!/^\d{4,8}$/.test(baru)) { toast("PIN baru harus 4–8 angka", 3000); return; }
+      if (baru !== ul) { toast("Ulangan PIN baru tidak sama", 3000); return; }
+      if (!navigator.onLine) { toast("Ganti PIN perlu internet", 3000); return; }
+      b.disabled = true; b.textContent = "Menyimpan…";
+      panggil({ aksi: "ganti_pin", pinBaru: baru }).then(function (j) {
+        b.disabled = false; b.textContent = "Simpan PIN baru";
+        if (!j.ok) { toast(/Aksi tidak dikenal/.test(j.err || "") ? "Fitur ganti PIN belum aktif di server. Hubungi koordinator." : "Gagal: " + j.err, 5000); return; }
+        var a0 = ambil0("ops_akun", {}); a0.pin = baru; simpan("ops_akun", a0); ["pLama", "pBaru", "pUlang"].forEach(function (k) { $("#" + k).value = ""; });
+        sheet('<h2>PIN berhasil diganti</h2><p class="muted">Gunakan PIN baru saat masuk berikutnya. Kalau lupa PIN, minta koordinator mengatur ulang.</p><button class="btn" onclick="document.getElementById(\'ov\').click()">Oke</button>');
+      }).catch(function () { b.disabled = false; b.textContent = "Simpan PIN baru"; toast("Gagal menghubungi server", 4000); });
+    };
+  }
+  // ---------- petunjuk penggunaan ----------
+  var BANTU = [
+    ["Masuk & akun", ["Masuk dengan PIN dari koordinator. Setelah itu aplikasi tetap masuk sampai Anda menekan Keluar.", "Ganti PIN sendiri lewat tombol profil (pojok kanan atas) › Akun saya › Ganti PIN.", "Lupa PIN? Minta koordinator mengatur ulang di sheet Akun_Operator."]],
+    ["Beranda & agenda", ["Kartu paling atas menunjukkan apakah Anda sedang bertugas dan shift berikutnya.", "Kartu “Tugas Anda” berisi urutan pekerjaan per jam. Label biru = tugas Anda; abu-abu = dikerjakan rekan, Anda cadangan; kuning = bersama koordinator.", "Ketuk baris agenda untuk langsung membuka logsheet atau form-nya."]],
+    ["Logsheet per jam", ["Isi tepat pada jam bulat sesuai form kertas (Intake mulai 07.00, BGT 1 mulai 08.00).", "Pilih status tiap pompa (ON/OFF/STANDBY/RUSAK); kolom pompa ON wajib diisi.", "Debit Intake dan Pematang terisi otomatis dari flowmeter; jangan diketik.", "Kalau muncul peringatan kuning, periksa angkanya lagi. Bila memang benar, tulis alasannya di catatan.", "Jam yang sudah terisi berwarna; jam yang sudah dikirim tidak bisa dikirim ulang (minta koreksi ke koordinator)."]],
+    ["Form SOP & foto bukti", ["Buka Form SOP: tab Harian, Mingguan, Bulanan, Insidental. Status: Kerjakan, Terjadwal, Terlewat, Sudah.", "Ikuti “Panduan kerja” di atas form (kapan, siapa, langkah).", "Untuk pembersihan, ambil foto SEBELUM dan SESUDAH langsung dari kamera di lokasi. Pekerjaan berkala cukup foto hasil. Kalau ada yang rusak, tambah foto temuan.", "Foto otomatis diberi cap nama, jam, dan GPS. Nyalakan lokasi (GPS) di HP.", "Pilih Ya/Baik atau Tidak/Rusak untuk setiap butir; kalau Tidak/Rusak, tulis keterangannya."]],
+    ["Genset & kejadian", ["Isi logsheet Genset hanya saat genset jalan (PLN padam, uji beban, pemanasan).", "Lapor Kejadian untuk trip pompa, PLN padam, kebocoran, atau gangguan lain, segera setelah aman. Telepon koordinator dulu bila mendesak."]],
+    ["Tanpa sinyal", ["Aplikasi tetap bisa diisi tanpa sinyal. Kiriman (termasuk foto) disimpan di HP dan terkirim otomatis saat sinyal kembali.", "Jumlah kiriman yang menunggu tampil di beranda. Jangan menghapus data browser/aplikasi sebelum antrean terkirim."]],
+    ["Tampilan & pemasangan", ["Tombol bulan/matahari di kanan atas mengganti tampilan gelap/terang.", "Pasang aplikasi di layar utama HP agar terbuka seperti aplikasi biasa: Akun saya › Pasang aplikasi di HP."]],
+    ["Koordinator & pengawas", ["Verifikasi: cek jam kosong per petugas, setujui logsheet dan form SOP, lihat foto bukti.", "Lihat sebagai operator: uji tampilan agenda tiap nama (baca saja).", "Hasil Pemeliharaan: rekap kepatuhan & analisa di WebGIS (tanpa nama petugas)."]]
+  ];
+  function petunjuk() {
+    app.innerHTML = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Petunjuk penggunaan</h2><p class="muted" style="margin:-4px 0 12px">Ketuk judul untuk membuka. Untuk pertanyaan lain, hubungi koordinator.</p>' +
+      BANTU.map(function (b, i) { return '<details class="card bantu"' + (i === 0 ? " open" : "") + "><summary>" + (i + 1) + ". " + esc(b[0]) + '</summary><ol class="plg">' + b[1].map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol></details>"; }).join("") +
+      '<button class="btn sec" data-act="unduh" style="margin-top:6px">Pasang aplikasi di HP ›</button>';
+    window.scrollTo(0, 0);
+  }
+  // ---------- pasang aplikasi (PWA) ----------
+  var PASANG = null;
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); PASANG = e; });
+  function terpasang() { return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+  function unduh() {
+    if (PASANG) { PASANG.prompt(); PASANG.userChoice.then(function (r) { if (r.outcome === "accepted") toast("Aplikasi dipasang di layar utama", 3500); PASANG = null; }); return; }
+    window.open("unduh.html", "_blank", "noopener");
+  }
   // ---------- tema terang / gelap ----------
   var IKON_TEMA = { terang: '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>', gelap: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>' };
   function pakaiTema(t) { document.documentElement.setAttribute("data-tema", t); var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", t === "terang" ? "#ffffff" : "#07111f");
     var b = $("#tema"); if (b) { b.innerHTML = IKON_TEMA[t]; b.title = t === "terang" ? "Ganti ke tampilan gelap" : "Ganti ke tampilan terang"; } }
   pakaiTema(document.documentElement.getAttribute("data-tema") || "gelap");
+  if ($("#profil")) $("#profil").onclick = function () { if (ambil("ops_akun", null)) akunSaya(); else toast("Masuk dulu dengan PIN", 2500); };
   if ($("#tema")) $("#tema").onclick = function () { var t = document.documentElement.getAttribute("data-tema") === "terang" ? "gelap" : "terang"; try { localStorage.setItem("ops_tema", t); } catch (e) {} pakaiTema(t); toast(t === "terang" ? "Tampilan terang" : "Tampilan gelap", 1500); };
 
   // ---------- mulai ----------

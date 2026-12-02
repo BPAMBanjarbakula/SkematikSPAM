@@ -413,3 +413,17 @@ html[data-tema="terang"] .qtile.c1{--c:#0c8599}html[data-tema="terang"] .qtile.c
 .sopi{padding:13px 12px;border-radius:16px}
 @media (min-width:560px){.qgrid>.qtile:last-child:nth-child(odd){grid-column:auto;flex-direction:column;align-items:flex-start}.qgrid>.qtile:last-child:nth-child(odd) small{padding-left:0;margin-top:0}}
 em.agp{font-style:normal}.sopi .agp{margin-top:6px}
+/* v4.7 akun, petunjuk, pasang */
+.qtile.c0{--c:#868e96}html[data-tema="terang"] .qtile.c0{--c:#5b6f86}
+.top .tema+.tema{margin-left:6px}
+.pasang{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:12px;padding:13px 14px;border-radius:16px;border:1px dashed color-mix(in srgb,var(--ac,#3bc9db) 60%,transparent);background:color-mix(in srgb,var(--ac,#3bc9db) 8%,transparent);color:var(--tx)}
+.pasang svg{width:24px;height:24px;flex:0 0 auto;fill:none;stroke:var(--ac,#3bc9db);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pasang span:not(.sa){flex:1}.pasang b{display:block;color:var(--tx2);font-size:14.5px}.pasang small{display:block;color:var(--mut);font-size:12px}
+.bantu summary{cursor:pointer;font-weight:700;color:var(--tx2);font-size:15px;list-style:none}.bantu summary::-webkit-details-marker{display:none}
+.bantu summary:after{content:"›";float:right;color:var(--mut);transition:transform .15s}.bantu[open] summary:after{transform:rotate(90deg)}
+.bantu .plg{margin-top:10px}
+.foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.foot .muted{flex-basis:100%}
+.card h3 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.top .tt{flex:1;min-width:0}.top .tt b{white-space:nowrap;letter-spacing:.1em}.top .tt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.net{flex:0 0 auto;white-space:nowrap}
+@media (max-width:440px){.net{font-size:0!important;width:12px;height:12px;padding:0!important;border-radius:50%;background:#40c057!important;box-shadow:0 0 0 4px rgba(64,192,87,.18)}.net.off{background:#ff6b6b!important;box-shadow:0 0 0 4px rgba(255,107,107,.2)}.tema{width:34px;height:34px}}

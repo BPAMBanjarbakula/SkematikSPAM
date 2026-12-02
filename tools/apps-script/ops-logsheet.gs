@@ -64,6 +64,7 @@ function tangani(p) {
       case 'kirim_form': return kirimForm(ss, p, akun);
       case 'riwayat_form': return riwayatForm(ss, p);
       case 'unggah_foto': return unggahFoto(ss, p, akun);
+      case 'ganti_pin': return gantiPin(ss, p, akun);
       case 'lihat_foto': return lihatFoto(ss, p, akun);
     }
     return { ok: false, err: 'Aksi tidak dikenal' };
@@ -82,7 +83,7 @@ function cariAkun(ss, pin) {
   for (var i = 0; i < v.length; i++) {
     var a = mentah[i][4], aktif = a === true || ['TRUE', 'YA', 'BENAR'].indexOf(String(a).toUpperCase()) >= 0;
     if (String(v[i][1]).trim() === pin && aktif) {
-      return { nama: v[i][0], peran: v[i][2] || 'Operator', lokasi: v[i][3] || '' };
+      return { nama: v[i][0], peran: v[i][2] || 'Operator', lokasi: v[i][3] || '', baris: i + 2 };
     }
   }
   return null;
@@ -478,4 +479,20 @@ function lihatFoto(ss, p, akun) {
   var d = {}; try { d = JSON.parse(f.getDescription() || '{}'); } catch (e) {}
   if (!/koordinator|pengawas|kepala/i.test(akun.peran || '') && d.petugas !== akun.nama) return { ok: false, err: 'Foto hanya bisa dilihat petugas pengirim dan koordinator' };
   return { ok: true, mime: 'image/jpeg', b64: Utilities.base64Encode(f.getBlob().getBytes()) };
+}
+
+// ---------- ganti PIN oleh operator sendiri ----------
+function gantiPin(ss, p, akun) {
+  var baru = String(p.pinBaru || '').trim();
+  if (!/^\d{4,8}$/.test(baru)) return { ok: false, err: 'PIN baru harus 4–8 angka' };
+  if (baru === String(p.pin).trim()) return { ok: false, err: 'PIN baru sama dengan PIN lama' };
+  if (/^(\d)\1+$/.test(baru) || '0123456789'.indexOf(baru) >= 0 || '9876543210'.indexOf(baru) >= 0) return { ok: false, err: 'PIN terlalu mudah ditebak (angka sama/berurutan)' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, err: 'Server sibuk, coba lagi' };
+  try {
+    var sh = ss.getSheetByName(TAB_AKUN), v = sh.getRange(2, 2, sh.getLastRow() - 1, 1).getDisplayValues();
+    for (var i = 0; i < v.length; i++) if (i + 2 !== akun.baris && String(v[i][0]).trim() === baru) return { ok: false, err: 'PIN itu tidak bisa dipakai, pilih kombinasi lain' };
+    var c = sh.getRange(akun.baris, 2); c.setNumberFormat('@'); c.setValue(baru);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
 }
