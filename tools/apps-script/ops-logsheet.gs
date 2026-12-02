@@ -648,7 +648,7 @@ function buatLaporanBulanan(bln, hapus) {
   var salin = DriveApp.getFileById(LB.tpl).makeCopy(nama, out), doc = DocumentApp.openById(salin.getId()), b = doc.getBody();
   b.setPageWidth(612).setPageHeight(936).setMarginLeft(85.04).setMarginRight(56.69).setMarginTop(42.5).setMarginBottom(42.5);
   var ft = doc.getFooter(); if (ft) for (var q = 0; q < ft.getNumChildren(); q++) { var fp = ft.getChild(q); if (fp.getType() !== DocumentApp.ElementType.PARAGRAPH) continue;
-    fp = fp.asParagraph(); fp.editAsText().replaceText('Laporan Bulanan Pemeliharaan SPAM · OPS Bakula', 'Laporan Bulanan O&P SPAM ' + nBln); fp.editAsText().replaceText('\t', '     |     ');
+    fp = fp.asParagraph(); fp.editAsText().replaceText('Laporan Bulanan Pemeliharaan SPAM.{1,4}OPS Bakula', 'Laporan Bulanan O&P SPAM ' + nBln); fp.editAsText().replaceText('\\t', '     |     ');
     fp.setAlignment(DocumentApp.HorizontalAlignment.CENTER); if (fp.getText()) fp.editAsText().setFontFamily('Arial').setFontSize(8).setForegroundColor('#555555'); }
   var p0 = b.getChild(0).asParagraph(), kop = p0.appendInlineImage(DriveApp.getFileById(LB.kop).getBlob()), lebarIsi = 612 - 85.04 - 56.69;
   kop.setHeight(Math.round(lebarIsi * kop.getHeight() / kop.getWidth())).setWidth(Math.round(lebarIsi)); p0.setAlignment(DocumentApp.HorizontalAlignment.CENTER).setSpacingAfter(6);
