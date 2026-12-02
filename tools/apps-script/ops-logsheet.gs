@@ -461,9 +461,13 @@ function unggahFoto(ss, p, akun) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, err: 'Server sibuk, coba kirim lagi' };
   try {
-    var nama = x.tanggal + '_' + x.kode.replace('FM.08-', '') + '_' + x.slot + '_' + String(akun.nama).replace(/[^\w ]/g, '').slice(0, 30) + '_' + String(p.id || '').slice(-6) + '.jpg';
+    // Drive: OPS Bakula - Foto Bukti Form SOP / 2026-12 / 2026-12-03 · Nama Petugas / TRS-06_sesudah_0942.jpg
+    var tz = zona(ss), petugas = String(akun.nama).replace(/[\\\/:*?"<>|]/g, '').trim().slice(0, 40) || 'Petugas';
+    var jam = Utilities.formatDate(new Date((x.meta && x.meta.waktu) || Date.now()), tz, 'HHmm');
+    var nama = x.kode.replace('FM.08-', '') + '_' + x.slot + '_' + jam + '_' + String(p.id || '').slice(-4) + '.jpg';
     var blob = Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', nama);
-    var file = subFolder(folderFoto(), x.tanggal.slice(0, 7)).createFile(blob);
+    var bulan = subFolder(folderFoto(), x.tanggal.slice(0, 7));
+    var file = subFolder(bulan, x.tanggal + ' · ' + petugas).createFile(blob);
     file.setDescription(JSON.stringify({ petugas: akun.nama, kode: x.kode, tanggal: x.tanggal, slot: x.slot, meta: x.meta || {} }).slice(0, 2000));
     if (p.id) cache.put(kunci, file.getId(), 21600);
     return { ok: true, id: file.getId() };
@@ -473,8 +477,8 @@ function lihatFoto(ss, p, akun) {
   var id = String(p.idFoto || '');
   if (!/^[\w-]{20,}$/.test(id)) return { ok: false, err: 'ID foto tidak valid' };
   var f; try { f = DriveApp.getFileById(id); } catch (e) { return { ok: false, err: 'Foto tidak ditemukan' }; }
-  var akar = folderFoto().getId(), dalam = false, pa = f.getParents();
-  while (pa.hasNext()) { var bulan = pa.next(), up = bulan.getParents(); while (up.hasNext()) if (up.next().getId() === akar) dalam = true; }
+  var akar = folderFoto().getId(), dalam = false, naik = function (fol, n) { if (n > 3) return; var it = fol.getParents(); while (it.hasNext()) { var q = it.next(); if (q.getId() === akar) dalam = true; else naik(q, n + 1); } };
+  naik(f, 0);
   if (!dalam) return { ok: false, err: 'Foto bukan dari aplikasi ini' };
   var d = {}; try { d = JSON.parse(f.getDescription() || '{}'); } catch (e) {}
   if (!/koordinator|pengawas|kepala/i.test(akun.peran || '') && d.petugas !== akun.nama) return { ok: false, err: 'Foto hanya bisa dilihat petugas pengirim dan koordinator' };
