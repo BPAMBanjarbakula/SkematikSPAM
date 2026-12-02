@@ -531,6 +531,7 @@ function laporanBulananOtomatis() {
   return buatLaporanBulanan(Utilities.formatDate(d, 'Asia/Makassar', 'yyyy-MM'), true);
 }
 function ujiLaporanBulanan() { return buatLaporanBulanan(Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy-MM'), false); }  // uji: tidak menghapus foto
+function ujiLaporanBulanLalu() { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return buatLaporanBulanan(Utilities.formatDate(d, 'Asia/Makassar', 'yyyy-MM'), false); }
 
 function lbJadwal(f, bln, hariIni) {
   if (f.p === 'I') return null;
@@ -644,7 +645,7 @@ function buatLaporanBulanan(bln, hapus) {
   var LG = { intake: lbLogsheet(ss, 'intake', bln), bgt: lbLogsheet(ss, 'bgt', bln) }, KJ = lbKejadian(ss, bln), GS = lbGenset(ss, bln), HD = lbHidro(bln, hariIni);
   // ---- dokumen dari templat (footer "Halaman x dari y") ----
   var out = DriveApp.getFolderById(LB.folder), nama = 'Laporan Bulanan Operasi dan Pemeliharaan SPAM - ' + nBln;
-  [nama, nama + '.pdf', nama + '.docx'].forEach(function (nm) { var it = out.getFilesByName(nm); while (it.hasNext()) it.next().setTrashed(true); });
+  [nama, nama + '.pdf', nama + '.docx', 'Laporan Bulanan Pemeliharaan SPAM - ' + nBln].forEach(function (nm) { var it = out.getFilesByName(nm); while (it.hasNext()) it.next().setTrashed(true); });
   var salin = DriveApp.getFileById(LB.tpl).makeCopy(nama, out), doc = DocumentApp.openById(salin.getId()), b = doc.getBody();
   b.setPageWidth(612).setPageHeight(936).setMarginLeft(85.04).setMarginRight(56.69).setMarginTop(42.5).setMarginBottom(42.5);
   var ft = doc.getFooter(); if (ft) for (var q = 0; q < ft.getNumChildren(); q++) { var fp = ft.getChild(q); if (fp.getType() !== DocumentApp.ElementType.PARAGRAPH) continue;
@@ -665,7 +666,7 @@ function buatLaporanBulanan(bln, hapus) {
   bab('II. HASIL KEGIATAN PEMELIHARAAN');
   sub('A. Capaian jadwal Form SOP');
   par('Tercatat ' + nForm + ' form SOP pemeliharaan yang diisi' + (capT == null ? '' : ' dengan capaian pelaksanaan sesuai jadwal ' + capT + '%') + ', ' + totTem + ' temuan kondisi tidak baik/rusak, dan ' + totF + ' foto bukti pekerjaan.');
-  lbTabel(b, ['Kode', 'Pekerjaan', 'Periode', 'Jadwal', 'Terisi', 'Capaian', 'Temuan'], baris, [52, 190, 58, 44, 42, 46, 38], [1]);
+  lbTabel(b, ['Kode', 'Pekerjaan', 'Periode', 'Jadwal', 'Terisi', 'Capaian', 'Temuan'], baris, [52, 180, 56, 44, 42, 48, 48], [1]);
   sub('B. Kebersihan pos Intake dan BGT');
   lbTabel(b, ['Kode', 'Kebersihan', 'Jadwal (hari)', 'Terisi', 'Capaian'], bKbr, [52, 250, 62, 52, 54], [1]);
   sub('C. Temuan dan kejadian');
@@ -741,13 +742,13 @@ function buatLaporanBulanan(bln, hapus) {
   var tgl = Utilities.formatDate(new Date(), z, 'd') + ' ' + LB_BLN[+Utilities.formatDate(new Date(), z, 'M') - 1] + ' ' + Utilities.formatDate(new Date(), z, 'yyyy');
   var tt = b.appendTable([[' ', ' ']]); tt.setBorderWidth(0); tt.setColumnWidth(0, 235).setColumnWidth(1, 235);
   [[LB.kiri, '', false], [LB.kanan, 'Banjarbaru, ' + tgl, true]].forEach(function (X, ci) { var L = X[0], cell = tt.getRow(0).getCell(ci), p1 = cell.getChild(0).asParagraph();
-    p1.setText(X[1] || ' '); lbGaya(p1, { al: C, sa: 0, sb: 30 });
+    p1.setText(X[1] || ' '); lbGaya(p1, { al: C, sa: 0, sb: 18 });
     lbGaya(cell.appendParagraph(L[0]), { al: C, sa: 0 }); lbGaya(cell.appendParagraph(L[1]), { al: C, sa: 0 });
     var ps = cell.appendParagraph(''); ps.setAlignment(C).setSpacingBefore(0).setSpacingAfter(0);
-    if (X[2]) { try { var ti = ps.appendInlineImage(DriveApp.getFileById(LB.ttdAde).getBlob()), tw = 120; ti.setHeight(Math.round(tw * ti.getHeight() / ti.getWidth())).setWidth(tw); } catch (e) { ps.setSpacingBefore(52); } }
+    if (X[2]) { try { var ti = ps.appendInlineImage(DriveApp.getFileById(LB.ttdAde).getBlob()), r0 = ti.getHeight() / ti.getWidth(), tw = Math.min(140, Math.round(58 / r0)); ti.setWidth(tw).setHeight(Math.round(tw * r0)); } catch (e) { ps.setSpacingBefore(52); } }
     else ps.setSpacingBefore(52);
     var nm = cell.appendParagraph(L[2]); lbGaya(nm, { b: 1, al: C, sa: 0 }); nm.editAsText().setUnderline(true);
-    if (L[3]) lbGaya(cell.appendParagraph(L[3]), { al: C, sa: 0 }); });
+    if (L[3]) { var np = cell.appendParagraph(L[3]); lbGaya(np, { al: C, sa: 0 }); np.editAsText().setUnderline(false); } });
   doc.saveAndClose();
   // ---- simpan PDF saja; salinan Google Doc dibuang ----
   var pdf = out.createFile(salin.getAs('application/pdf').setName(nama + '.pdf'));
