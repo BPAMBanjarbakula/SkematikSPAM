@@ -436,3 +436,22 @@ em.agp{font-style:normal}.sopi .agp{margin-top:6px}
 .duot{text-align:center;font-size:11px;color:var(--mut);margin:4px 0 10px}
 
 .fmini{flex-direction:row;align-items:center;gap:10px;margin-top:8px}.fmini .fimg{width:76px;flex:0 0 76px;border-radius:10px}.fmini .fph svg{width:18px;height:18px}.fmini .fph small{font-size:10px;line-height:1.1}.fmini .fbtn{width:auto;flex:0 0 auto}.fmini .fdel{flex:0 0 auto}
+
+/* ===== Laporan Bulanan ===== */
+.lap{background:#fff;color:#111;border-radius:14px;padding:16px;font-size:12px}
+.lphd{display:flex;gap:12px;align-items:center;border-bottom:2px solid #0F3D3E;padding-bottom:8px}.lphd img{height:46px}.lphd small{display:block;color:#555;font-size:10px}.lphd b{display:block;font-size:16px;letter-spacing:.04em;color:#0F3D3E}.lphd span{font-size:12px;color:#333}
+.lpst{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.lpst div{border:1px solid #dee2e6;border-radius:10px;padding:8px;text-align:center}.lpst b{display:block;font-size:20px;color:#0F3D3E}.lpst span{font-size:10.5px;color:#555}
+.lpsub{font-weight:800;color:#0F3D3E;margin:14px 0 6px;font-size:13px}
+.lpt{width:100%;border-collapse:collapse;font-size:11px}.lpt th{background:#DCE6F1;color:#111;border:1px solid #b8c4d0;padding:4px 5px;font-weight:700}.lpt td{border:1px solid #ccd3da;padding:4px 5px;text-align:center;vertical-align:top}.lpt td.l{text-align:left}
+.lpt tr{break-inside:avoid}.cok{color:#2b8a3e;font-weight:700}.cwr{color:#e8590c;font-weight:700}.cno{color:#c92a2a;font-weight:700}
+.lpnote{font-size:10.5px;color:#555;margin:4px 0}
+.lpf{margin-top:12px}.lpf h4{margin:0 0 6px;font-size:12.5px;background:#F2F2F2;padding:5px 8px;border-left:4px solid #FF6B1A}.lpf h4 small{color:#555;font-weight:500}
+.lpx{margin:0 0 12px;break-inside:avoid-page}.lpm{margin:4px 0;font-size:11px}
+.lpb td.lpfo{width:38%}.lpfo img{width:calc(50% - 4px);aspect-ratio:4/3;object-fit:cover;border-radius:4px;margin:2px;background:#eee;display:inline-block}
+.lpfl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.lpfl figure{margin:0;width:31%}.lpfl img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px;background:#eee}.lpfl figcaption{font-size:10px;color:#555}
+.lptem{font-size:11px;margin:4px 0;white-space:normal}
+.lpttd{display:flex;justify-content:space-between;margin-top:22px;font-size:11.5px;break-inside:avoid}.lpttd div{width:44%;text-align:center;line-height:1.5}
+@page lapf{size:215.9mm 330.2mm;margin:15mm 15mm 15mm 20mm}
+@media print{.lap{page:lapf;border-radius:0;padding:0}.lpst{break-inside:avoid}}
+@media screen{.lap{overflow-x:auto}.lap .lpt{min-width:560px}}
+.lpt td:first-child{white-space:nowrap}

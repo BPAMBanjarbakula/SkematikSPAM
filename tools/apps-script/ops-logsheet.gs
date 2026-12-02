@@ -385,16 +385,18 @@ function kirimForm(ss, p, akun) {
 }
 function riwayatForm(ss, p) {
   var sh = ss.getSheetByName(TAB_FORM); if (!sh || sh.getLastRow() < 2) return { ok: true, daftar: [] };
-  var z = zona(ss), n = sh.getLastRow() - 1, a = Math.max(0, n - 400), v = sh.getRange(2 + a, 1, n - a, 11).getValues(), out = [];
+  var bln = /^\d{4}-\d{2}$/.test(String(p.bulan || '')) ? String(p.bulan) : '';  // laporan bulanan: baca seluruh baris bulan itu
+  var z = zona(ss), n = sh.getLastRow() - 1, a = bln ? 0 : Math.max(0, n - 400), v = sh.getRange(2 + a, 1, n - a, 11).getValues(), out = [];
   v.forEach(function (r) {
     if (!(r[0] instanceof Date)) return;
     if (p.kode && r[1] !== p.kode) return;
+    if (bln && Utilities.formatDate(r[0], z, 'yyyy-MM') !== bln) return;
     var o = { tanggal: Utilities.formatDate(r[0], z, 'yyyy-MM-dd'), kode: r[1], judul: r[2], lokasi: r[3], shift: r[4], petugas: r[5], ringkasan: r[6], temuan: r[7], id: r[10],
       waktu: r[9] instanceof Date ? Utilities.formatDate(r[9], z, 'yyyy-MM-dd HH:mm') : '' };
-    if (p.lengkap) { try { o.isi = JSON.parse(r[8]); } catch (e) { o.isi = {}; } }
+    if (p.lengkap && !(bln && /-KBR-/.test(r[1]))) { try { o.isi = JSON.parse(r[8]); } catch (e) { o.isi = {}; } }
     out.push(o);
   });
-  return { ok: true, daftar: out.slice(-(Number(p.maks) || 60)) };
+  return { ok: true, daftar: bln ? out : out.slice(-(Number(p.maks) || 60)) };
 }
 
 
