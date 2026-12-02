@@ -509,7 +509,8 @@ function gantiPin(ss, p, akun) {
 // analisa hidrologi & hidrometri (AWLR, logger debit, hujan, debit sungai), kesimpulan, dokumentasi foto; menyimpan PDF ke Drive › 01 BPAM Banjarbakula › 2026 › Dokumen Lainnya › Laporan Bulanan Pemeliharaan SPAM (OPS Bakula),
 // lalu membuang folder foto yang sudah berumur 6 bulan ke Trash (bisa dipulihkan 30 hari). Jejak dicatat di tab Log_Laporan.
 var LB = { folder: '1h5hByIYkzxPKKkF-3LpDdZRYqLOfIjTY', kop: '1oWLJ9QxyZaNxGQbZkS4ZENQdcVh3LI5Q', tpl: '19egoCjQFsftDzN5mN9reZpy3-wzfOvQAdlI7X-FRl3I', mulai: '2026-12-03',
-  ttdAde: '1pfWyLxhfjtTrIfyMRqBDUN2_-ccDDb__',  // TTD Ade Nafis Prawira - biru (transparan).png
+  ttdAde: '1-JgDN51F-AgDM9Gco-ARlEmh3Hvh81LF',   // TTD Ade Nafis Prawira - laporan (natural).png
+  ttdWahidah: '1_1Srlk6kyNwgVLfjEEKgrZvuxDokmF8a',   // TTD Wahidah - laporan (natural).png
   kiri: ['Mengetahui,', 'Kepala Seksi Distribusi', 'WAHIDAH, S.A.P.', 'NIP. 19770105 199703 2 002'],
   kanan: ['Disusun oleh,', 'Pengelola Sumber Daya Air Ahli Pertama', 'ADE NAFIS PRAWIRA, S.T.', 'NIP. 19980618 202421 1 008'],
   awlr: { waspada: 9.00, siaga: 8.85, awas: 8.70, tinggi: 10.40 }, prased: 60,
@@ -652,12 +653,13 @@ function buatLaporanBulanan(bln, hapus) {
   var out = DriveApp.getFolderById(LB.folder), nama = 'Laporan Bulanan Operasi dan Pemeliharaan SPAM - ' + nBln;
   [nama, nama + '.pdf', nama + '.docx', 'Laporan Bulanan Pemeliharaan SPAM - ' + nBln].forEach(function (nm) { var it = out.getFilesByName(nm); while (it.hasNext()) it.next().setTrashed(true); });
   var salin = DriveApp.getFileById(LB.tpl).makeCopy(nama, out), doc = DocumentApp.openById(salin.getId()), b = doc.getBody();
-  b.setPageWidth(612).setPageHeight(936).setMarginLeft(85.04).setMarginRight(56.69).setMarginTop(42.5).setMarginBottom(42.5);
+  b.setPageWidth(612).setPageHeight(936).setMarginLeft(85.04).setMarginRight(56.69).setMarginTop(56.69).setMarginBottom(56.69);
   var ft = doc.getFooter(); if (ft) for (var q = 0; q < ft.getNumChildren(); q++) { var fp = ft.getChild(q); if (fp.getType() !== DocumentApp.ElementType.PARAGRAPH) continue;
     fp = fp.asParagraph(); fp.editAsText().replaceText('Laporan Bulanan Pemeliharaan SPAM.{1,4}OPS Bakula', 'Laporan Bulanan O&P SPAM ' + nBln); fp.editAsText().replaceText('\\t', '     |     ');
     fp.setAlignment(DocumentApp.HorizontalAlignment.CENTER); if (fp.getText()) fp.editAsText().setFontFamily('Arial').setFontSize(8).setForegroundColor('#555555'); }
   var p0 = b.getChild(0).asParagraph(), kop = p0.appendInlineImage(DriveApp.getFileById(LB.kop).getBlob()), lebarIsi = 612 - 85.04 - 56.69;
-  kop.setHeight(Math.round(lebarIsi * kop.getHeight() / kop.getWidth())).setWidth(Math.round(lebarIsi)); p0.setAlignment(DocumentApp.HorizontalAlignment.CENTER).setSpacingAfter(6);
+  var PX = 4 / 3;   // ukuran gambar DocumentApp dalam piksel (96 dpi), bukan poin
+  kop.setHeight(Math.round(lebarIsi * PX * kop.getHeight() / kop.getWidth())).setWidth(Math.round(lebarIsi * PX)); p0.setAlignment(DocumentApp.HorizontalAlignment.CENTER).setSpacingBefore(0).setSpacingAfter(4).setLineSpacing(1); p0.setIndentStart(0).setIndentEnd(0).setIndentFirstLine(0);
   var C = DocumentApp.HorizontalAlignment.CENTER, J = DocumentApp.HorizontalAlignment.JUSTIFY;
   var bab = function (t) { lbGaya(b.appendParagraph(t), { b: 1, sb: 10, sa: 4 }); }, sub = function (t) { lbGaya(b.appendParagraph(t), { b: 1, sb: 6, sa: 3 }); }, par = function (t) { return lbGaya(b.appendParagraph(t), { al: J }); };
   lbGaya(b.appendParagraph('LAPORAN BULANAN OPERASI DAN PEMELIHARAAN SPAM'), { sz: 12, b: 1, al: C, sa: 0, sb: 6 });
@@ -734,26 +736,28 @@ function buatLaporanBulanan(bln, hapus) {
   var nFoto = 0, adaFoto = D.some(function (x) { return ((x.isi || {}).foto || []).length; });
   LB_SOP.forEach(function (f) { var L = per(f.k); if (!L.length) return; var pk = lbPilihFoto(f, L, f.t === 'k' ? 1 : 2); if (!pk.length) return;
     lbGaya(b.appendParagraph(f.k.replace('FM.08-', '') + ' · ' + f.j + ' (' + f.g + ')'), { sz: 10, b: 1, sb: 6, sa: 2 });
-    var t = b.appendTable([[' ', ' ']]); t.setBorderWidth(0);
+    var t = b.appendTable([[' ', ' ']]); t.setBorderWidth(0); t.setColumnWidth(0, 235).setColumnWidth(1, 235);
     pk.forEach(function (o, j) { var cell = t.getRow(0).getCell(j % 2), p = cell.getChild(0).asParagraph(); p.setText('');
-      try { var im = p.appendInlineImage(o.f.getBlob()), w = 228; im.setHeight(Math.round(w * im.getHeight() / im.getWidth())).setWidth(w); } catch (e) { return; }
+      try { var im = p.appendInlineImage(o.f.getBlob()), r1 = im.getHeight() / im.getWidth(), w = 224 * PX, h = w * r1; if (h > 168 * PX) { h = 168 * PX; w = h / r1; } im.setWidth(Math.round(w)).setHeight(Math.round(h)); } catch (e) { return; }
       p.setAlignment(C); nFoto++;
       var bt = { sebelum: 'Sebelum dikerjakan', sesudah: 'Sesudah dikerjakan', sesudah2: 'Sesudah dikerjakan', temuan: 'Temuan' }[o.s] || 'Pelaksanaan';
       lbGaya(cell.appendParagraph('Foto ' + nFoto + '. ' + bt + (o.rusak ? ' (temuan)' : '') + ' — ' + o.t.slice(8) + '/' + o.t.slice(5, 7) + '/' + o.t.slice(0, 4) + ', ' + o.p), { sz: 8, i: 1, al: C, ls: 1, sa: 4 }); });
     t.getRow(0).getCell(0).setPaddingLeft(2).setPaddingRight(2); t.getRow(0).getCell(1).setPaddingLeft(2).setPaddingRight(2);
     t.setColumnWidth(0, 235).setColumnWidth(1, 235); });
   if (!nFoto) par('Belum ada foto bukti pada bulan ini.');
-  par('Demikian laporan ini disusun sebagai bahan evaluasi kinerja operasi dan pemeliharaan SPAM Regional Banjarbakula.').setSpacingBefore(10);
+  par('Demikian laporan ini disusun sebagai bahan evaluasi kinerja operasi dan pemeliharaan SPAM Regional Banjarbakula.').setSpacingBefore(10).setSpacingAfter(30);   // jarak ±1,3 cm ke blok ttd
   // ---- tanda tangan: kiri Mengetahui Kasi Distribusi (basah), kanan Disusun oleh Ade (ttd gambar) ----
   var tgl = Utilities.formatDate(new Date(), z, 'd') + ' ' + LB_BLN[+Utilities.formatDate(new Date(), z, 'M') - 1] + ' ' + Utilities.formatDate(new Date(), z, 'yyyy');
   var tt = b.appendTable([[' ', ' ']]); tt.setBorderWidth(0); tt.setColumnWidth(0, 235).setColumnWidth(1, 235);
-  var ttdBlob = null, ttdW = 0, ttdH = 52; try { ttdBlob = DriveApp.getFileById(LB.ttdAde).getBlob(); } catch (e) {}
-  [[LB.kanan, 'Banjarbaru, ' + tgl, true, 1], [LB.kiri, ' ', false, 0]].forEach(function (X) { var ci = X[3]; var L = X[0], cell = tt.getRow(0).getCell(ci), p1 = cell.getChild(0).asParagraph();
-    p1.setText(X[1] || ' '); lbGaya(p1, { al: C, sa: 0, sb: 18 });
+  // ttd gambar kedua pejabat: kanvas sama (150 x 65 pt) agar nama sejajar; goresan sudah diolah (miring alami, tinta pulpen)
+  var ttdG = function (id) { try { return DriveApp.getFileById(id).getBlob(); } catch (e) { return null; } };
+  [[LB.kanan, 'Banjarbaru, ' + tgl, ttdG(LB.ttdAde), 1], [LB.kiri, ' ', ttdG(LB.ttdWahidah), 0]].forEach(function (X) { var ci = X[3]; var L = X[0], cell = tt.getRow(0).getCell(ci), p1 = cell.getChild(0).asParagraph();
+    cell.setPaddingLeft(0).setPaddingRight(0).setPaddingTop(0).setPaddingBottom(0);
+    p1.setText(X[1] || ' '); lbGaya(p1, { al: C, sa: 0, sb: 0 });
     lbGaya(cell.appendParagraph(L[0]), { al: C, sa: 0 }); lbGaya(cell.appendParagraph(L[1]), { al: C, sa: 0 });
-    var ps = cell.appendParagraph(''); ps.setAlignment(C).setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1);
-    if (X[2] && ttdBlob) { var ti = ps.appendInlineImage(ttdBlob), r0 = ti.getHeight() / ti.getWidth(); ttdW = Math.min(160, Math.round(ttdH / r0)); ti.setWidth(ttdW).setHeight(Math.round(ttdW * r0)); ttdH = Math.round(ttdW * r0); }
-    else { ps.setText(' '); ps.editAsText().setFontSize(1); ps.setSpacingBefore(Math.max(0, ttdH - 14)); }
+    var ps = cell.appendParagraph(''); ps.setAlignment(C).setSpacingBefore(2).setSpacingAfter(0).setLineSpacing(1);
+    if (X[2]) { var ti = ps.appendInlineImage(X[2]); ti.setWidth(Math.round(150 * PX)).setHeight(Math.round(65 * PX)); }
+    else { ps.setText(' '); ps.editAsText().setFontSize(1); ps.setSpacingBefore(65); }
     var nm = cell.appendParagraph(L[2]); lbGaya(nm, { b: 1, al: C, sa: 0 }); nm.editAsText().setUnderline(true);
     if (L[3]) { var np = cell.appendParagraph(L[3]); lbGaya(np, { al: C, sa: 0 }); np.editAsText().setUnderline(false); } });
   var akhirP = b.getChild(b.getNumChildren() - 1); if (akhirP.getType() === DocumentApp.ElementType.PARAGRAPH) { akhirP = akhirP.asParagraph(); akhirP.setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1); if (!akhirP.getText()) { akhirP.setText(' '); akhirP.editAsText().setFontSize(1); } }
