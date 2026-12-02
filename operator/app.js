@@ -273,7 +273,7 @@
       qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + qtile("petunjuk", I.info, "Petunjuk", "Cara memakai aplikasi", "c0") + "</div>" +
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v5.3 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v5.4 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -1132,7 +1132,7 @@
     ["a", "ak", "b", "c2", "c2k"].forEach(function (x) { S[x] = S[x] || {}; }); if (!S.c || !S.c.length) S.c = [{}, {}, {}];
     var opsi = f.t === "k" ? [["ok", "Sudah"], ["no", "Belum / kendala"]] : f.t === "r" ? [["ok", "Ya / Baik"], ["no", "Tidak / Rusak"]] : f.t === "m" ? [["ok", "Baik"], ["nm", "Normal"], ["no", "Rusak"]] : f.t === "d" ? [["ok", "Ya"], ["no", "Tidak"]] : [["ok", "Selesai"], ["no", "Belum / Tunda"]];
     var item = function (pre, i, teks, op, ph) { var v = S[pre][i] || ""; return '<div class="sitem' + (v ? " v-" + v : "") + '" data-pre="' + pre + '" data-i="' + i + '"><div class="sit"><span>' + (pre === "a" && f.no ? f.no[i] : i + 1) + "</span>" + esc(teks) + '</div><div class="sop-seg">' +
-      op.map(function (o) { return '<button type="button" data-v="' + o[0] + '" class="' + (v === o[0] ? "on" : "") + '">' + o[1] + "</button>"; }).join("") + '</div><input class="sket" data-k="' + pre + "k" + '" data-i="' + i + '" placeholder="' + esc(ph) + '" value="' + esc((S[pre + "k"] || {})[i] || "") + '"></div>'; };
+      op.map(function (o) { return '<button type="button" data-v="' + o[0] + '" class="' + (v === o[0] ? "on" : "") + '">' + o[1] + "</button>"; }).join("") + '</div><input class="sket" data-k="' + pre + "k" + '" data-i="' + i + '" placeholder="' + esc(ph) + '" value="' + esc((S[pre + "k"] || {})[i] || "") + '">' + (pre === "a" ? fotoMini(k, i) : "") + "</div>"; };
     var h = '<button class="back" data-act="sop">‹ Form SOP</button><div class="sophd"><span class="sk">' + f.k + "</span><h2>" + esc(f.j) + "</h2><small>" + JNS[f.t] + " · " + TIM[f.tim] + " · " + esc(f.lok || "lokasi diisi di bawah") + "</small></div>" + panduanHtml(f) + (f.tugas ? '<div class="note bl">' + esc(f.tugas) + "</div>" : "") +
       '<div class="card"><div class="grid"><label class="f">Hari/Tanggal<input type="date" id="sTgl" value="' + S.tanggal + '"></label><label class="f">Waktu shift<select id="sShift">' + ["Pagi", "Siang", "Malam"].map(function (x) { return "<option" + (S.shift === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select></label></div>" +
       '<p class="muted" style="margin-top:8px">Petugas: <b>' + esc(akun.nama || "") + "</b> · Lokasi: <b>" + esc(f.lok || "lihat isian lokasi gangguan") + "</b></p></div>";
@@ -1180,12 +1180,21 @@
   }
   // ---------- foto bukti pekerjaan (disimpan di Drive BPAM, bukan publik) ----------
   // wajib: pembersihan = sebelum + sesudah; pekerjaan berkala = hasil; lainnya opsional. Slot "temuan" selalu opsional.
-  var FOTO = { "FM.08-KBR-01": ["sesudah", "sesudah2"], "FM.08-KBR-02": ["sesudah", "sesudah2"], "FM.08-KBR-03": ["sesudah", "sesudah2"], "FM.08-KBR-04": ["sesudah", "sesudah2"], "FM.08-KBR-05": ["sesudah", "sesudah2"], "FM.08-KBR-06": ["sesudah", "sesudah2"], "FM.08-TRS-03": ["sebelum", "sesudah"], "FM.08-TRS-06": ["sebelum", "sesudah"], "FM.08-TRS-14": ["sebelum", "sesudah"], "FM.08-TRS-09": ["sebelum", "sesudah"],
+  var FOTO = { "FM.08-KBR-01": [], "FM.08-KBR-02": [], "FM.08-KBR-03": [], "FM.08-KBR-04": [], "FM.08-KBR-05": [], "FM.08-KBR-06": [], "FM.08-TRS-03": ["sebelum", "sesudah"], "FM.08-TRS-06": ["sebelum", "sesudah"], "FM.08-TRS-14": ["sebelum", "sesudah"], "FM.08-TRS-09": ["sebelum", "sesudah"],
     "FM.08-TRS-07": ["sesudah"], "FM.08-TRS-10": ["sesudah"], "FM.08-TRS-13": ["sesudah"], "FM.08-TU-02": ["sesudah"], "FM.08-TU-04": ["sesudah"], "FM.08-TU-25": ["sesudah"], "FM.08-TU-26": ["sesudah"] };
   var SLOT = { sebelum: "Sebelum dikerjakan", sesudah: "Sesudah dikerjakan", sesudah2: "Sesudah (2)", sesudah3: "Sesudah (3)", sesudah4: "Sesudah (4)", temuan: "Temuan / kerusakan" };
-  function slotSop(k) { // "sesudah" bisa sampai 4 foto (minimal sesuai FOTO); slot sesudah2–4 dikirim ke server sebagai "sesudah"
-    var w = FOTO[k] || [], a = (w.length ? w : ["sesudah"]).slice(); ["sesudah", "sesudah2", "sesudah3", "sesudah4"].forEach(function (x) { if (a.indexOf(x) < 0) a.push(x); });
-    return { wajib: w, semua: a.concat(["temuan"]) }; }
+  // foto per butir: slot p0, p1, … tepat di bawah tiap poin pekerjaan. Kebersihan harian (KBR) wajib 1 foto untuk tiap butir yang Sudah/Dikerjakan.
+  function butirWajib(k) { return /-KBR-/.test(k); }
+  function slotSop(k) { // umum: sebelum/sesudah (sesudah hingga 4) + temuan; butir: p0..pn
+    var f = cariSop(k) || { a: [] }, w = FOTO[k] || [], a = butirWajib(k) ? [] : (w.length ? w : ["sesudah"]).slice();
+    if (!butirWajib(k)) ["sesudah", "sesudah2", "sesudah3", "sesudah4"].forEach(function (x) { if (a.indexOf(x) < 0) a.push(x); });
+    var umum = a.concat(["temuan"]), butir = f.a.map(function (t, i) { return "p" + i; });
+    return { wajib: w, umum: umum, butir: butir, semua: umum.concat(butir) }; }
+  function slotNama(x, f) { var m = /^p(\d+)$/.exec(x || ""); if (!m) return SLOT[x] || x; f = f || cariSop(S && S.kode) || {}; return "Butir " + (f.no ? f.no[+m[1]] : +m[1] + 1); }
+  function slotWajibTeks(x) { return /^p\d+$/.test(x) ? (butirWajib(S.kode) ? "wajib bila Sudah" : "opsional") : slotSop(S.kode).wajib.indexOf(x) >= 0 ? "wajib" : "opsional"; }
+  function fotoMini(k, i) { var x = "p" + i;
+    return '<div class="fslot fmini" id="fs_' + x + '"><div class="fimg"><span class="fph">' + I.cam + "<small>" + (butirWajib(k) ? "wajib bila Sudah" : "opsional") + "</small></span></div>" +
+      '<label class="btn sec sm fbtn">Foto butir ini<input type="file" accept="image/*" capture="environment" data-slot="' + x + '" hidden></label><button type="button" class="fdel" data-slot="' + x + '" hidden>Hapus</button></div>'; }
   // IndexedDB kecil untuk foto draf & antrean kirim (localStorage terlalu kecil untuk foto)
   var IDB = null;
   function idb() { if (IDB) return IDB; IDB = new Promise(function (ok, no) { var r = indexedDB.open("ops_bakula", 1); r.onupgradeneeded = function () { r.result.createObjectStore("foto"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; }); return IDB; }
@@ -1203,7 +1212,7 @@
     return Promise.all([new Promise(function (ok, no) { var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { no(new Error("Foto tidak terbaca")); }; im.src = u; }), posisi()]).then(function (z) {
       var im = z[0], gps = z[1], sk = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.round(im.naturalWidth * sk), h = Math.round(im.naturalHeight * sk);
       var cv = document.createElement("canvas"); cv.width = w; cv.height = h; var c = cv.getContext("2d"); c.drawImage(im, 0, 0, w, h); URL.revokeObjectURL(im.src);
-      var fs = Math.max(13, Math.round(w / 48)), baris = [f.k.replace("FM.08-", "") + " · " + SLOT[slot].toUpperCase() + " · " + (f.grup || ""),
+      var fs = Math.max(13, Math.round(w / 48)), baris = [f.k.replace("FM.08-", "") + " · " + slotNama(slot, f).toUpperCase() + " · " + (f.grup || ""),
         (akun.nama || "") + " · " + ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"][kini.getDay()] + " " + dua(kini.getDate()) + "/" + dua(kini.getMonth() + 1) + "/" + kini.getFullYear() + " " + dua(kini.getHours()) + "." + dua(kini.getMinutes()) + " WITA",
         (gps ? "GPS " + gps.lat + ", " + gps.lon + " (±" + gps.acc + " m)" : "GPS tidak aktif") + (galeri ? " · foto galeri, diambil " + new Date(file.lastModified).toLocaleString("id-ID", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "")];
       var bh = Math.round(fs * 1.45 * baris.length + fs * .8); c.fillStyle = "rgba(0,0,0,.58)"; c.fillRect(0, h - bh, w, bh);
@@ -1214,15 +1223,16 @@
   var FD = {};   // foto draf form yang sedang dibuka: slot -> {url, meta}
   function fotoHtml(f) {
     var sl = slotSop(f.k);
-    return '<div class="card"><h3>' + I.cam + ' Foto bukti <span class="tag">' + (sl.wajib.length ? "wajib " + ["sebelum", "sesudah"].map(function (b) { var n = sl.wajib.filter(function (x) { return x.replace(/\d$/, "") === b; }).length; return n ? n + " " + b : ""; }).filter(String).join(" + ") + " · sesudah maks. 4" : "opsional · sesudah maks. 4") + '</span></h3>' +
-      '<p class="muted" style="margin:-4px 0 10px">Ambil langsung dari kamera di lokasi. Foto otomatis diberi cap waktu, nama, dan GPS, lalu disimpan di Drive BPAM (tidak publik).</p><div class="fgrid">' +
-      sl.semua.map(function (x) { var wj = sl.wajib.indexOf(x) >= 0;
+    return '<div class="card"><h3>' + I.cam + ' Foto bukti <span class="tag">' + (butirWajib(f.k) ? "per butir" : sl.wajib.length ? "wajib " + ["sebelum", "sesudah"].map(function (b) { var n = sl.wajib.filter(function (x) { return x.replace(/\d$/, "") === b; }).length; return n ? n + " " + b : ""; }).filter(String).join(" + ") + " · sesudah maks. 4" : "opsional · sesudah maks. 4") + '</span></h3>' +
+      '<p class="muted" style="margin:-4px 0 10px">' + (butirWajib(f.k) ? "Foto utama ada di tiap butir di atas (wajib untuk butir yang Sudah). Di sini hanya foto temuan bila ada. " : "Foto per butir bisa diambil langsung di bawah tiap poin di atas. ") + 'Ambil langsung dari kamera di lokasi. Foto otomatis diberi cap waktu, nama, dan GPS, lalu disimpan di Drive BPAM (tidak publik).</p><div class="fgrid">' +
+      sl.umum.map(function (x) { var wj = sl.wajib.indexOf(x) >= 0;
         return '<div class="fslot" id="fs_' + x + '"><div class="fimg">' + '<span class="fph">' + I.cam + "<b>" + SLOT[x] + "</b><small>" + (wj ? "wajib" : "opsional") + "</small></span></div>" +
           '<label class="btn sec sm fbtn">Ambil foto<input type="file" accept="image/*" capture="environment" data-slot="' + x + '" hidden></label><button type="button" class="fdel" data-slot="' + x + '" hidden>Hapus</button></div>'; }).join("") + "</div></div>";
   }
   function gambarSlot(slot) { var e = $("#fs_" + slot); if (!e) return; var d = FD[slot];
-    e.querySelector(".fimg").innerHTML = d ? '<img src="' + d.url + '" alt="' + SLOT[slot] + '">' + (d.meta.galeri ? '<em class="pill wr fgal">dari galeri</em>' : "") : '<span class="fph">' + I.cam + "<b>" + SLOT[slot] + "</b><small>" + (slotSop(S.kode).wajib.indexOf(slot) >= 0 ? "wajib" : "opsional") + "</small></span>";
-    e.querySelector(".fbtn").firstChild.nodeValue = d ? "Ganti foto" : "Ambil foto"; e.querySelector(".fdel").hidden = !d; e.classList.toggle("ada", !!d); }
+    var mini = /^p\d+$/.test(slot);
+    e.querySelector(".fimg").innerHTML = d ? '<img src="' + d.url + '" alt="' + slotNama(slot) + '">' + (d.meta.galeri ? '<em class="pill wr fgal">dari galeri</em>' : "") : '<span class="fph">' + I.cam + (mini ? "" : "<b>" + slotNama(slot) + "</b>") + "<small>" + slotWajibTeks(slot) + "</small></span>";
+    e.querySelector(".fbtn").firstChild.nodeValue = d ? "Ganti foto" : mini ? "Foto butir ini" : "Ambil foto"; e.querySelector(".fdel").hidden = !d; e.classList.toggle("ada", !!d); }
   function ikatFoto(f) {
     FD = {}; slotSop(f.k).semua.forEach(function (x) { idbGet("draf|" + f.k + "|" + x).then(function (d) { if (d && S && S.kode === f.k) { FD[x] = d; gambarSlot(x); } }).catch(function () {}); });
     app.querySelectorAll(".fslot input[type=file]").forEach(function (inp) { inp.onchange = function () { var file = inp.files && inp.files[0], slot = inp.dataset.slot; if (!file) return;
@@ -1237,7 +1247,7 @@
     var foto = pk.foto || [], hasil = [], i = 0;
     var naik = function () { if (i >= foto.length) return Promise.resolve();
       var x = foto[i];
-      return panggil({ aksi: "unggah_foto", id: pk.id + "-" + x.slot, foto: { kode: pk.data.kode, tanggal: pk.data.tanggal, slot: x.slot.replace(/\d$/, ""), meta: x.meta, b64: x.url.split(",")[1] } }).then(function (j) {
+      return panggil({ aksi: "unggah_foto", id: pk.id + "-" + x.slot, foto: { kode: pk.data.kode, tanggal: pk.data.tanggal, slot: /^p(\d+)$/.test(x.slot) ? (((pk.data.isi || {}).a || {})[x.slot.slice(1)] === "no" ? "temuan" : "sesudah") : x.slot.replace(/\d$/, ""), meta: x.meta, b64: x.url.split(",")[1] } }).then(function (j) {
         if (!j.ok) throw new Error(j.err || "Foto ditolak"); hasil.push({ s: x.slot, id: j.id, w: x.meta.waktu, lat: x.meta.lat, lon: x.meta.lon, gal: x.meta.galeri || 0 }); i++; return naik(); }); };
     return naik().then(function () { pk.data.isi.foto = hasil; return panggil({ aksi: "kirim_form", id: pk.id, data: pk.data }); });
   }
@@ -1259,7 +1269,9 @@
     if (f.t === "d") { if (!(S.lokasiD || "").trim()) g.push("Lokasi gangguan belum diisi"); if (!S.klas) g.push("Klasifikasi gangguan belum dipilih"); f.c.forEach(function (t, i) { if (!S.c2[i]) g.push("Tindakan C" + (i + 1) + " belum dipilih"); }); }
     if (!S.tanggal) g.push("Tanggal belum diisi");
     slotSop(f.k).wajib.forEach(function (x) { if (!FD[x]) g.push("Foto " + SLOT[x].toLowerCase() + " belum diambil"); });
-    if (tem.length && !FD.temuan && (f.t === "r" || f.t === "m")) g.push("Ada kondisi Tidak/Rusak: ambil foto temuan sebagai bukti");
+    if (butirWajib(f.k)) f.a.forEach(function (t, i) { if (S.a[i] === "ok" && !FD["p" + i]) g.push("Foto butir " + (f.no ? f.no[i] : i + 1) + " belum diambil"); });
+    var fotoNo = f.a.some(function (t, i) { return S.a[i] === "no" && FD["p" + i]; });
+    if (tem.length && !FD.temuan && !fotoNo && (f.t === "r" || f.t === "m")) g.push("Ada kondisi Tidak/Rusak: ambil foto pada butir itu atau foto temuan sebagai bukti");
     if (PRT) g.push("Mode pratinjau: data tidak bisa dikirim");
     if (g.length) { sheet("<h2>Belum bisa dikirim</h2><ul>" + g.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ul><button class="btn" onclick="document.getElementById(\'ov\').click()">Lengkapi</button>'); return; }
     var nOk = f.a.filter(function (t, i) { return S.a[i] === "ok" || S.a[i] === "nm"; }).length, ring = nOk + "/" + f.a.length + " " + (f.t === "k" ? "bersih" : f.t === "b" ? "selesai" : f.t === "d" ? "dilaksanakan" : "baik") + (tem.length ? " · " + tem.length + " temuan" : "");
@@ -1315,7 +1327,7 @@
       body += tbl("C. Monitoring Tindakan Tanggap Darurat dan Perbaikan", ["No", "Langkah Tanggap Darurat & Perbaikan Fisik", "Status Pelaksanaan", "Keterangan / Instansi Terkait"], rowsA("c2", f.c));
     }
     if ((I2.foto || []).length) body += '<p class="fmsub">Dokumentasi foto</p><div class="fdok">' + I2.foto.map(function (z) { var w = new Date(z.w || 0);
-      return '<figure><img data-fid="' + esc(z.id) + '" alt="' + esc(SLOT[z.s] || z.s) + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><figcaption><b>' + esc(SLOT[z.s] || z.s) + "</b> · " + dua(w.getHours()) + "." + dua(w.getMinutes()) +
+      return '<figure><img data-fid="' + esc(z.id) + '" alt="' + esc(slotNama(z.s, f)) + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><figcaption><b>' + esc(slotNama(z.s, f) + (/^p\d+$/.test(z.s) ? " · " + (f.a[+z.s.slice(1)] || "").slice(0, 60) : "")) + "</b> · " + dua(w.getHours()) + "." + dua(w.getMinutes()) +
         (z.lat ? " · " + z.lat + ", " + z.lon : " · tanpa GPS") + (z.gal ? " · dari galeri" : "") + "</figcaption></figure>"; }).join("") + "</div>";
     if (I2.catatan) body += '<p class="fmsub">Catatan khusus / temuan</p><p style="font-size:11.5px;margin:2px 0 6px">' + esc(I2.catatan) + "</p>";
     var vv = VSOP[kunciSop(x)];
