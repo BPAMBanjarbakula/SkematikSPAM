@@ -7,9 +7,9 @@
   // konfigurasi unit: kolom sheet ada di Apps Script (tools/apps-script/ops-logsheet.gs)
   var UNITS = {
     intake: { kode: "intake", judul: "Logsheet Intake Mandi Kapau", pendek: "Intake", pln: "PLN 1000 kVA", np: 4, jamMulai: 7, label: "Pompa air baku",
-      ekstraJudul: "🚰 Jaringan", ekstra: [["tekJar", "Tekanan jaringan (kg/cm²)", ""], ["debit", "Debit (L/dtk)", "isi bila flowmeter terbaca"]] },
+      ekstraJudul: "Jaringan", ekIc: "pipe", ekstra: [["tekJar", "Tekanan jaringan (kg/cm²)", ""], ["debit", "Debit (L/dtk)", "opsional · tidak ada di form kertas"]] },
     bgt: { kode: "bgt", judul: "Logsheet BGT 1", pendek: "BGT 1", pln: "PLN 500 kVA", np: 3, jamMulai: 8, label: "Pompa BGT",
-      ekstraJudul: "🛢️ Reservoir", ekstra: [["level", "Level reservoir", "angka pada papan/indikator level"]], otoPematang: true }
+      ekstraJudul: "Reservoir", ekIc: "tank", ekstra: [["level", "Level reservoir", "angka pada papan/indikator level"]], otoPematang: true }
   };
   var U = UNITS.intake;
   var JAM_MULAI = U.jamMulai, URUT_JAM = [];
@@ -145,9 +145,9 @@
     Promise.all([a, b]).then(function () { if (L.dn900 != null || L.awlr != null) { LIVE = L; simpan("ops_live", L); } if (cb) cb(); });
   }
   function liveHtml() {
-    if (!LIVE) return '<div class="card"><h3>📡 Data otomatis server</h3><p class="muted">Memuat… (perlu internet)</p></div>';
+    if (!LIVE) return '<div class="card"><h3>' + I.sat + ' Data otomatis server</h3><p class="muted">Memuat… (perlu internet)</p></div>';
     var umur = (Date.now() - LIVE.t) / 6e4, v = function (x, d) { return x == null || isNaN(x) ? "–" : x.toFixed(d).replace(".", ","); };
-    return '<div class="card live"><h3>📡 Data otomatis server <span class="tag">' + (umur > 30 ? "diambil " + Math.round(umur) + " mnt lalu" : "terbaru") + "</span></h3>" +
+    return '<div class="card live"><h3>' + I.sat + ' Data otomatis server <span class="tag">' + (umur > 30 ? "diambil " + Math.round(umur) + " mnt lalu" : "terbaru") + "</span></h3>" +
       '<div class="grid g3"><div class="lvv"><small>Muka air bendung</small><b>' + v(LIVE.awlr, 2) + " m</b><small>" + (LIVE.tAw ? jamWita(LIVE.tAw) + " · AWLR BWS" : "") + "</small></div>" +
       '<div class="lvv"><small>Debit masuk IPA (DN900)</small><b>' + v(LIVE.dn900, 0) + " L/dtk</b><small>" + (LIVE.tDn ? jamWita(LIVE.tDn) + " · logger" : "") + "</small></div>" +
       '<div class="lvv"><small>Debit Pematang</small><b>' + v(LIVE.pematang, 0) + " L/dtk</b><small>" + (LIVE.tPm ? jamWita(LIVE.tPm) + " · logger" : "") + "</small></div></div>" +
@@ -208,15 +208,23 @@
       tile("", I.bgt, "BGT 2", "Belum beroperasi · form disiapkan", "c0", "Nonaktif") +
       '</div><h3 class="sec">Laporan & analisa</h3><div class="tiles">' +
       tile("kejadian", I.warn, "Lapor Kejadian", "Trip pompa, PLN padam, kebocoran", "c4") +
+      tile("formh", I.doc, "Form Harian", "Logsheet sehari dalam format form kertas, siap cetak", "c1") +
       tile("analisa", I.chart, "Analisa Harian", "Korelasi logsheet dengan data server", "c5") +
       (bolehVerif() ? tile("verif", I.check, "Verifikasi Harian", "Paraf koordinator / pengawas", "c6") : "") +
       "</div>" + promoHtml() +
-      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v3 · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v3.1 · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean();
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!JAD || Date.now() - JAD.t > 30 * 6e4) muatJadwal(function () { var e = $("#jdwBox"); if (e) e.innerHTML = jadwalHtml(); });
   }
   var I = {
+    pln: '<svg viewBox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 8-11h-6z"/></svg>',
+    panel: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h3M14 12h2M8 16h8"/></svg>',
+    pump: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="1.8"/><path d="M12 10.2C11 7 12.5 4.5 15 4M13.6 12.9c3.2-.4 5 1.6 4.9 4.2M10.4 12.9c-1.9 2.6-4.6 2.9-6.5 1.2"/></svg>',
+    tank: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="7" ry="2.5"/><path d="M5 5v14c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V5M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></svg>',
+    pipe: '<svg viewBox="0 0 24 24"><path d="M2 9h8a3 3 0 0 1 3 3v9M2 15h5a1 1 0 0 1 1 1v5M17 3v4M21 3v4"/><path d="M13 21h8"/></svg>',
+    sat: '<svg viewBox="0 0 24 24"><path d="M4 20a10 10 0 0 1 0-14M8 16a5 5 0 0 1 0-6"/><circle cx="12" cy="13" r="1.6"/><path d="M12 15v6"/></svg>',
+    doc: '<svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h8"/></svg>',
     cal: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
     intake: '<svg viewBox="0 0 24 24"><path d="M12 3c3.5 4.2 6 7.4 6 10.5A6 6 0 0 1 6 13.5C6 10.4 8.5 7.2 12 3z"/></svg>',
     bgt: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 5v4M12 15v4M5 12h4M15 12h4"/></svg>',
@@ -270,22 +278,22 @@
       '<p class="muted" style="margin-top:8px"><b id="tglTx">' + tglIndo(F.tanggal) + '</b> · Shift <b id="shiftTx">' + shift(Number(F.jam)) + '</b> · Petugas terjadwal: <b id="petTx">' + esc(petugasTeks(U.kode, F.tanggal, Number(F.jam))) + "</b>. Pembacaan 00.00–" + dua(JAM_MULAI - 1) + ".00 tetap memakai tanggal laporan hari sebelumnya, sama seperti form kertas.</p>" +
       '<div style="margin-top:10px"><div class="muted" style="margin-bottom:6px">Jam yang sudah terisi:</div><div class="chips" id="chips"></div></div></div>' +
       (t ? '<button class="btn sec" data-act="salin" style="margin-bottom:12px">↻ Salin kondisi pompa dari jam terakhir (' + dua(t.jam) + ".00)</button>" : "") +
-      '<div class="card"><h3>⚡ ' + U.pln + ' <span class="tag">stan meter</span></h3><div class="grid g3">' +
+      '<div id="liveBox">' + liveHtml() + "</div>" +
+      '<div class="card"><h3>' + I.pln + " " + U.pln + ' <span class="tag">stan meter kWh</span></h3><div class="grid g3">' +
       inp("lwbp", "LWBP", F.lwbp, { hint: t ? "lalu: " + fmt(t.lwbp) : "" }) + inp("wbp", "WBP", F.wbp, { hint: t ? "lalu: " + fmt(t.wbp) : "" }) +
       inp("kvarh", "kVARh", F.kvarh, { hint: t ? "lalu: " + fmt(t.kvarh) : "" }) + "</div></div>" +
-      '<div class="card"><h3>🔌 Panel utama</h3><div class="grid">' + inp("v", "Tegangan (V)", F.v) + inp("a", "Arus (A)", F.a) +
+      '<div class="card"><h3>' + I.panel + ' Panel utama</h3><div class="grid">' + inp("v", "Tegangan (V)", F.v) + inp("a", "Arus (A)", F.a) +
       inp("hz", "Frekuensi (Hz)", F.hz) + inp("cos", "Cos φ", F.cos) + "</div></div>";
     for (var i = 0; i < U.np; i++) {
       var p = F.pompa[i];
-      h += '<div class="card pompa st-' + (p.st || "x") + '" id="pc' + i + '"><h3>' + U.label + ' ' + (i + 1) +
+      h += '<div class="card pompa st-' + (p.st || "x") + '" id="pc' + i + '"><h3>' + I.pump + " " + U.label + ' ' + (i + 1) +
         '<span class="tag">' + (t && t.pompa[i].st ? "lalu: " + esc(t.pompa[i].st) : "") + '</span></h3><div class="seg" data-i="' + i + '">' +
         STATUS.map(function (s) { return '<button data-v="' + s + '" class="' + (p.st === s ? "on" : "") + '">' + s + "</button>"; }).join("") +
         '</div><div class="isi" id="pi' + i + '" style="display:' + (p.st === "ON" ? "block" : "none") + '"><div class="grid">' +
-        inp("p" + i + "tek", "Tekanan (kg/cm²)", p.tek) + inp("p" + i + "a", "Arus (A)", p.a) + inp("p" + i + "v", "Tegangan (V)", p.v) + inp("p" + i + "hz", "Frekuensi (Hz)", p.hz) +
+        inp("p" + i + "tek", "Tekanan (kg/cm²)", p.tek) + inp("p" + i + "v", "Tegangan (V)", p.v) + inp("p" + i + "a", "Arus (A)", p.a, { hint: ST && ST.batas ? "normal " + ST.batas.arusMin + "–" + ST.batas.arusMax + " A" : "" }) + inp("p" + i + "hz", "Frekuensi (Hz)", p.hz) +
         "</div></div></div>";
     }
-    h += '<div id="liveBox">' + liveHtml() + "</div>";
-    h += '<div class="card"><h3>' + U.ekstraJudul + '</h3><div class="grid">' + U.ekstra.map(function (x) { return inp(x[0], x[1], F[x[0]], { hint: x[2] }); }).join("") +
+    h += '<div class="card"><h3>' + I[U.ekIc] + " " + U.ekstraJudul + '</h3><div class="grid">' + U.ekstra.map(function (x) { return inp(x[0], x[1], F[x[0]], { hint: x[2] }); }).join("") +
       (U.otoPematang ? '<div class="oto"><small>Debit Pematang</small><b id="otoPm">–</b><small id="otoPmK">diisi otomatis dari logger Onpoint</small></div>' : "") + "</div></div>" +
       '<div class="card"><label class="f">Catatan (opsional)<textarea id="catatan" placeholder="Kondisi khusus, bunyi tidak normal, dsb.">' + esc(F.catatan) + "</textarea></label></div>" +
       '<div class="bar"><div class="in"><button class="btn sec" data-act="bersihkan" style="flex:0 0 32%">Kosongkan</button><button class="btn" data-act="kirimIntake">Kirim jam ' + dua(Number(F.jam)) + ".00</button></div></div>";
@@ -333,6 +341,14 @@
       }
     });
     if (F.pompa.every(function (p) { return p.st; }) && on === 0) w.push("Tidak ada pompa yang ON");
+    // batas wajar (tingkat mutu PLN: frekuensi 49,5–50,5 Hz, tegangan +5%/−10%; faktor daya min. 0,85 — Permen ESDM 7/2024)
+    var cek = function (id, nama, v, lo, hi, ket) { var n = num(v); if (n == null || isNaN(n)) return; if (n < lo || n > hi) { w.push(nama + " " + fmt(n) + " di luar batas wajar " + fmt(lo) + "–" + fmt(hi) + (ket ? " (" + ket + ")" : "") + ". Periksa angka atau tulis kondisinya."); tandai[id] = "warn"; } };
+    cek("v", "Tegangan panel", F.v, 342, 420, "380 V −10% s.d. 400 V +5%");
+    cek("hz", "Frekuensi panel", F.hz, 49.5, 50.5);
+    var cs = num(F.cos);
+    if (cs != null && !isNaN(cs)) { if (cs <= 0 || cs > 1) { g.push("Cos φ harus antara 0 dan 1 (contoh: 0,86)"); tandai.cos = "err"; } else if (cs < 0.85) { w.push("Cos φ " + fmt(cs) + " di bawah 0,85: PLN mengenakan biaya kelebihan kVArh. Laporkan ke koordinator."); tandai.cos = "warn"; } }
+    F.pompa.forEach(function (p, i) { if (p.st !== "ON") return; cek("p" + i + "v", "Tegangan pompa " + (i + 1), p.v, 342, 420); cek("p" + i + "hz", "Frekuensi pompa " + (i + 1), p.hz, 49.5, 50.5); cek("p" + i + "tek", "Tekanan pompa " + (i + 1), p.tek, 0.5, 15, "kg/cm²"); });
+    if (U.kode === "intake") cek("tekJar", "Tekanan jaringan", F.tekJar, 0.3, 15, "kg/cm²");
     var t = ST && ST.terakhir;
     if (t && F.tanggal && kunci(t.tanggal, t.jam) < kunci(F.tanggal, Number(F.jam))) {
       [["lwbp", "LWBP"], ["wbp", "WBP"], ["kvarh", "kVARh"]].forEach(function (x) {
@@ -340,6 +356,12 @@
         if (n != null && !isNaN(n) && t[x[0]] !== "" && n < lalu) { w.push("Stan " + x[1] + " " + fmt(n) + " lebih kecil dari pembacaan lalu (" + fmt(lalu) + ")"); tandai[x[0]] = "warn"; }
         if (n != null && !isNaN(n) && t[x[0]] !== "" && n - lalu > 50) { w.push("Stan " + x[1] + " naik " + fmt(Math.round((n - lalu) * 100) / 100) + " sejak pembacaan lalu, periksa angka"); tandai[x[0]] = "warn"; }
       });
+      // WBP PLN = 17.00–22.00: dalam satu jam di WBP, stan LWBP tidak bertambah; di luar WBP, stan WBP tidak bertambah
+      if (t.tanggal === F.tanggal && kunci(F.tanggal, Number(F.jam)) - kunci(t.tanggal, t.jam) === 1) {
+        var j = Number(F.jam), diWbp = j >= 18 && j <= 22, nl = num(F.lwbp), nw = num(F.wbp);
+        if (diWbp && nl != null && !isNaN(nl) && t.lwbp !== "" && nl > Number(t.lwbp)) { w.push("Jam " + dua(j - 1) + "–" + dua(j) + " termasuk WBP (17.00–22.00), tetapi stan LWBP bertambah. Mungkin LWBP dan WBP tertukar."); tandai.lwbp = "warn"; }
+        if (!diWbp && nw != null && !isNaN(nw) && t.wbp !== "" && nw > Number(t.wbp)) { w.push("Jam " + dua((j + 23) % 24) + "–" + dua(j) + " di luar WBP (17.00–22.00), tetapi stan WBP bertambah. Mungkin LWBP dan WBP tertukar."); tandai.wbp = "warn"; }
+      }
     }
     var ak = ambil("ops_akun", null), pt = petugas(U.kode, F.tanggal, Number(F.jam));
     if (ak && /operator/i.test(ak.peran || "") && pt.length && pt.indexOf(ak.nama) < 0) w.push("Menurut jadwal, jam " + dua(Number(F.jam)) + ".00 adalah shift " + pt.join(", ") + ". Pastikan Anda memang menggantikan (tukar shift) dan tulis di catatan.");
@@ -379,6 +401,9 @@
     else if (act === "bgt") intake("bgt");
     else if (act === "analisa") analisa();
     else if (act === "genset") genset();
+    else if (act === "formh") formHarian();
+    else if (act === "fhMuat") muatFormHarian();
+    else if (act === "fhCetak") window.print();
     else if (act === "kirimGenset") kirimGenset();
     else if (act === "verif") verif();
     else if (act === "kirimVerif") kirimVerif();
@@ -432,7 +457,8 @@
     if (r.galat.length) {
       Object.keys(r.tandai).forEach(function (k) { if (r.tandai[k] === "err") { var l = $("#w_" + k); if (l) l.classList.add("err"); } });
       sheet("<h2>Belum bisa dikirim</h2><ul>" + r.galat.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") +
-        '</ul><button class="btn" onclick="document.getElementById(\'ov\').click()">Perbaiki</button>');
+        '</ul><button class="btn" id="keIsian">Perbaiki</button>');
+      $("#keIsian").onclick = function () { tutupSheet(); var e = document.querySelector("label.f.err input"); if (!e) { var sg = [].slice.call(document.querySelectorAll(".pompa .seg")).filter(function (x) { return !x.querySelector(".on"); })[0]; e = sg || null; } if (e) { e.scrollIntoView({ behavior: "smooth", block: "center" }); if (e.focus && e.tagName === "INPUT") setTimeout(function () { e.focus(); }, 350); } };
       return;
     }
     var isiCek = ST && ST.tanggal === F.tanggal && (ST.terisi || []).some(function (x) { return x.jam === F.jam; });
@@ -487,14 +513,19 @@
     var d = new Date();
     app.innerHTML = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Lapor Kejadian</h2>' +
       '<div class="card"><div class="grid"><label class="f">Tanggal<input type="date" id="kTgl" value="' + isoTgl(d) + '"></label>' +
-      '<label class="f">Lokasi<select id="kLok"><option>Intake Mandi Kapau</option><option>BGT 1</option><option>BGT 2</option><option>Pipa transmisi</option></select></label>' +
+      '<label class="f">Lokasi<select id="kLok"><option value="Intake Mandi Kapau">Intake</option><option>BGT 1</option><option>BGT 2</option><option>Pipa transmisi</option></select></label>' +
       '<label class="f">Jam mulai<input type="time" id="kMulai" value="' + dua(d.getHours()) + ":" + dua(d.getMinutes()) + '"></label>' +
       '<label class="f">Jam selesai<input type="time" id="kSelesai"><span class="hint">kosongkan bila belum selesai</span></label></div>' +
-      '<label class="f" style="margin-top:10px">Aset<select id="kAset">' + ASET.map(function (a) { return '<option value="' + a[0] + '">' + (a[0] ? a[0] + " · " : "") + a[1] + "</option>"; }).join("") + "</select></label>" +
+      '<label class="f" style="margin-top:10px">Aset<select id="kAset">' + asetOpsi("Intake") + "</select></label>" +
       '<label class="f" style="margin-top:10px">Jenis kejadian<select id="kJenis"><option value="">— pilih —</option>' + JENIS.map(function (j) { return "<option>" + j + "</option>"; }).join("") + "</select></label>" +
       '<label class="f" style="margin-top:10px">Uraian kejadian<textarea id="kUraian" placeholder="Apa yang terjadi, kapan diketahui, dampaknya"></textarea></label>' +
       '<label class="f" style="margin-top:10px">Tindakan yang dilakukan<textarea id="kTindakan" placeholder="Langkah yang sudah diambil"></textarea></label></div>' +
       '<div class="bar"><div class="in"><button class="btn" data-act="kirimKejadian">Kirim laporan</button></div></div>';
+    $("#kLok").onchange = function () { $("#kAset").innerHTML = asetOpsi(this.value); };
+  }
+  function asetOpsi(lok) {
+    var pre = /BGT 1/.test(lok) ? "BGT1-" : /BGT 2/.test(lok) ? "BGT2-" : /Intake/.test(lok) ? "INT-" : "";
+    return ASET.filter(function (a) { return !pre || !a[0] || a[0].indexOf(pre) === 0; }).map(function (a) { return '<option value="' + a[0] + '">' + (a[0] ? a[0] + " · " : "") + a[1] + "</option>"; }).join("");
   }
   function kirimKejadian() {
     var data = { tanggal: $("#kTgl").value, mulai: $("#kMulai").value, selesai: $("#kSelesai").value, lokasi: $("#kLok").value,
@@ -508,12 +539,13 @@
   }
 
   // ---------- genset (FM.08-TRS-04 / FM.08-TRS-11) ----------
-  var GLOK = [["Intake Mandi Kapau", "Genset intake"], ["BGT 1", "Genset BGT 1 · 500 kVA"]];
-  var GF = [["hm", "Hour meter (jam)", "stan jam pada panel genset"], ["tek", "Tekanan oli (kg/cm²)", ""], ["temp", "Suhu air/mesin (°C)", ""], ["v", "Tegangan (V)", ""],
+  var GLOK = [["Intake Mandi Kapau", "Genset Intake Darurat · FM.08-TRS-04"], ["BGT 1", "Genset BGT 1 · FM.08-TRS-11"]];
+  var GF = [["hm", "Hour meter (jam)", "stan jam pada panel genset"], ["tek", "Tekanan oli (kg/cm²)", ""], ["temp", "Suhu (°C)", "suhu mesin / air pendingin"], ["v", "Tegangan (V)", ""],
     ["a", "Arus (A)", ""], ["hz", "Frekuensi (Hz)", ""], ["rpm", "Putaran (rpm)", ""], ["solar", "Pemakaian solar (L)", "isi bila ada pengisian/pemakaian"], ["oli", "Pemakaian oli (L)", ""]];
   var G = null, GS = null;
   function genset() {
-    var d = new Date(); G = ambil("ops_draf_genset", null) || { lokasi: "BGT 1", tanggal: isoTgl(d), jam: d.getHours(), ket: "" };
+    var d = new Date(), tl = new Date(d.getTime()); if (d.getHours() < 7) tl.setDate(tl.getDate() - 1);
+    G = ambil("ops_draf_genset", null) || { lokasi: "BGT 1", tanggal: isoTgl(tl), jam: d.getHours(), ket: "" };
     gambarGenset(); muatGenset();
   }
   function muatGenset() {
@@ -527,11 +559,11 @@
       (t ? "Hour meter terakhir: <b>" + fmt(t.hm) + "</b> (" + tglIndo(t.tanggal) + " " + dua(t.jam) + ".00)." : "");
   }
   function gambarGenset() {
-    var opsJam = ""; for (var h = 0; h < 24; h++) opsJam += '<option value="' + h + '"' + (h === Number(G.jam) ? " selected" : "") + ">" + dua(h) + ".00</option>";
+    var opsJam = ""; for (var q = 0; q < 24; q++) { var h = (q + 7) % 24; opsJam += '<option value="' + h + '"' + (h === Number(G.jam) ? " selected" : "") + ">" + dua(h) + ".00</option>"; }
     app.innerHTML = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Logsheet Genset</h2>' +
       '<div class="card"><div class="grid"><label class="f">Lokasi<select id="gLok">' + GLOK.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === G.lokasi ? " selected" : "") + ">" + x[1] + "</option>"; }).join("") + "</select></label>" +
       '<label class="f">Jam<select id="gJam">' + opsJam + '</select></label><label class="f" style="grid-column:1/-1">Tanggal laporan<input type="date" id="gTgl" value="' + G.tanggal + '"></label></div>' +
-      '<p class="muted" id="gInfo" style="margin-top:8px">' + gInfo() + "</p>" +
+      '<p class="muted" style="margin-top:8px">Hari laporan genset mulai pukul 07.00, sama seperti form kertas; pembacaan 00.00–06.00 memakai tanggal hari sebelumnya.</p><p class="muted" id="gInfo" style="margin-top:6px">' + gInfo() + "</p>" +
       '<div class="note bl" style="margin-top:10px">Isi hanya saat genset berjalan (PLN padam, uji beban mingguan, atau pemanasan). Form kertas: FM.08-TRS-04 (intake) dan FM.08-TRS-11 (BGT).</div></div>' +
       '<div class="card"><h3>' + I.genset + " Pembacaan panel genset</h3><div class=\"grid\">" + GF.map(function (x) { return inp("g_" + x[0], x[1], G[x[0]] || "", { hint: x[2] }); }).join("") + "</div></div>" +
       '<div class="card"><label class="f">Keterangan<textarea id="gKet" placeholder="Alasan genset jalan: PLN padam / uji beban / pemanasan, kondisi mesin">' + esc(G.ket) + "</textarea></label></div>" +
@@ -549,11 +581,20 @@
     if (num(G.hm) === null || num(G.v) === null) { toast("Hour meter dan tegangan wajib diisi"); return; }
     var t = GS && GS.terakhir;
     if (t && t.hm !== "" && num(G.hm) < Number(t.hm)) { toast("Hour meter lebih kecil dari catatan terakhir (" + fmt(t.hm) + "). Periksa lagi.", 5000); return; }
+    var w = [], cek = function (k, nama, lo, hi, sat) { var n = num(G[k]); if (n != null && !isNaN(n) && (n < lo || n > hi)) w.push(nama + " " + fmt(n) + " " + sat + " di luar batas wajar " + fmt(lo) + "–" + fmt(hi) + " " + sat); };
+    cek("v", "Tegangan", 342, 420, "V"); cek("hz", "Frekuensi", 49.5, 50.5, "Hz"); cek("rpm", "Putaran", 1425, 1575, "rpm"); cek("temp", "Suhu", 0, 95, "°C"); cek("tek", "Tekanan oli", 1, 7, "kg/cm²");
+    if (w.length && !kirimGenset.ok) {
+      sheet("<h2>Periksa dulu</h2><div class='note wr'><ul>" + w.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>Bila angka sudah benar, tulis kondisinya di keterangan.</div>" +
+        '<div class="row" style="margin-top:14px"><button class="btn sec" id="gBatal">Periksa lagi</button><button class="btn" id="gYakin">Tetap kirim</button></div>');
+      $("#gBatal").onclick = tutupSheet; $("#gYakin").onclick = function () { if ((G.ket || "").trim().length < 5) { toast("Tulis kondisinya di keterangan dulu"); tutupSheet(); return; } tutupSheet(); kirimGenset.ok = true; kirimGenset(); };
+      return;
+    }
+    kirimGenset.ok = false;
     var data = {}; Object.keys(G).forEach(function (k) { data[k] = G[k]; });
     kirim({ aksi: "kirim_genset", data: data }, "Genset " + G.lokasi + " " + dua(G.jam) + ".00").then(function (j) {
       if (!j.ok) { toast("Ditolak: " + j.err, 5000); return; }
       toast(j.antre ? "Tidak ada sinyal. Tersimpan di HP, dikirim otomatis nanti." : "Catatan genset terkirim", 3500);
-      GF.forEach(function (x) { if (x[0] !== "hm") G[x[0]] = ""; }); G.jam = (G.jam + 1) % 24; G.ket = ""; simpan("ops_draf_genset", G); gambarGenset(); muatGenset();
+      GF.forEach(function (x) { if (x[0] !== "hm") G[x[0]] = ""; }); G.jam = (G.jam + 1) % 24; if (G.jam === 7) { var tt = new Date(G.tanggal + "T00:00:00"); tt.setDate(tt.getDate() + 1); G.tanggal = isoTgl(tt); } G.ket = ""; simpan("ops_draf_genset", G); gambarGenset(); muatGenset();
     });
   }
 
@@ -609,6 +650,61 @@
     });
   }
 
+  // ---------- form harian: tampilan sama dengan form kertas FM.08-TRS-01 / FM.08-TRS-12 ----------
+  var FMDOK = { intake: ["FM.08-TRS-01", "LAPORAN HARIAN OPERASIONAL POMPA INTAKE MANDI KAPAU (INTAKE BENDUNG)"], bgt: ["FM.08-TRS-12", "LAPORAN HARIAN OPERASIONAL POMPA BGT 1"] };
+  function formHarian() {
+    var d = new Date(), akun = ambil("ops_akun", null) || {}, u = /bgt/i.test(akun.lokasi || "") && !/intake/i.test(akun.lokasi || "") ? "bgt" : "intake";
+    d.setHours(d.getHours() - 7);
+    app.innerHTML = '<button class="back noprint" data-act="beranda">‹ Beranda</button><h2 class="noprint">Form Harian</h2>' +
+      '<div class="card noprint"><div class="grid"><label class="f">Logsheet<select id="fhUnit"><option value="intake"' + (u === "intake" ? " selected" : "") + '>Intake</option><option value="bgt"' + (u === "bgt" ? " selected" : "") + '>BGT 1</option></select></label>' +
+      '<label class="f">Tanggal laporan<input type="date" id="fhTgl" value="' + isoTgl(d) + '"></label></div>' +
+      '<div class="row" style="margin-top:10px"><button class="btn" data-act="fhMuat">Tampilkan</button><button class="btn sec" data-act="fhCetak" style="flex:0 0 34%">Cetak</button></div>' +
+      '<p class="muted" style="margin-top:8px">Susunan kolom sama dengan form kertas. Geser tabel ke samping di HP. Untuk arsip, pilih Cetak lalu "Simpan sebagai PDF".</p></div><div id="fhOut"></div>';
+    muatFormHarian();
+  }
+  function muatFormHarian() {
+    var u = $("#fhUnit").value, t = $("#fhTgl").value, out = $("#fhOut"), Uu = UNITS[u];
+    out.innerHTML = '<div class="card"><p class="muted">Memuat logsheet…</p></div>';
+    Promise.all([panggil({ aksi: "data_harian", unit: u, tanggal: t, hari: 1 }), panggil({ aksi: "status_verif" }).catch(function () { return null; })]).then(function (x) {
+      var j = x[0]; if (!j.ok) { out.innerHTML = '<div class="note er">' + esc(j.err) + "</div>"; return; }
+      out.innerHTML = fmTabel(u, Uu, t, (j.baris || []).filter(function (r) { return r.tanggal === t; }), x[1] && x[1].ok ? x[1].daftar : []);
+    }).catch(function () { out.innerHTML = '<div class="note er">Perlu internet.</div>'; });
+  }
+  function fmTabel(u, Uu, tgl, rows, verif) {
+    var by = {}; rows.forEach(function (r) { by[Number(r.jam)] = r; });
+    var jam = []; for (var q = 0; q < 24; q++) jam.push((q + Uu.jamMulai) % 24);
+    var v = function (x, d) { return x === "" || x == null ? "" : fmt(d != null ? Math.round(Number(x) * Math.pow(10, d)) / Math.pow(10, d) : x); };
+    var ek = u === "intake" ? [["tekJar", "TEKANAN JARINGAN", "(Kg/cm²)"]] : [["level", "LEVEL RESERVOIR", ""], ["debit", "DEBIT PEMATANG", "(L/dtk) otomatis"]];
+    var H1 = '<tr><th rowspan="3">JAM</th><th colspan="3">' + esc(Uu.pln.toUpperCase()) + '</th><th colspan="4">PANEL UTAMA</th>';
+    for (var i = 0; i < Uu.np; i++) H1 += '<th colspan="4">' + (u === "intake" ? "POMPA AIR BAKU (Intake) " : "POMPA BGT ") + (i + 1) + "</th>";
+    H1 += ek.map(function (e) { return '<th rowspan="2">' + e[1] + "</th>"; }).join("") + '<th rowspan="3">OPERATOR / CATATAN</th></tr>';
+    var H2 = "<tr><th>LWBP</th><th>WBP</th><th>KVARH</th><th>TEG</th><th>ARUS</th><th>FREQ</th><th>COSφ</th>";
+    for (i = 0; i < Uu.np; i++) H2 += "<th>TEKANAN</th><th>TEG</th><th>ARUS</th><th>FREQ</th>";
+    H2 += "</tr><tr><th>STAN</th><th>STAN</th><th>STAN</th><th>(Volt)</th><th>(Amp)</th><th>(Hz)</th><th></th>";
+    for (i = 0; i < Uu.np; i++) H2 += "<th>(Kg/cm²)</th><th>(Volt)</th><th>(Amp)</th><th>(Hz)</th>";
+    H2 += ek.map(function (e) { return "<th>" + e[2] + "</th>"; }).join("") + "</tr>";
+    var body = jam.map(function (h) {
+      var r = by[h]; if (!r) return '<tr class="kos"><td>' + dua(h) + ".00</td>" + '<td colspan="' + (7 + Uu.np * 4 + ek.length + 1) + '"></td></tr>';
+      var c = "<tr><td>" + dua(h) + ".00</td><td>" + v(r.lwbp) + "</td><td>" + v(r.wbp) + "</td><td>" + v(r.kvarh) + "</td><td>" + v(r.v) + "</td><td>" + v(r.a) + "</td><td>" + v(r.hz) + "</td><td>" + v(r.cos) + "</td>";
+      (r.pompa || []).forEach(function (p) { c += p.st === "ON" ? "<td>" + v(p.tek) + "</td><td>" + v(p.v) + "</td><td>" + v(p.a) + "</td><td>" + v(p.hz) + "</td>" : '<td colspan="4" class="st">' + esc(p.st || "–") + "</td>"; });
+      c += ek.map(function (e) { return "<td>" + v(r[e[0]], 1) + "</td>"; }).join("") + '<td class="op">' + esc(r.operator || "") + (r.catatan ? "<small>" + esc(r.catatan) + "</small>" : "") + "</td></tr>";
+      return c;
+    }).join("");
+    // baris JLH: pemakaian = stan akhir − stan awal; pompa = jumlah jam ON
+    var isi = jam.map(function (h) { return by[h]; }).filter(Boolean), dS = function (k) { var a = isi.filter(function (r) { return r[k] !== "" && r[k] != null; }); return a.length > 1 ? v(Number(a[a.length - 1][k]) - Number(a[0][k]), 2) : ""; };
+    var jl = '<tr class="jlh"><td>JLH</td><td>' + dS("lwbp") + "</td><td>" + dS("wbp") + "</td><td>" + dS("kvarh") + '</td><td colspan="4"></td>';
+    for (i = 0; i < Uu.np; i++) { var n = isi.filter(function (r) { return r.pompa && r.pompa[i] && r.pompa[i].st === "ON"; }).length; jl += '<td colspan="4">' + n + " jam ON</td>"; }
+    jl += '<td colspan="' + (ek.length + 1) + '">' + isi.length + "/24 jam terisi</td></tr>";
+    // paraf: operator per shift + verifikasi koordinator
+    var sh = { Pagi: {}, Siang: {}, Malam: {} }; isi.forEach(function (r) { if (r.operator) sh[shift(Number(r.jam))][r.operator] = 1; });
+    var nmU = u === "intake" ? "Intake" : "BGT 1", vf = (verif || []).filter(function (x) { return x.tanggal === tgl && String(x.unit).indexOf(nmU) >= 0; }).pop();
+    var paraf = '<div class="fmttd"><div><b>OPERATOR ' + (u === "intake" ? "INTAKE AIR BAKU" : "BGT 1") + "</b>" + ["Pagi", "Siang", "Malam"].map(function (k) { var n = Object.keys(sh[k]); return "<p>Shift " + k.toLowerCase() + ": " + (n.length ? n.map(esc).join(", ") + ' <span class="ok">✓ via aplikasi</span>' : '<span class="kosong">–</span>') + "</p>"; }).join("") + "</div>" +
+      "<div><b>KOORDINATOR TRANSMISI AIR BAKU</b>" + (vf ? "<p>" + esc(vf.nama) + ' <span class="' + (vf.status === "Disetujui" ? "ok" : "wr") + '">' + esc(vf.status) + "</span></p>" + (vf.catatan ? "<p><small>" + esc(vf.catatan) + "</small></p>" : "") : '<p><span class="kosong">belum diverifikasi</span></p>') + "</div></div>";
+    var hari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][new Date(tgl + "T00:00:00").getDay()];
+    return '<div class="fm"><div class="fmhd"><div><small>FORMULIR · BLU Balai Pengelolaan Air Minum Banjarbakula Provinsi Kalimantan Selatan</small><b>' + FMDOK[u][1] + "</b><span>HARI/TANGGAL: " + hari + ", " + tglIndo(tgl) + '</span></div><div class="fmno">No.Dok. : ' + FMDOK[u][0] + "<br>Edisi : 1 · Revisi : 0<br>Sumber : aplikasi OPS Bakula</div></div>" +
+      '<div class="fmwrap"><table class="fmt">' + H1 + H2 + body + jl + "</table></div>" + paraf + "</div>";
+  }
+
   // ---------- promosi GeoSPAM ----------
   var GEOSPAM = "https://geospambakula.netlify.app/";
   function promoHtml() {
@@ -639,7 +735,7 @@
   function analisa() {
     if (!A.tanggal) { var d = new Date(); d.setDate(d.getDate() - 1); A.tanggal = isoTgl(d); }
     app.innerHTML = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Analisa Harian</h2>' +
-      '<div class="card"><div class="grid"><label class="f">Unit<select id="aUnit"><option value="intake"' + (A.unit === "intake" ? " selected" : "") + '>Intake Mandi Kapau</option><option value="bgt"' + (A.unit === "bgt" ? " selected" : "") + '>BGT 1</option></select></label>' +
+      '<div class="card"><div class="grid"><label class="f">Unit<select id="aUnit"><option value="intake"' + (A.unit === "intake" ? " selected" : "") + '>Intake</option><option value="bgt"' + (A.unit === "bgt" ? " selected" : "") + '>BGT 1</option></select></label>' +
       '<label class="f">Tanggal laporan<input type="date" id="aTgl" value="' + A.tanggal + '"></label></div>' +
       '<button class="btn" data-act="anlMuat" style="margin-top:10px">Tampilkan analisa</button>' +
       '<p class="muted" style="margin-top:8px">Logsheet operator dicocokkan dengan logger Onpoint (DN900 & Pematang) dan AWLR bendung untuk hari laporan yang dipilih, dibandingkan dengan 6 hari sebelumnya.</p></div>' +

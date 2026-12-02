@@ -182,3 +182,42 @@ table.jdw th.now{color:#99e9f2}
 table.jdw td b{color:#99e9f2}
 .oto{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:10px 12px;border-radius:12px;border:1px dashed rgba(59,201,219,.45);background:rgba(59,201,219,.07)}
 .oto small{font-size:12px;color:var(--mut)}.oto b{font-size:20px;color:#99e9f2}
+/* ===== Form harian (format kertas) ===== */
+.fm{background:#fff;color:#111;border-radius:14px;padding:12px;margin-bottom:12px}
+.fmhd{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:8px}
+.fmhd small{display:block;font-size:10px;color:#444}.fmhd b{display:block;font-size:13px;margin:2px 0}.fmhd span{font-size:12px;font-weight:600}
+.fmno{font-size:10px;line-height:1.35;border:1px solid #111;padding:4px 6px;white-space:nowrap}
+.fmwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.fmt{border-collapse:collapse;font-size:10.5px;min-width:900px;width:100%;font-variant-numeric:tabular-nums}
+table.fmt th,table.fmt td{border:1px solid #333;padding:2px 4px;text-align:center;white-space:nowrap}
+table.fmt th{background:#dce6f1;font-weight:700;font-size:9.5px}
+table.fmt td:first-child{font-weight:700;background:#f2f2f2}
+table.fmt td.st{color:#666;background:#f6f6f6;font-weight:600;letter-spacing:.06em}
+table.fmt tr.kos td:not(:first-child){background:repeating-linear-gradient(45deg,#fff,#fff 6px,#fff5f5 6px,#fff5f5 12px)}
+table.fmt td.op{text-align:left;font-size:10px;max-width:160px;white-space:normal}
+table.fmt td.op small{display:block;color:#666}
+table.fmt tr.jlh td{font-weight:800;background:#fff9db}
+.fmttd{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px;font-size:11.5px}
+.fmttd p{margin:3px 0}.fmttd .ok{color:#2b8a3e;font-weight:700}.fmttd .wr{color:#e8590c;font-weight:700}.fmttd .kosong{color:#999}
+@media print{
+  @page{size:330mm 215.9mm;margin:8mm}
+  body{background:#fff!important;padding:0!important}
+  .top,.noprint,.bar,.toast,.ov,.sheet,#infoAntrean{display:none!important}
+  main{max-width:none;padding:0}
+  .fm{border-radius:0;padding:0}
+  .fmwrap{overflow:visible}
+  table.fmt{min-width:0;font-size:9px}
+  table.fmt tr.kos td:not(:first-child){background:#fff}
+}
+/* v3.1: ukuran isian lebih ringkas, tidak meluber di HP */
+.grid>*{min-width:0}
+label.f input,label.f select{font-size:17px;padding:11px 12px;min-width:0;max-width:100%}
+label.f select{font-size:16px;text-overflow:ellipsis}
+label.f input[type=date],label.f input[type=time]{font-size:16px}
+.card{padding:14px 14px 12px}
+.card h3 svg{flex:0 0 auto;color:#3bc9db}
+.pompa.st-ON{border-left:4px solid var(--ok)}.pompa.st-RUSAK{border-left:4px solid var(--er)}.pompa.st-STANDBY{border-left:4px solid var(--bl)}.pompa.st-OFF{border-left:4px solid #495057}
+.pompa.st-ON h3 svg{color:#69db7c;animation:putar 2.4s linear infinite}
+@keyframes putar{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.pompa.st-ON h3 svg{animation:none}}
+label.f .hint{color:#7f93ab}
