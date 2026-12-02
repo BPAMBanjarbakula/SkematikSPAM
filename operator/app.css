@@ -98,9 +98,9 @@ ul.anlb{margin:0;padding-left:18px}
 ul.anlb li{margin:4px 0;line-height:1.45}
 ul.anlb li.w{color:#b35c00}
 table.anl{width:100%;border-collapse:collapse;font-size:13px}
-table.anl th{text-align:left;font-size:11px;color:#5a6875;font-weight:600;border-bottom:1px solid #dde3ea;padding:4px}
-table.anl td{border-bottom:1px solid #eef1f4;padding:5px 4px}
-table.anl tr.hl td{background:#e7f5f8;font-weight:600}
+table.anl th{text-align:left;font-size:11px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--line);padding:4px}
+table.anl td{border-bottom:1px solid var(--line);padding:5px 4px}
+table.anl tr.hl td{background:color-mix(in srgb,var(--ac) 14%,transparent);font-weight:700}
 
 /* sembunyikan lencana "Powered by Netlify" */
 #nl-badge-frame,iframe[id^="nl-badge"],iframe[src*="netlify"][title*="Netlify"]{display:none!important}
@@ -304,7 +304,7 @@ h3.sec{margin:20px 2px 8px}
 .agl li[data-sop],.agl li[data-act]{cursor:pointer}.agl li.me{border-color:rgba(59,201,219,.5);background:rgba(59,201,219,.08)}.agl li.ok{opacity:.7}
 .agj{flex:0 0 44px;font-weight:800;color:var(--ac2);font-variant-numeric:tabular-nums}.agt{flex:1;min-width:0}.agt small{display:block;color:var(--mut);font-size:12px;margin-top:2px}.agt small b{color:var(--ylt)}
 .agl .pill{flex:0 0 auto}.agl .sa{color:var(--mut)}
-.prtb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}.prtb .btn{margin-left:auto;width:auto;padding:8px 12px}
+.prtb{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px;line-height:1.45}.prtb span{flex:1 1 220px}.prtb .btn{margin-left:auto;width:auto;padding:8px 12px}
 /* v4.2 beranda & agenda */
 .hst{margin:8px 0 10px;font-size:14px;line-height:1.45;color:var(--tx3)}.hst b{color:var(--tx2)}.hst.on .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#51cf66;box-shadow:0 0 0 4px rgba(81,207,102,.2);margin-right:8px;vertical-align:1px}
 .hb2{width:100%}
