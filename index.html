@@ -3868,9 +3868,9 @@ document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
 </script>
 
 <div id="skem" class="skem" hidden role="dialog" aria-modal="true" aria-labelledby="skemT">
-  <div class="skhd"><div><h2 id="skemT">Skematik Sistem SPAM <span class="skl">Regional </span>Banjarbakula</h2><p id="skSub">Alur air dari Intake Karang Intan sampai titik serah · debit PKS vs eksisting · perkiraan SR · Nov 2026</p></div>
+  <div class="skhd"><div><h2 id="skemT">Skematik Sistem SPAM <span class="skl">Regional </span>Banjarbakula</h2><p id="skSub">Alur air dari Intake Karang Intan sampai titik serah · debit PKS vs 2025 · SR terlayani · kondisi tahun 2025 (RPAM 2025)</p></div>
     <div class="sktab" role="tablist"><button id="skTA" class="on" role="tab" aria-selected="true">Banjarbakula</button><button id="skTB" role="tab" aria-selected="false">Batola · IPA Mekarsari</button></div>
-    <div class="skbt"><button id="skFit" title="Tampilkan utuh">Utuh</button><a id="skPdf" href="img/Skematik_SPAM_Regional_Banjarbakula_2026_dengan_SR.pdf?v=20261120a" download>PDF</a><a id="skImg" href="img/skematik_sr.webp?v=20261120a" download="Skematik_SPAM_Regional_Banjarbakula_2026_dengan_SR.webp">Gambar</a><button id="skX" class="skx" aria-label="Tutup"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>
+    <div class="skbt"><button id="skFit" title="Tampilkan utuh">Utuh</button><a id="skPdf" href="img/Skematik_SPAM_Regional_Banjarbakula_2025.pdf?v=20261202a" download>PDF</a><a id="skImg" href="img/skematik_sr.webp?v=20261202a" download="Skematik_SPAM_Regional_Banjarbakula_2025.webp">Gambar</a><button id="skX" class="skx" aria-label="Tutup"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>
   <div id="skMap"></div>
   <div class="skft" id="skFt">Cubit/scroll untuk memperbesar, geser untuk berpindah. <b>SR</b> per offtake adalah perkiraan (±80 SR per L/dtk, dasar NK SPAM Regional 2025); data resmi: 60.353 SR terlayani (SPM Kemendagri TW II 2026).<span class="sks"> Sumber: RPAM 2024, Sekilas BPAM, Audit Teknis IPA II (2025), SIPA, NK 2025, PKS offtaker, data operasional BPAM.</span></div>
 </div>
@@ -4111,8 +4111,8 @@ window.anlOpen = function(){ const m = document.getElementById("anl"); m.hidden 
 })();
 // Skematik sistem (gambar statis, bisa zoom/geser)
 (function(){ const m = document.getElementById("skem"); if (!m) return; let sm = null, ov = null, cur = "A";
-  const SK = {A:{W:4160, H:2720, img:"img/skematik_sr.webp?v=20261120a", pdf:"img/Skematik_SPAM_Regional_Banjarbakula_2026_dengan_SR.pdf?v=20261120a", dl:"Skematik_SPAM_Regional_Banjarbakula_2026_dengan_SR.webp",
-      sub:"Alur air dari Intake Karang Intan sampai titik serah · debit PKS vs eksisting · perkiraan SR · Nov 2026", ft:null},
+  const SK = {A:{W:4160, H:2720, img:"img/skematik_sr.webp?v=20261202a", pdf:"img/Skematik_SPAM_Regional_Banjarbakula_2025.pdf?v=20261202a", dl:"Skematik_SPAM_Regional_Banjarbakula_2025.webp",
+      sub:"Alur air dari Intake Karang Intan sampai titik serah · debit PKS vs 2025 · SR terlayani · kondisi tahun 2025 (RPAM 2025)", ft:null},
     B:{W:4160, H:2720, img:"img/skematik_batola.webp?v=20261120b", pdf:"img/Skematik_IPA_Mekarsari_Batola_2026.pdf?v=20261120b", dl:"Skematik_IPA_Mekarsari_Batola_2026.webp",
       sub:"Intake Sei Pinang – IPA Alalak – IPA Mekarsari (20 L/dtk) – offtaker Tamban & Tabunganen PDAM Batola · Nov 2026",
       ft:"Cubit/scroll untuk memperbesar, geser untuk berpindah. <b>IPA Mekarsari</b> 20 L/dtk (DAK & APBD TA 2024) menerima air baku lewat <b>tapping sementara</b> dari pipa transmisi Ø500 aset BWS (18,6 km); pipa baru 23,79 km (transmisi 12,09 km + distribusi 11,70 km), estimasi +500 SR.<span class=\"sks\"> Digambar ulang dari Skematik IPA Mekarsari SPAM Regional Banjarbakula (BPAM, 30 April 2025) · <a href=\"img/Skematik_IPA_Mekarsari_Batola_2025.pdf\" target=\"_blank\" rel=\"noopener\" style=\"color:#ffd23f\">lihat versi asli</a>.</span>"}};
