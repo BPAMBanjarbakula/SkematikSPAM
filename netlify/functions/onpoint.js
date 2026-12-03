@@ -20,15 +20,21 @@ async function rpc(path, params, cookie) {
   if (j.error) throw new Error((j.error.data && j.error.data.message) || j.error.message);
   return { result: j.result, setCookie: r.headers.get("set-cookie") };
 }
-async function login() {
+// Sesi Onpoint dipakai ulang selama fungsi masih "hangat" (maks. 20 menit) agar tidak login di setiap permintaan
+let SESI = null;
+async function login(ulang) {
+  if (!ulang && SESI && Date.now() - SESI.t < 20 * 6e4) return SESI.c;
   const { ONPOINT_USER: u, ONPOINT_PASS: p } = process.env;
   if (!u || !p) throw new Error("Kredensial Onpoint belum diisi di Netlify (ONPOINT_USER / ONPOINT_PASS).");
   const { result, setCookie } = await rpc("/web/session/authenticate", { db: DB, login: u, password: p });
   if (!result || !result.uid) throw new Error("Login Onpoint gagal.");
-  return (setCookie || "").split(";")[0];
+  SESI = { c: (setCookie || "").split(";")[0], t: Date.now() };
+  return SESI.c;
 }
 const kw = (cookie, model, method, args = [], kwargs = {}) =>
-  rpc("/web/dataset/call_kw", { model, method, args, kwargs }, cookie).then((x) => x.result);
+  rpc("/web/dataset/call_kw", { model, method, args, kwargs }, cookie).then((x) => x.result)
+    .catch(async (e) => { if (!/session|expired|login|odoo\.http\.SessionExpired/i.test(String(e.message))) throw e;   // sesi kedaluwarsa: login sekali lagi
+      const c = await login(true); return rpc("/web/dataset/call_kw", { model, method, args, kwargs }, c).then((x) => x.result); });
 
 const json = (code, body, maxAge = 0) => ({
   statusCode: code,
@@ -49,7 +55,7 @@ exports.handler = async (event) => {
     if (mode === "latest") {
       const rows = await kw(cookie, "onpoint.logger.channel", "search_read", [[["is_enabled", "=", true]]],
         { fields: ["id", "logger_id", "name", "value_unit_name", "interval_minutes", "last_date", "last_value", "last_totalizer"], order: "logger_id, id" });
-      return json(200, { t: Date.now(), channels: rows }, 60);
+      return json(200, { t: Date.now(), channels: rows }, 300);   // data logger per 15 menit: cukup diperbarui tiap 5 menit
     }
     if (mode === "range") {
       // arsip: semua kanal kedua stasiun untuk rentang tanggal (WITA), maks. 32 hari per panggilan
@@ -62,7 +68,8 @@ exports.handler = async (event) => {
         [[["channel_id", "in", ids], ["dates", ">=", odoo(a)], ["dates", "<", odoo(b)]]],
         { fields: ["channel_id", "dates", "channel_value"], order: "dates asc" });
       const name = {}; for (const [st, s] of Object.entries(ST)) for (const [k, id] of Object.entries(s)) name[id] = st + "_" + k;
-      return json(200, { from: q.from, to: q.to, n: rows.length, rows: rows.map((r) => [utc(r.dates), name[r.channel_id[0]], r.channel_value]) }, 3600);
+      const lampau = b <= Date.now() - 864e5;   // rentang yang sudah lewat tidak berubah lagi: simpan lama di CDN
+      return json(200, { from: q.from, to: q.to, n: rows.length, rows: rows.map((r) => [utc(r.dates), name[r.channel_id[0]], r.channel_value]) }, lampau ? 86400 : 600);
     }
     if (mode === "first") {
       const r = await kw(cookie, "onpoint.logger.value", "search_read", [[["channel_id", "in", [ST.dn900.flow, ST.pematang.flow]]]], { fields: ["channel_id", "dates"], order: "dates asc", limit: 1 });

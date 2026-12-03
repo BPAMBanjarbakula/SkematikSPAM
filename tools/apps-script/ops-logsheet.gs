@@ -803,8 +803,8 @@ function buatLaporanBulanan(bln, hapus) {
   return status + ' · ' + pdf.getUrl();
 }
 
-// ---- Naskah POS.08 untuk menu "Daftar SOP" di aplikasi: hanya file di folder POS Transmisi & Distribusi, wajib PIN ----
-var POS_FOLDER = ['1P0lmmLV836K1-jaoR80X8WfXXpmszBOO', '1qJRmRLkHDFs2PuyIZxUf72YAOZrI-emU'];   // Drive: POS BPAM 2026 (Final) › TRS, DST
+// ---- Naskah POS.08 untuk menu "Daftar SOP" di aplikasi: hanya file di folder POS 2026 (TRS, DST, PRO, LAB, TU), wajib PIN ----
+var POS_FOLDER = ['1P0lmmLV836K1-jaoR80X8WfXXpmszBOO', '1qJRmRLkHDFs2PuyIZxUf72YAOZrI-emU', '1R68urBSBOWybxIrWLwVgFPhS6svDyswV', '1vsxzEo1rnfDDx1pUKFaDUtYRvAsmzMJ7', '1j-btnmA8dj7HlqOLBY7t5Ee2XvEJG7Ko'];   // Drive: POS BPAM 2026 (Final) › TRS, DST, PRO, LAB, TU
 function lihatPos(p) {
   var id = String(p.id || ''); if (!/^[\w-]{20,}$/.test(id)) return { ok: false, err: 'Dokumen tidak dikenal' };
   var f; try { f = DriveApp.getFileById(id); } catch (e) { return { ok: false, err: 'Dokumen tidak ditemukan' }; }

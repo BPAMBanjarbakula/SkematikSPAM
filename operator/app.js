@@ -189,7 +189,7 @@
   function catatOp(ok) { var now = Date.now(); OPST = { ok: ok, t: now, putus: ok ? 0 : (OPST.putus || now) }; simpan("ops_opst", OPST); }
   function jamWita(ms) { var d = new Date(ms + 8 * 36e5); return dua(d.getUTCHours()) + "." + dua(d.getUTCMinutes()); }
   function muatLive(cb) {
-    if (!navigator.onLine) { if (cb) cb(); return; }
+    if (!navigator.onLine || (LIVE && Date.now() - LIVE.t < 5 * 6e4 && !muatLive.paksa)) { if (cb) cb(); return; }   // hemat: server Onpoint cukup ditanya tiap 5 menit
     var hari = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10), L = { t: Date.now() };
     var a = opGet("mode=latest").then(function (j) { catatOp(true);
       (j.channels || []).forEach(function (c) {
@@ -246,10 +246,13 @@
     var akun = ambil("ops_akun", null) || {}, now = new Date(), tgl = isoTgl(now), h = now.getHours(), cur = shiftDari(tgl, h);
     if (!JAD) return "";
     if (!JAD.rows.length) return bolehVerif() ? '<div class="note wr" style="margin-bottom:12px">Jadwal shift bulan ini belum diisi di tab Jadwal_Shift.</div>' : "";
-    var units = /m&e|mekanik|elektrik/i.test(akun.lokasi || "") ? ["M&E"] : /bgt/i.test(akun.lokasi || "") && !/intake/i.test(akun.lokasi || "") ? ["BGT 1"] : /intake/i.test(akun.lokasi || "") && !/bgt/i.test(akun.lokasi || "") ? ["Intake"] : ["Intake", "BGT 1", "M&E"];
-    var kol = [["P", tgl], ["S", tgl], ["M", tgl]];
-    var tab = '<table class="jdw"><tr><th></th>' + kol.map(function (c) { return '<th class="' + (c[0] === cur.k && c[1] === cur.t ? "now" : "") + '">' + KODE[c[0]] + "<small>" + (c[0] === "P" ? "07–15" : c[0] === "S" ? "15–23" : "23–07") + "</small></th>"; }).join("") + "</tr>" +
-      units.map(function (u) { return "<tr><td>" + u + "</td>" + kol.map(function (c) { var n = petugasShift(u, c[1], c[0]); return '<td class="' + (c[0] === cur.k && c[1] === cur.t ? "now" : "") + '">' + (n.length ? n.map(function (x) { return x === akun.nama ? "<b>" + esc(x) + "</b>" : esc(x); }).join("<br>") : "–") + "</td>"; }).join("") + "</tr>"; }).join("") + "</table>";
+    var URUT = ["Produksi", "Intake", "BGT 1", "M&E"], ada = {}; JAD.rows.forEach(function (r) { ada[r.u] = 1; });
+    var units = URUT.filter(function (u) { return ada[u]; }).concat(Object.keys(ada).filter(function (u) { return URUT.indexOf(u) < 0; }));
+    var unitSaya = /m&e|mekanik|elektrik/i.test(akun.lokasi || "") ? "M&E" : /bgt/i.test(akun.lokasi || "") && !/intake/i.test(akun.lokasi || "") ? "BGT 1" : /intake/i.test(akun.lokasi || "") && !/bgt/i.test(akun.lokasi || "") ? "Intake" : "";
+    var kol = [[cur.k, cur.t]]; while (kol.length < 3) { var l = kol[kol.length - 1]; kol.push(l[0] === "P" ? ["S", l[1]] : l[0] === "S" ? ["M", l[1]] : ["P", tglPlus(l[1], 1)]); }
+    var lblK = function (c) { return (c[1] === tgl ? "" : "besok ") + KODE[c[0]]; };
+    var tab = '<table class="jdw"><tr><th></th>' + kol.map(function (c) { return '<th class="' + (c[0] === cur.k && c[1] === cur.t ? "now" : "") + '">' + (c === kol[0] ? "Sekarang" : lblK(c)) + "<small>" + (c[0] === "P" ? "07–15" : c[0] === "S" ? "15–23" : "23–07") + "</small></th>"; }).join("") + "</tr>" +
+      units.map(function (u) { return '<tr class="' + (u === unitSaya ? "unit-saya" : "") + '"><td>' + u + (u === "M&E" ? "<small>shift I/II</small>" : "") + "</td>" + kol.map(function (c) { var n = petugasShift(u, c[1], c[0]); return '<td class="' + (c[0] === cur.k && c[1] === cur.t ? "now" : "") + '">' + (n.length ? n.map(function (x) { return x === akun.nama ? "<b>" + esc(x) + "</b>" : esc(x); }).join("<br>") : "–") + "</td>"; }).join("") + "</tr>"; }).join("") + "</table>";
     var bertugas = units.map(function (u) { var n = petugasShift(u, cur.t, cur.k); return u + ": <b>" + (n.length ? esc(n.join(", ")) : "–") + "</b>"; }).join(" · ");
     var saya = "";
     if (false) {
@@ -258,8 +261,8 @@
       if (nx) { var mulai = nx.k === "P" ? 7 : nx.k === "S" ? 15 : 23, ms = Date.parse(nx.t + "T" + dua(mulai) + ":00:00+08:00"), aktif = ms <= Date.now();
         saya = '<div class="note ' + (aktif ? "ok" : "bl") + '" style="margin:10px 0 0">' + (aktif ? "Anda sedang bertugas: <b>shift " + KODE[nx.k] + "</b> (" + nx.u + ")." : "Shift Anda berikutnya: <b>" + KODE[nx.k] + ", " + tglIndo(nx.t) + "</b> pukul " + dua(mulai) + ".00 (" + nx.u + ").") + "</div>"; }
     }
-    return '<div class="card"><h3>' + I.cal + ' Jadwal shift hari ini <span class="tag">' + tglIndo(tgl) + "</span></h3>" +
-      '<p class="muted" style="margin:-4px 0 8px">Bertugas sekarang (' + KODE[cur.k].toLowerCase() + "): " + bertugas + "</p>" + tab + saya + "</div>";
+    return '<div class="card"><h3>' + I.cal + ' Siapa bertugas <span class="tag">' + tglIndo(tgl) + "</span></h3>" +
+      '<p class="muted" style="margin:-4px 0 8px">Shift sekarang (' + KODE[cur.k].toLowerCase() + ") dan dua shift berikutnya untuk semua unit. Nama Anda dicetak tebal." + (ada.Produksi ? "" : " Jadwal Produksi menyusul.") + "</p>" + tab + saya + "</div>";
   }
 
   function panggilan(n) { var t = String(n || "").replace(/[.,]/g, " ").split(/\s+/).filter(Boolean); return (t[0] && t[0].length <= 2 && t[1] ? t[1] : t[0]) || ""; }
@@ -275,6 +278,24 @@
       ["TRS-07", "Pengoperasian BGT (Booster Ground Transfer) Air Baku", "1_vrnw0hcdkUtqvW-OVgO3vHwKaoEgwWV", "1913R0w46LQNOaEVhbZd_dtWUuo-HLn4L"],
       ["TRS-08", "Pemeliharaan BGT (Booster Ground Transfer) Air Baku", "1d_qvJyxyxOOiR8raYhY4C_RylAmqg4Af", "13hQnYe65fp8KkTIWVyn86FYV4C1J3DZk"],
       ["TRS-09", "Penanggulangan Darurat untuk Air Baku", "1oOllfdz7uOrizYjWKk1OiUc5jd1mFfrK", "1-axtgbIJ82ycnTUnAodKbpu3wSu6a46B"]] },
+    { g: "Produksi / IPA (PRO)", d: [
+      ["PRO-01", "Pengoperasian Instalasi Pengolahan Air", "1b6ZGRAzM9Tka7zKwGDji9G-HwaYM8Ezp", "1fK7kHlRh8xetWpCfu4LmyCxufUyX3k9K"],
+      ["PRO-02", "Pemeliharaan Instalasi Pengolahan Air", "1JdweB_kkaqqn6jAGHk04q7kVEgNdxBY3", "1Q_T71YfwU0gFkMWYgoVoZdXB2Vihe9Kl"],
+      ["PRO-05", "Pengoperasian Instalasi Desinfeksi (Gas Klor)", "18fJTiUtdQaN1ekRYZkjLbKhkQLpE911H", "1l5x6N_vigbZhkvMIBfZLrXFIPbmZw3aF"],
+      ["PRO-06", "Pemeliharaan Instalasi Desinfeksi (Gas Klor)", "1cwL4X0IWhWXR6MkZgke9GdK4dfrbeX7p", "1zhu0NQgJVndIJWXdDIT_z46s63XtbihJ"],
+      ["PRO-07", "Pengoperasian Pengolahan dan Penanganan Lumpur", "1RBVwzAQgBnVswXkXXGxJl8N4efBr5_de", "1NlNK3l_ghmvS29lFEzZuvYCBEw7oC_bG"],
+      ["PRO-08", "Pemeliharaan Pengolahan dan Penanganan Lumpur", "1MjV-ehfjibTi-Ik4IuoWhRKr6hW5HWnQ", "1IOe5fL2WVn8fsdFgsABpzneym2ya-RXq"],
+      ["PRO-11", "Penerimaan Pengadaan Bahan Kimia", "17y1cgVxhrYJ97kSLclINgZTS0dQlkhHs", "1WM0IUjVgdvayowTFESGzSygfQ-J5VnTI"]] },
+    { g: "Mekanikal & Elektrikal (M&E)", d: [
+      ["PRO-03", "Pengoperasian Mekanikal dan Elektrikal", "1-U_xmZSJ4jKRRz8HtraeFDp4UIRsShQ7", "1-FZ6h__hXCbMipKg2YrMpVNJx3Gd--Hg"],
+      ["PRO-04", "Pemeliharaan Mekanikal dan Elektrikal", "1JiBseTWyJyE8GeXLCIKYyl-oqm4pYPP3", "1yfY-SqwTAnSjeqDtzpKZHZwxXkZAhhGg"]] },
+    { g: "Laboratorium (LAB)", d: [
+      ["LAB-01", "Pengawas Kualitas Air", "1t7-Zu_L4Fq1uBw1EVCmoeZgglpJ6iLC9", "18vMlarh3Km07W3n3IYHKQeLqaYNL9H1D"],
+      ["LAB-02", "Pengelolaan Sarana dan Prasarana Laboratorium", "156Hbs2JWZfTvmvxq_fF21-XXQPC9FH5b", "1tB6lTrPfYiPnAmgQxo2JJxXqu2EWhGud"]] },
+    { g: "Tata Usaha & Pelayanan (TU)", d: [
+      ["TU-01", "Pengiriman Air dengan Mobil Tangki", "1KpNDbF0uzFEhS_GSmQEejfA0lncGboGV", "1Xi38bi6xScw_aSY0FzYrykijBHxSS1yY"],
+      ["TU-02", "Pembacaan Meter Air Off-taker / Pelanggan", "1Dgd1AZm-hgYR4b_UCH8CPsQpFRLFMcCh", "1OwhUw50Bw9-h1hgWyLFqlCdRbZJU30Y7"],
+      ["TU-03", "Survei Kepuasan Pelanggan", "1PbS0USwzC6lzWPsYt41KqXxuBTDWA2YF", "15ms6V61kHiCaF-rgmdXw9paasoVRM5ri"]] },
     { g: "Distribusi Air Minum (DST)", d: [
       ["DST-01", "Pengoperasian Pipa Transmisi dan Distribusi Air Minum", "1sE9hD4wzStrxRhZ0XEUhhAr3Aji16n-3", "1-7rQX8CqCVMxjuVRlKKfpADi0GCP1YSE"],
       ["DST-02", "Pemeliharaan Pipa Distribusi Air Minum", "1IiHnCON6ijHJPlPMW2u8i3COcu2xWgtM", "1mlPByMbiZIq23jDPrUH-0p6obvFQiX-j"],
@@ -282,12 +303,12 @@
       ["DST-04", "Pemeliharaan Reservoir", "1IpGhE8Di2lgg993_27_kBwiIsFwYng5s", "1uFGFScLWXhffrsLERlwfk3SRsgL1IMJ5"]] }];
   function posMenu() {
     var h = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Daftar SOP (POS)</h2>' +
-      '<p class="muted" style="margin:-4px 0 10px">Prosedur Operasional Standar BPAM Banjarbakula 2026 (POS.08, edisi 1) untuk transmisi dan distribusi. Ketuk <b>POS</b> untuk naskah lengkap atau <b>Alur</b> untuk diagram alur. Dokumen yang sudah dibuka tersimpan di HP dan bisa dibaca tanpa sinyal.</p>';
+      '<p class="muted" style="margin:-4px 0 10px">Seluruh Prosedur Operasional Standar BPAM Banjarbakula 2026 (POS.08, edisi 1): transmisi, produksi, M&E, laboratorium, tata usaha, dan distribusi. Ketuk <b>POS</b> untuk naskah lengkap atau <b>Alur</b> untuk diagram alur. Dokumen yang sudah dibuka tersimpan di HP dan bisa dibaca tanpa sinyal.</p>';
     POSD.forEach(function (G) {
       h += '<h3 class="sec">' + esc(G.g) + '</h3><div class="soplist">' + G.d.map(function (x) {
         return '<div class="sopi posi"><span class="sk">' + x[0] + '</span><span class="sj"><b>' + esc(x[1]) + "</b><small>POS.08." + x[0] + "</small></span>" +
           '<span class="posb"><button class="btn sm" data-pos="' + x[2] + '" data-pj="POS.08.' + x[0] + " " + esc(x[1]) + '">POS</button><button class="btn sec sm" data-pos="' + x[3] + '" data-pj="Diagram Alur ' + x[0] + '">Alur</button></span></div>'; }).join("") + "</div>"; });
-    h += '<p class="muted" style="margin-top:12px;font-size:12px">Form isian (FM.08) dari POS ini ada di menu <a data-act="sop">Form SOP</a>. Untuk POS bagian lain (Produksi, Laboratorium, Tata Usaha) tanyakan ke Koordinator.</p>';
+    h += '<p class="muted" style="margin-top:12px;font-size:12px">Form isian (FM.08) dari POS ini ada di menu <a data-act="sop">Form SOP</a>.</p>';
     app.innerHTML = h; window.scrollTo(0, 0);
     app.querySelectorAll("[data-pos]").forEach(function (b) { b.onclick = function () { posBuka(b.dataset.pos, b.dataset.pj); }; });
   }
@@ -342,6 +363,21 @@
     return { ada: true, nx: nx, m0: m0, aktif: ms <= Date.now(), tim: nx.u === "BGT 1" ? "bgt" : nx.u === "M&E" ? "me" : "intake", jamS: nx.k === "P" ? "07.00–15.00" : nx.k === "S" ? "15.00–23.00" : "23.00–07.00",
       hariT: nx.t === tgl ? "hari ini" : nx.t === tglPlus(tgl, 1) ? "besok" : ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][new Date(nx.t + "T12:00:00").getDay()] + ", " + tglIndo(nx.t) };
   }
+  // kartu "Mulai cepat": 4 langkah inti untuk operator baru; bisa ditutup, muncul lagi dari menu Petunjuk
+  function mulaiCepat(koor) {
+    if (koor || ambil("ops_mulai_tutup", false)) return "";
+    var me = timSaya() === "me";
+    var L = me ? [["Lihat “Tugas Anda di shift ini”", "Isinya form SOP M&E yang menjadi giliran Anda (label biru), lengkap dengan jamnya."],
+        ["Kerjakan sesuai Panduan kerja", "Buka form dari agenda; langkah kerja ada di bagian atas form. Kabari operator jaga sebelum menyalakan genset atau mematikan pompa."],
+        ["Isi butir + foto, lalu Kirim", "Pilih Ya/Tidak tiap butir, tulis temuan, ambil foto hasil, tekan Kirim. Tanpa sinyal tetap tersimpan."],
+        ["Ada gangguan?", "Pompa trip, panel/genset bermasalah: telepon koordinator, lalu isi Lapor Kejadian."]]
+      : [["Lihat “Tugas Anda di shift ini”", "Urutan pekerjaan per jam. Label biru “Giliran Anda” = Anda yang mengerjakan."],
+        ["Isi logsheet tiap jam", "Ketuk tombol besar di atas. Debit terisi otomatis; isi status pompa, tekanan, arus."],
+        ["Kerjakan form SOP giliran Anda", "Ikuti Panduan kerja di form, isi butir, foto hasil, lalu Kirim."],
+        ["Ada gangguan?", "Telepon koordinator dulu, lalu isi Lapor Kejadian. Tanpa sinyal semua tetap tersimpan dan terkirim nanti."]];
+    return '<div class="card mulai"><div class="mh"><h3>' + I.info + ' Mulai cepat</h3><button class="btn sec sm" data-act="mulaiTutup">Sudah paham</button></div><ol>' +
+      L.map(function (x) { return "<li><b>" + esc(x[0]) + "</b><small>" + esc(x[1]) + "</small></li>"; }).join("") + '</ol><p class="muted" style="margin:6px 0 0;font-size:12px">Petunjuk lengkap ada di menu <a data-act="petunjuk">Petunjuk</a>.</p></div>';
+  }
   function heroMe(koor) {
     var btn = '<button class="btn hb" data-act="sop">Buka form M&E ›</button>', tgl = isoTgl(new Date()), cur = shiftDari(tgl, new Date().getHours());
     if (koor) { var n = petugasShift("M&E", cur.t, cur.k);
@@ -392,10 +428,11 @@
       qtile("sop", I.check, "Form SOP", "Harian · mingguan · bulanan", "c6", RIW && sopTertunda() ? sopTertunda() + " tugas" : "") +
       qtile("kejadian", I.warn, "Lapor Kejadian", "Trip, PLN padam, bocor", "c4") +
       (koor ? "" : qtile("formh", I.doc, "Form Harian", "Format kertas · PDF", "c1") + qtile("hasil", I.chart, "Hasil Pemeliharaan", "Rekap di WebGIS", "c5")) +
-      qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + qtile("pos", I.doc, "Daftar SOP", "POS transmisi & distribusi", "c3") + qtile("petunjuk", I.info, "Petunjuk", "Cara memakai aplikasi", "c0") + "</div>" +
+      qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + qtile("pos", I.doc, "Daftar SOP", "Semua POS BPAM 2026", "c3") + qtile("petunjuk", I.info, "Petunjuk", "Cara memakai aplikasi", "c0") + "</div>" +
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
+      mulaiCepat(koor) +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v6.9.1 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.0 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -619,6 +656,8 @@
     else if (act === "akun") akunSaya();
     else if (act === "petunjuk") petunjuk();
     else if (act === "pos") posMenu();
+    else if (act === "mulaiTutup") { simpan("ops_mulai_tutup", true); beranda(); }
+    else if (act === "mulaiBuka") { simpan("ops_mulai_tutup", false); beranda(); }
     else if (act === "unduh") unduh();
     else if (act === "prtPilih") { PRT = { nama: a.dataset.n, lokasi: a.dataset.u === "BGT 1" ? "BGT 1" : "Intake Mandi Kapau" }; simpan("ops_pratinjau", PRT); tutupSheet(); beranda(); window.scrollTo(0, 0); toast("Melihat sebagai " + PRT.nama, 3000); }
     else if (act === "prtKeluar") { PRT = null; localStorage.removeItem("ops_pratinjau"); beranda(); toast("Kembali ke akun Anda", 2500); }
@@ -1157,10 +1196,7 @@
     var mnt = function (x) { var m = /^(\d{2})\.(\d{2})/.exec(x || ""); return m ? +m[1] * 60 + +m[2] : null; };
     var L = [];   // {jam, judul, ket, peran, kls, sop, act, mulai, selesai}
     L.push({ jam: dua(S.m0) + ".00", judul: "Serah terima shift", ket: tim === "me" ? "Terima catatan gangguan M&E dari shift sebelumnya (pompa, panel, genset, kubikal)." : "Cek kondisi pompa, panel, dan catatan shift sebelumnya." });
-    if (tim === "me") {
-      L.push({ jam: nx.k === "P" ? "07.30" : "15.15", judul: "Keliling cek M&E Intake & BGT 1", ket: "Lihat suara/getaran pompa, lampu panel, level solar & aki genset; catat temuan di Lapor Kejadian. Kabari operator jaga sebelum menyalakan genset atau mematikan pompa.", act: "genset" });
-      L.push({ jam: nx.k === "P" ? "08.00" : "15.00", sampai: nx.k === "P" ? "15.00" : "23.00", judul: "Siaga gangguan M&E", ket: "Pompa trip, PLN padam, panel/genset bermasalah: segera ke lokasi dan isi TRS-15 / Lapor Kejadian." });
-    } else {
+    if (tim !== "me") {
     var j0 = nx.k === "P" ? uk.jamMulai : S.m0, j1 = nx.k === "P" ? 14 : nx.k === "S" ? 22 : 6;
     L.push({ jam: dua(j0) + ".00", judul: "Isi logsheet " + UNAMA[tim] + " setiap jam tepat", ket: dua(j0) + ".00 sampai " + dua(j1) + ".00 · " + (tim === "bgt" ? "debit Pematang terisi otomatis" : "debit intake terisi otomatis"), act: tim });
     var rot = tim === "bgt" ? { P: "09.00", S: "21.00" }[nx.k] : { P: "14.00", S: "22.00", M: "06.00" }[nx.k];
@@ -1179,6 +1215,11 @@
       if (saya || P.sp === "k") ket = (ket ? ket + " " : "") + "Selesai dikerjakan → isi form " + f.k.replace("FM.08-", "") + " + foto.";
       L.push({ jam: jm.split("–")[0], sampai: jm.split("–")[1] || "", judul: "Isi form: " + (AKSI[f.k] || f.j), kode: f.k.replace("FM.08-", ""), ket: ket, peran: peran, sop: f.k, st: st, mulai: a, selesai: b });
     });
+    if (tim === "me" && !L.some(function (x) { return x.sop; })) {
+      var nxt = semuaSop().filter(function (f) { return f.tim === "me" && f.p !== "I"; }).map(function (f) { for (var d = 1; d <= 35; d++) { var t2 = tglPlus(nx.t, d); if (sopPadaTgl(f, t2) && petugasShift("M&E", t2, f.sh).some(function (n) { return samaNama(n, akun.nama); })) return { f: f, t: t2 }; } return null; })
+        .filter(Boolean).sort(function (a, b) { return a.t < b.t ? -1 : 1; })[0];
+      L.push({ jam: dua(S.m0 + 1) + ".00", judul: "Tidak ada form SOP M&E di shift ini", ket: nxt ? "Form berikutnya untuk Anda: " + nxt.f.k.replace("FM.08-", "") + " (" + esc(AKSI[nxt.f.k] || nxt.f.j) + "), " + HRN[new Date(nxt.t + "T12:00:00").getDay()] + " " + tglIndo(nxt.t).replace(/ \d{4}$/, "") + "." : "Lihat jadwal form M&E di menu Form SOP.", act: "sop" });
+    }
     var daftarForm = L.filter(function (x) { return x.sop && x.peran && (x.peran[0] === "saya" || x.peran[0] === "sama"); });
     if (daftarForm.length) { var jSel = nx.k === "P" ? "14.30" : nx.k === "S" ? "22.30" : "06.30";
       L.push({ jam: jSel, judul: "Pastikan semua form SOP shift ini terkirim", ket: daftarForm.map(function (x) { return x.kode; }).join(", ") + " · cek menu Form SOP, tidak ada yang berstatus Kerjakan/Terlewat sebelum serah terima.", act: "sop" }); }
@@ -1272,7 +1313,7 @@
         Object.keys(r30).sort(function (a, b) { return r30[b].n - r30[a].n; }).map(function (k) { return "<tr><td>" + esc(k) + "</td><td>" + r30[k].n + "</td><td>" + r30[k].t + "</td></tr>"; }).join("") + "</table></details>"; }
     if (tm === "bgt" && SOPTAB === "H") h += '<div class="note bl" style="margin-top:12px">Tugas tambahan Operator BGT: bersihkan sampah bar screen Intake Darurat setiap hari, lalu isi TRS-06.</div>';
     h += '<div class="note" style="margin-top:14px"><b>Pembagian shift:</b> pekerjaan luar ruang (sampah bar screen, rumput, patroli pipa bulanan, berkala) oleh shift <b>Pagi</b>, dibagi bergiliran antar petugas pagi; shift <b>Siang</b> kebersihan ruang panel/genset; shift <b>Malam</b> hanya logsheet per jam, tanggap darurat, dan kebersihan dalam ruang menjelang pagi (tidak mengerjakan form shift Pagi/Siang). Tiap form punya satu penanggung jawab menurut giliran; lihat “Giliran Anda” di beranda. Semua form <b>TU</b> (M&E: pompa, genset, panel, alat ukur) dipisah untuk <b>petugas M&E</b> pada jam kerja; operator cukup diberi tahu dan tetap di logsheet. Jumat dan akhir pekan sengaja kosong dari jadwal mingguan.<br>Status: <b>Kerjakan</b> = waktunya sekarang · <b>Terjadwal</b> = belum waktunya · <b>Terlewat</b> = jadwal sudah lewat, tetap isi secepatnya · <b>Sudah</b> = terisi ' + (PER[SOPTAB].k || "saat kejadian") + '.</div>';
-    h += '<button class="pasang" data-act="pos" style="margin-top:12px">' + I.doc + '<span><b>Untuk melihat lebih lengkap semua SOP bisa dicek di sini</b><small>Naskah POS & diagram alur transmisi dan distribusi</small></span><span class="sa">›</span></button>';
+    h += '<button class="pasang" data-act="pos" style="margin-top:12px">' + I.doc + '<span><b>Untuk melihat lebih lengkap semua SOP bisa dicek di sini</b><small>Naskah POS & diagram alur semua bagian (transmisi, produksi, M&E, lab, TU, distribusi)</small></span><span class="sa">›</span></button>';
     h += '<button class="btn sec" data-act="hasil" style="width:100%;margin-top:12px">Lihat hasil & analisa pemeliharaan di WebGIS ›</button>';
     app.innerHTML = h; window.scrollTo(0, 0);
     app.querySelectorAll("[data-ptab]").forEach(function (b) { b.onclick = function () { SOPTAB = b.dataset.ptab; simpan("ops_soptab", SOPTAB); sopMenu(); }; });
@@ -1838,17 +1879,19 @@
   // ---------- petunjuk penggunaan ----------
   var BANTU = [
     ["Masuk & akun", ["Masuk dengan PIN dari koordinator. Setelah itu aplikasi tetap masuk sampai Anda menekan Keluar.", "Ganti PIN sendiri lewat tombol profil (pojok kanan atas) › Akun saya › Ganti PIN.", "Lupa PIN? Minta koordinator mengatur ulang di sheet Akun_Operator."]],
-    ["Beranda & agenda", ["Kartu paling atas menunjukkan apakah Anda sedang bertugas dan shift berikutnya.", "Kartu “Tugas Anda” berisi urutan pekerjaan per jam. Label biru = tugas Anda; abu-abu = dikerjakan rekan, Anda cadangan; kuning = bersama koordinator.", "Ketuk baris agenda untuk langsung membuka logsheet atau form-nya."]],
+    ["Beranda & agenda", ["Kartu paling atas menunjukkan apakah Anda sedang bertugas dan shift berikutnya.", "Kartu “Tugas Anda” berisi urutan pekerjaan per jam. Label biru “Giliran Anda” = Anda yang mengerjakan dan mengisi form; abu-abu “Giliran (nama)” = giliran rekan, Anda cadangan; kuning = bersama koordinator; oranye = Anda jaga pos.", "Kartu “Siapa bertugas” menampilkan petugas Intake, BGT 1, dan M&E pada shift sekarang dan dua shift berikutnya.", "Ketuk baris agenda untuk langsung membuka logsheet atau form-nya."]],
     ["Logsheet per jam", ["Isi tepat pada jam bulat sesuai form kertas (Intake mulai 07.00, BGT 1 mulai 08.00).", "Pilih status tiap pompa (ON/OFF/STANDBY/RUSAK); kolom pompa ON wajib diisi.", "Debit Intake dan Pematang terisi otomatis dari flowmeter; jangan diketik.", "Kalau muncul peringatan kuning, periksa angkanya lagi. Bila memang benar, tulis alasannya di catatan.", "Jam yang sudah terisi berwarna; jam yang sudah dikirim tidak bisa dikirim ulang (minta koreksi ke koordinator)."]],
     ["Form SOP & foto bukti", ["Buka Form SOP: tab Harian, Mingguan, Bulanan, Insidental. Status: Kerjakan, Terjadwal, Terlewat, Sudah.", "Ikuti “Panduan kerja” di atas form (kapan, siapa, langkah).", "Untuk pembersihan, ambil foto SEBELUM dan SESUDAH langsung dari kamera di lokasi. Pekerjaan berkala cukup foto hasil. Kalau ada yang rusak, tambah foto temuan.", "Foto otomatis diberi cap nama, jam, dan GPS. Nyalakan lokasi (GPS) di HP.", "Pilih Ya/Baik atau Tidak/Rusak untuk setiap butir; kalau Tidak/Rusak, tulis keterangannya."]],
     ["Genset & kejadian", ["Isi logsheet Genset hanya saat genset jalan (PLN padam, uji beban, pemanasan).", "Lapor Kejadian untuk trip pompa, PLN padam, kebocoran, atau gangguan lain, segera setelah aman. Telepon koordinator dulu bila mendesak."]],
     ["Tanpa sinyal", ["Aplikasi tetap bisa diisi tanpa sinyal. Kiriman (termasuk foto) disimpan di HP dan terkirim otomatis saat sinyal kembali.", "Jumlah kiriman yang menunggu tampil di beranda. Jangan menghapus data browser/aplikasi sebelum antrean terkirim."]],
+    ["Daftar SOP & navigasi", ["Menu Daftar SOP berisi naskah POS dan diagram alur semua bagian BPAM (transmisi, produksi, M&E, laboratorium, tata usaha, distribusi); ketuk POS atau Alur untuk membaca.", "Untuk kembali ke layar sebelumnya: ketuk tombol ‹ di kiri atas, usap dari tepi kiri layar ke kanan, atau tekan tombol kembali di Android."]],
     ["Tampilan & pemasangan", ["Tombol bulan/matahari di kanan atas mengganti tampilan gelap/terang.", "Pasang aplikasi di layar utama HP agar terbuka seperti aplikasi biasa: Akun saya › Pasang aplikasi di HP."]],
     ["Koordinator & pengawas", ["Verifikasi: cek jam kosong per petugas, setujui logsheet dan form SOP, lihat foto bukti.", "Lihat sebagai operator: uji tampilan agenda tiap nama (baca saja).", "Hasil Pemeliharaan: rekap kepatuhan & analisa di WebGIS (tanpa nama petugas)."]]
   ];
   function petunjuk() {
     app.innerHTML = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Petunjuk penggunaan</h2><p class="muted" style="margin:-4px 0 12px">Ketuk judul untuk membuka. Untuk pertanyaan lain, hubungi koordinator.</p>' +
       BANTU.map(function (b, i) { return '<details class="card bantu"' + (i === 0 ? " open" : "") + "><summary>" + (i + 1) + ". " + esc(b[0]) + '</summary><ol class="plg">' + b[1].map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol></details>"; }).join("") +
+      '<button class="btn sec" data-act="mulaiBuka" style="margin-top:6px">Tampilkan lagi kartu “Mulai cepat” di Beranda</button>' +
       '<button class="btn sec" data-act="unduh" style="margin-top:6px">Pasang aplikasi di HP ›</button>';
     window.scrollTo(0, 0);
   }

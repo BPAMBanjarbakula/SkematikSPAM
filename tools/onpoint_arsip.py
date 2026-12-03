@@ -121,6 +121,35 @@ def harian(data, path):
     return len(out)
 
 
+def perlu_ulang_awal(path, y, m):
+    """File bulan berjalan belum ada / berisi bulan lain -> ambil penuh."""
+    if not os.path.exists(path):
+        return True
+    with open(path) as f:
+        t = [r["waktu_wita"] for r in csv.DictReader(f)]
+    return not t or any(x[:7] != f"{y}-{m:02d}" for x in t)
+
+
+def unduh_tambahan(path, y, m, now):
+    """Ambil 2 hari terakhir saja lalu gabung dengan isi file bulan berjalan."""
+    lama = {}
+    with open(path) as f:
+        for r in csv.DictReader(f):
+            t = int(datetime.strptime(r["waktu_wita"], "%Y-%m-%d %H:%M").replace(tzinfo=WITA).timestamp() * 1000)
+            lama[t] = {k: (None if v == "" else float(v)) for k, v in r.items() if k != "waktu_wita"}
+    mulai = max(datetime(y, m, 1), (now - timedelta(days=2)).replace(tzinfo=None))
+    d = ambil(f"{API}?mode=range&from={mulai:%Y-%m-%d}&to={now:%Y-%m-%d}")
+    if "error" in d:
+        raise RuntimeError(d["error"])
+    a_ms = datetime(y, m, 1, tzinfo=WITA).timestamp() * 1000
+    for t, nama, v in d["rows"]:
+        if t < a_ms:
+            continue
+        st, k = nama.split("_", 1)
+        lama.setdefault(t, {})[f"{st}_{dict(KANAL)[k]}"] = v
+    return lama
+
+
 def perlu_ulang(path, y, m):
     if not os.path.exists(path):
         return True
@@ -147,7 +176,10 @@ def main(dst, semua=False):
                 daftar.insert(0, (y, m))
     for y, m in daftar:
         path = os.path.join(folder, f"{y}-{m:02d}.csv")
-        baris = unduh_bulan(y, m)
+        if not semua and (y, m) == (now.year, now.month) and not perlu_ulang_awal(path, y, m):
+            baris = unduh_tambahan(path, y, m, now)   # hemat: bulan berjalan cukup 2 hari terakhir, digabung dengan file
+        else:
+            baris = unduh_bulan(y, m)
         if baris:
             tulis_bulan(path, baris)
         print(f"{y}-{m:02d}: {len(baris)} baris")
