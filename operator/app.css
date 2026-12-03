@@ -469,3 +469,7 @@ em.agp{font-style:normal}.sopi .agp{margin-top:6px}
 .hdr .net{flex:0 0 auto}
 @media (max-width:440px){.hdr .logo{display:none}.hdr .wmt{font-size:27px}}
 .lpsp{display:block;height:58px}.lpttd b u{text-decoration:underline}
+/* iPhone: cegah zoom saat ketuk dua kali & saat kolom isian difokus (font isian minimal 16px) */
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+a,button,input,select,textarea,label,[role=button],.btn{touch-action:manipulation}
+input,select,textarea{font-size:max(16px,1em)}

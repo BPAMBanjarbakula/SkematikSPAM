@@ -2,6 +2,14 @@
 // Data dikirim ke /api/ops (Netlify) → Apps Script → Google Sheet "Logsheet Operasional Intake dan BGT".
 // Bila sinyal hilang, kiriman disimpan di antrean HP dan dikirim otomatis saat sinyal kembali.
 (function () {
+  // iPhone lama (sebelum iOS 13) & mode layar penuh: blok zoom ketuk-dua-kali dan cubit
+  (function () {
+    ["gesturestart", "gesturechange"].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
+    if (window.CSS && CSS.supports && CSS.supports("touch-action", "manipulation")) return;   // iOS 13+: cukup CSS, ketukan cepat tetap jalan
+    var akhir = 0;
+    document.addEventListener("touchend", function (e) { var t = Date.now(); if (t - akhir < 320 && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "")) e.preventDefault(); akhir = t; }, { passive: false });
+  })();
+
   "use strict";
   var API = "/api/ops";
   // konfigurasi unit: kolom sheet ada di Apps Script (tools/apps-script/ops-logsheet.gs)
@@ -273,7 +281,7 @@
       qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + qtile("petunjuk", I.info, "Petunjuk", "Cara memakai aplikasi", "c0") + "</div>" +
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v6.2 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v6.3 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
