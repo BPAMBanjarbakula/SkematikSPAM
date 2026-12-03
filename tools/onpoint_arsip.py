@@ -43,8 +43,13 @@ def unduh_bulan(y, m):
     d = ambil(f"{API}?mode=range&from={awal:%Y-%m-%d}&to={akhir:%Y-%m-%d}")
     if "error" in d:
         raise RuntimeError(d["error"])
+    # tolak data di luar bulan yang diminta (pernah terjadi: cache CDN mengembalikan bulan lain)
+    a_ms, b_ms = awal.replace(tzinfo=WITA).timestamp() * 1000, (akhir + timedelta(days=1)).replace(tzinfo=WITA).timestamp() * 1000
+    rows = [r for r in d["rows"] if a_ms <= r[0] < b_ms]
+    if d["rows"] and len(rows) < len(d["rows"]) * 0.5:
+        raise RuntimeError(f"data {y}-{m:02d} tidak cocok dengan bulan yang diminta ({len(rows)}/{len(d['rows'])} baris), tidak ditulis")
     baris = {}
-    for t, nama, v in d["rows"]:
+    for t, nama, v in rows:
         st, k = nama.split("_", 1)
         kol = f"{st}_{dict(KANAL)[k]}"
         baris.setdefault(t, {})[kol] = v
@@ -103,11 +108,27 @@ def harian(data, path):
             rec[f"{s}_sinyal_rata_dbm"] = round(sum(g) / len(g)) if g else ""
             rec[f"{s}_suhu_maks_c"] = round(max(tp), 1) if tp else ""
         out.append(rec)
+    if os.path.exists(path):  # pertahankan ringkasan lama untuk hari yang data mentahnya belum/tidak ada
+        ada = {r["tanggal"] for r in out}
+        with open(path) as fi:
+            lama = [r for r in csv.DictReader(fi) if r["tanggal"] not in ada]
+        if lama:
+            out = sorted(out + lama, key=lambda r: r["tanggal"])
     with open(path, "w", newline="") as fo:
         w = csv.DictWriter(fo, fieldnames=list(out[0].keys()))
         w.writeheader()
         w.writerows(out)
     return len(out)
+
+
+def perlu_ulang(path, y, m):
+    if not os.path.exists(path):
+        return True
+    with open(path) as f:
+        t = [r["waktu_wita"] for r in csv.DictReader(f)]
+    ym = f"{y}-{m:02d}"
+    akhir = ((datetime(y + 1, 1, 1) if m == 12 else datetime(y, m + 1, 1)) - timedelta(days=1)).strftime("%Y-%m-%d")
+    return not t or any(x[:7] != ym for x in t) or max(t)[:10] < akhir
 
 
 def main(dst, semua=False):
@@ -119,7 +140,12 @@ def main(dst, semua=False):
         mulai = datetime.fromtimestamp(first / 1000, WITA)
     else:
         mulai = now - timedelta(days=3)  # bulan berjalan, plus bulan lalu bila awal bulan
-    for y, m in bulan_list(mulai, now):
+    daftar = list(bulan_list(mulai, now))
+    if not semua:  # 3 bulan terakhir yang filenya hilang/salah isi/belum lengkap diambil ulang (mis. setelah server Onpoint putus)
+        for y, m in bulan_list(now - timedelta(days=92), now):
+            if (y, m) not in daftar and perlu_ulang(os.path.join(folder, f"{y}-{m:02d}.csv"), y, m):
+                daftar.insert(0, (y, m))
+    for y, m in daftar:
         path = os.path.join(folder, f"{y}-{m:02d}.csv")
         baris = unduh_bulan(y, m)
         if baris:

@@ -180,18 +180,24 @@
   // ---------- beranda ----------
   // ---------- data otomatis dari server (AWLR BWS & logger Onpoint) ----------
   var LIVE = ambil("ops_live", null);
-  var POS_URL = "https://geospambanjarbakula.netlify.app/.netlify/functions/onpoint?mode=latest";
+  // Server Onpoint dicoba lebih dulu lewat dua jalur Netlify; bot Telegram (laporan per jam dari Onpoint) hanya cadangan
+  var OP_FN = ["https://geospambanjarbakula.netlify.app/.netlify/functions/onpoint", "/.netlify/functions/onpoint"];
+  function opGet(q, i) { i = i || 0;
+    return fetch(OP_FN[i] + "?" + q, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { if (!j || j.error) throw new Error((j && j.error) || "kosong"); return j; })
+      .catch(function (e) { if (i + 1 < OP_FN.length) return opGet(q, i + 1); throw e; }); }
+  var OPST = ambil("ops_opst", { ok: null, t: 0, putus: 0 });
+  function catatOp(ok) { var now = Date.now(); OPST = { ok: ok, t: now, putus: ok ? 0 : (OPST.putus || now) }; simpan("ops_opst", OPST); }
   function jamWita(ms) { var d = new Date(ms + 8 * 36e5); return dua(d.getUTCHours()) + "." + dua(d.getUTCMinutes()); }
   function muatLive(cb) {
     if (!navigator.onLine) { if (cb) cb(); return; }
     var hari = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10), L = { t: Date.now() };
-    var a = fetch(POS_URL, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+    var a = opGet("mode=latest").then(function (j) { catatOp(true);
       (j.channels || []).forEach(function (c) {
         var lg = c.logger_id && c.logger_id[0], tt = c.last_date ? Date.parse(c.last_date.replace(" ", "T") + "Z") : null, v = parseFloat(c.last_value);
         if (c.name === "Flow" && lg === 2) { L.dn900 = v; L.tDn = tt; }
         if (c.name === "Flow" && lg === 1) { L.pematang = v; L.tPm = tt; }
       });
-    }).catch(function () {});
+    }).catch(function () { catatOp(false); });
     var b = fetch("/api/awlr/GetChartDataAwlr", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ deviceId: "HGT1486", selectedTime: "minute", filterDate: hari, stationType: "AWLR" }) })
       .then(function (r) { return r.json(); }).then(function (j) {
@@ -209,8 +215,9 @@
     var umur = (Date.now() - LIVE.t) / 6e4, v = function (x, d) { return x == null || isNaN(x) ? "–" : x.toFixed(d).replace(".", ","); };
     return '<div class="card live"><h3>' + I.sat + ' Data otomatis server <span class="tag">' + (umur > 30 ? "diambil " + Math.round(umur) + " mnt lalu" : "terbaru") + "</span></h3>" +
       '<div class="grid g3"><div class="lvv"><small>Muka air bendung</small><b>' + v(LIVE.awlr, 2) + " m</b><small>" + (LIVE.tAw ? jamWita(LIVE.tAw) + " · AWLR BWS" : "") + "</small></div>" +
-      '<div class="lvv"><small>Debit masuk IPA (DN900)</small><b>' + v(LIVE.dn900, 0) + " L/dtk</b><small>" + (LIVE.tDn ? jamWita(LIVE.tDn) + (LIVE.sDn ? " · Telegram" : " · logger") : "") + "</small></div>" +
-      '<div class="lvv"><small>Debit Pematang</small><b>' + v(LIVE.pematang, 0) + " L/dtk</b><small>" + (LIVE.tPm ? jamWita(LIVE.tPm) + (LIVE.sPm ? " · Telegram" : " · logger") : "") + "</small></div></div>" +
+      '<div class="lvv"><small>Debit masuk IPA (DN900)</small><b>' + v(LIVE.dn900, 0) + " L/dtk</b><small>" + (LIVE.tDn ? jamWita(LIVE.tDn) + (LIVE.sDn ? " · via Telegram" : " · server Onpoint") : "") + "</small></div>" +
+      '<div class="lvv"><small>Debit Pematang</small><b>' + v(LIVE.pematang, 0) + " L/dtk</b><small>" + (LIVE.tPm ? jamWita(LIVE.tPm) + (LIVE.sPm ? " · via Telegram" : " · server Onpoint") : "") + "</small></div></div>" +
+      (OPST && OPST.ok === false && OPST.putus ? '<div class="note wr" style="margin:8px 0 0">Server Onpoint tidak bisa dihubungi sejak ' + tglIndo(new Date(OPST.putus + 8 * 36e5).toISOString().slice(0, 10)).replace(/ \d{4}$/, "") + " " + jamWita(OPST.putus) + ' WITA. Sementara debit diambil dari laporan per jam Onpoint di grup Telegram (angka sama, jeda ±20 menit). Kembali otomatis ke server Onpoint begitu tersambung.</div>' : "") +
       '<p class="muted" style="margin-top:6px">Ikut tersimpan otomatis bersama logsheet jam ini. Bila debit anjlok atau muka air siaga, ikuti POS.08.TRS-09 (Penanggulangan Darurat Air Baku).</p></div>';
   }
 
@@ -379,7 +386,7 @@
       qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + qtile("pos", I.doc, "Daftar SOP", "POS transmisi & distribusi", "c3") + qtile("petunjuk", I.info, "Petunjuk", "Cara memakai aplikasi", "c0") + "</div>" +
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v6.7 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v6.8 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -643,7 +650,7 @@
     if (lv != null && lt && Math.abs(lt - ms) <= 30 * 6e4) return Promise.resolve({ v: lv, t: lt, src: LIVE[kind === "dn900" ? "sDn" : "sPm"] === "Telegram" ? "Telegram" : "" });
     if (!navigator.onLine) return Promise.resolve(null);
     var p = PMC[key] && Date.now() - PMC[key].at < 10 * 6e4 ? Promise.resolve(PMC[key].rows) :
-      fetch(OP_RANGE + "&from=" + kal + "&to=" + kal).then(function (r) { return r.json(); }).then(function (j) {
+      opGet("mode=range&from=" + kal + "&to=" + kal).then(function (j) {
         if (!j || j.from !== kal || !j.rows) return null;   // jaga-jaga respons cache yang salah
         PMC[key] = { at: Date.now(), rows: j.rows }; return j.rows; });
     var cari = function (rows) { var best = null; (rows || []).forEach(function (r) { if (r[1] !== kol) return; var d = Math.abs(r[0] - ms); if (d <= 30 * 6e4 && (!best || d < best.d)) best = { v: Number(r[2]), t: r[0], d: d, src: r[3] === "tele" ? "Telegram" : "" }; }); return best; };
@@ -662,7 +669,7 @@
       if (!$("#otoQ") || F.tanggal + "|" + F.jam !== k) return;
       var v = function (b) { return b ? fmt(Math.round(b.v)) : "–"; };
       $("#otoQ").textContent = q.v != null ? fmt(Math.round(q.v)) + " L/dtk" : "–";
-      $("#otoQK").textContent = q.v != null ? "DN900 " + v(q.dn) + " + Pematang " + v(q.pm) + " + Prased ±" + PRASED + " · " + (q.src ? "flowmeter (bot Telegram) " : "logger Onpoint ") + jamWita(q.t) + " WITA" :
+      $("#otoQK").textContent = q.v != null ? "DN900 " + v(q.dn) + " + Pematang " + v(q.pm) + " + Prased ±" + PRASED + " · " + (q.src ? "laporan Onpoint via Telegram (server Onpoint terputus) " : "server Onpoint ") + jamWita(q.t) + " WITA" :
         (Date.now() < wita(F.tanggal, Number(F.jam), U.jamMulai) + 60 * 6e4 ? "menunggu flowmeter; terisi otomatis saat dikirim" : "data flowmeter belum tersedia (DN900 " + v(q.dn) + ", Pematang " + v(q.pm) + "); kolom dikosongkan");
     });
   }
@@ -672,7 +679,7 @@
     pematangJam(F.tanggal, Number(F.jam)).then(function (pm) {
       if (!$("#otoPm") || F.tanggal + "|" + F.jam !== k) return;
       $("#otoPm").textContent = pm ? fmt(Math.round(pm.v)) + " L/dtk" : "–";
-      $("#otoPmK").textContent = pm ? (pm.src === "Telegram" ? "flowmeter (bot Telegram) " : "logger Onpoint ") + jamWita(pm.t) + " WITA · otomatis" : (Date.now() < wita(F.tanggal, Number(F.jam), U.jamMulai) + 60 * 6e4 ? "menunggu logger; terisi otomatis saat dikirim" : "data logger belum tersedia; kolom dikosongkan");
+      $("#otoPmK").textContent = pm ? (pm.src === "Telegram" ? "laporan Onpoint via Telegram (server Onpoint terputus) " : "server Onpoint ") + jamWita(pm.t) + " WITA · otomatis" : (Date.now() < wita(F.tanggal, Number(F.jam), U.jamMulai) + 60 * 6e4 ? "menunggu logger; terisi otomatis saat dikirim" : "data logger belum tersedia; kolom dikosongkan");
     });
   }
   function kirimIntake() {
@@ -706,8 +713,8 @@
       if (LIVE && Date.now() - LIVE.t < 90 * 6e4) data.otomatis = { awlr: LIVE.awlr, dn900: LIVE.dn900, pematang: LIVE.pematang, t: LIVE.t };
       var ket = U.pendek + " " + tglIndo(F.tanggal) + " jam " + dua(F.jam) + ".00", Ukirim = U;
       (U.otoPematang ? pematangJam(F.tanggal, F.jam) : U.otoDebit ? debitIntakeJam(F.tanggal, F.jam) : Promise.resolve(null)).then(function (pm) {
-      if (Ukirim.otoPematang) { data.debit = pm ? Math.round(pm.v * 10) / 10 : ""; if (pm) { data.otomatis = data.otomatis || {}; data.otomatis.pematang = pm.v; } }
-      if (Ukirim.otoDebit) { data.debit = pm && pm.v != null ? pm.v : ""; data.otomatis = data.otomatis || {}; if (pm && pm.dn) data.otomatis.dn900 = pm.dn.v; if (pm && pm.pm) data.otomatis.pematang = pm.pm.v; }
+      if (Ukirim.otoPematang) { data.debit = pm ? Math.round(pm.v * 10) / 10 : ""; if (pm) { data.otomatis = data.otomatis || {}; data.otomatis.pematang = pm.v; data.otomatis.sumber = pm.src ? "Telegram (laporan Onpoint)" : "Server Onpoint"; } }
+      if (Ukirim.otoDebit) { data.debit = pm && pm.v != null ? pm.v : ""; data.otomatis = data.otomatis || {}; if (pm && pm.dn) data.otomatis.dn900 = pm.dn.v; if (pm && pm.pm) data.otomatis.pematang = pm.pm.v; if (pm && pm.v != null) data.otomatis.sumber = pm.src ? "Telegram (laporan Onpoint)" : "Server Onpoint"; }
       return kirim({ aksi: "kirim_" + Ukirim.kode, data: data }, ket); }).then(function (j) {
         tutupSheet();
         if (!j.ok) { sheet("<h2>Ditolak</h2><div class='note er'>" + esc(j.err) + '</div><button class="btn" onclick="document.getElementById(\'ov\').click()">Tutup</button>'); return; }
@@ -1597,7 +1604,6 @@
   }
 
   // ---------- analisa harian: korelasi logsheet dengan data server ----------
-  var OP_RANGE = "https://geospambanjarbakula.netlify.app/.netlify/functions/onpoint?mode=range";
   var PRASED = 60;   // estimasi debit prasedimentasi PTAM Intan Banjar (L/dtk), belum ada flowmeter
   var A = ambil("ops_anl", { unit: "intake", tanggal: "" });
   function tglTambah(s, n) { var d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
@@ -1628,8 +1634,12 @@
     if (!navigator.onLine) { out.innerHTML = '<div class="note er">Analisa perlu internet.</div>'; return; }
     var Uu = UNITS[A.unit], t0 = tglTambah(A.tanggal, -6), t1 = tglTambah(A.tanggal, 1);
     var pLog = panggil({ aksi: "data_harian", unit: A.unit, tanggal: A.tanggal, hari: 7 });
-    var pOp = fetch(OP_RANGE + "&from=" + t0 + "&to=" + t1).then(function (r) { return r.json(); }).catch(function () { return null; })
-      .then(function (j) { return j && j.rows && j.rows.length ? j : teleRows().then(function (rows) { return { rows: rows, tele: 1 }; }); });
+    var pOp = opGet("mode=range&from=" + t0 + "&to=" + t1).catch(function () { return null; })
+      .then(function (j) { return teleRows().then(function (tr) {   // Onpoint utama; jam yang belum ada di Onpoint ditambal laporan Telegram
+        if (!(j && j.rows && j.rows.length)) return { rows: tr, tele: 1 };
+        var akhir = {}; j.rows.forEach(function (r) { akhir[r[1]] = Math.max(akhir[r[1]] || 0, r[0]); });
+        var tambal = tr.filter(function (r) { return r[0] > (akhir[r[1]] || 0) + 20 * 6e4; });
+        if (tambal.length) { j.rows = j.rows.concat(tambal); j.tele = 1; } return j; }); });
     var pAw = A.unit !== "intake" ? Promise.resolve(null) : fetch("/api/awlr/GetDataGrafikAwlr", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ deviceId: "HGT1486", startDate: t0, endDate: t1 }) }).then(function (r) { return r.json(); }).catch(function () { return null; });
     Promise.all([pLog, pOp, pAw]).then(function (x) {
