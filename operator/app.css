@@ -473,3 +473,7 @@ em.agp{font-style:normal}.sopi .agp{margin-top:6px}
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 a,button,input,select,textarea,label,[role=button],.btn{touch-action:manipulation}
 input,select,textarea{font-size:max(16px,1em)}
+/* panah usap-kembali dari tepi kiri */
+.swb{position:fixed;left:0;top:0;z-index:9999;width:44px;height:44px;border-radius:50%;background:#0F3D3E;color:#FBF6EE;font:700 30px/40px Inter,system-ui,sans-serif;text-align:center;opacity:0;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.3);transition:opacity .15s,background .15s}
+.swb.siap{background:#FF6B1A;color:#fff}
+html,body{overscroll-behavior-x:none}

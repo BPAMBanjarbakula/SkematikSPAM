@@ -2,6 +2,47 @@
 // Data dikirim ke /api/ops (Netlify) → Apps Script → Google Sheet "Logsheet Operasional Intake dan BGT".
 // Bila sinyal hilang, kiriman disimpan di antrean HP dan dikirim otomatis saat sinyal kembali.
 (function () {
+  // ---- KEMBALI: usap dari tepi kiri (iPhone & Android) + tombol/gerakan back bawaan Android ----
+  // Setiap layar yang punya tombol "‹ …" (.back) dicatat di riwayat; back = menekan tombol itu.
+  (function () {
+    var abaikan = false, ap = function () { return document.getElementById("app"); };
+    var adaBack = function () { var b = document.querySelector("#app .back"); return b && b.offsetParent !== null ? b : null; };
+    function sinkron() {
+      var st = history.state && history.state.ops;
+      if (adaBack() && !st) history.pushState({ ops: 1 }, "");
+      else if (!adaBack() && st) { abaikan = true; history.back(); }
+    }
+    window.addEventListener("popstate", function () {
+      if (abaikan) { abaikan = false; return; }
+      var b = adaBack(); if (b) b.click();
+      setTimeout(sinkron, 0);
+    });
+    var mo = new MutationObserver(function () { clearTimeout(mo.t); mo.t = setTimeout(sinkron, 30); });
+    document.addEventListener("DOMContentLoaded", function () { if (ap()) mo.observe(ap(), { childList: true }); sinkron(); });
+    if (ap()) mo.observe(ap(), { childList: true });
+
+    // gerakan usap dari tepi kiri ke kanan
+    var mandiri = window.navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || /; wv\)|TWA/i.test(navigator.userAgent) || document.referrer.indexOf("android-app://") === 0;
+    var iosSafari = /iPhone|iPad|iPod/.test(navigator.userAgent) && !window.navigator.standalone;
+    if (iosSafari) return;   // Safari biasa sudah punya usap-kembali bawaan
+    var x0 = 0, y0 = 0, aktif = false, ind = null, TEPI = 28, AMBANG = 70;
+    function panah() { if (!ind) { ind = document.createElement("div"); ind.className = "swb"; ind.innerHTML = "‹"; document.body.appendChild(ind); } return ind; }
+    document.addEventListener("touchstart", function (e) {
+      aktif = false; if (e.touches.length !== 1 || !adaBack()) return;
+      var t = e.touches[0]; if (t.clientX > TEPI) return; x0 = t.clientX; y0 = t.clientY; aktif = true;
+    }, { passive: true });
+    document.addEventListener("touchmove", function (e) {
+      if (!aktif) return; var t = e.touches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0);
+      if (dy > 40 && dy > dx) { aktif = false; if (ind) ind.style.opacity = 0; return; }
+      if (dx > 0) { if (e.cancelable) e.preventDefault(); var i = panah(), k = Math.min(dx, 120); i.style.transform = "translate(" + (k - 44) + "px," + (t.clientY - 22) + "px)"; i.style.opacity = Math.min(1, dx / AMBANG); i.classList.toggle("siap", dx >= AMBANG); }
+    }, { passive: false });
+    document.addEventListener("touchend", function (e) {
+      if (!aktif) return; aktif = false; var dx = (e.changedTouches[0] || {}).clientX - x0;
+      if (ind) { ind.style.opacity = 0; ind.classList.remove("siap"); }
+      if (dx >= AMBANG) { if (navigator.vibrate) try { navigator.vibrate(8); } catch (x) {} if (history.state && history.state.ops) history.back(); else { var b = adaBack(); if (b) b.click(); } }
+    });
+    document.addEventListener("touchcancel", function () { aktif = false; if (ind) ind.style.opacity = 0; });
+  })();
   // iPhone lama (sebelum iOS 13) & mode layar penuh: blok zoom ketuk-dua-kali dan cubit
   (function () {
     ["gesturestart", "gesturechange"].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
@@ -281,7 +322,7 @@
       qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + qtile("petunjuk", I.info, "Petunjuk", "Cara memakai aplikasi", "c0") + "</div>" +
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v6.3 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v6.4 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
