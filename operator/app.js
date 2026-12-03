@@ -492,7 +492,7 @@
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       mulaiCepat(koor) +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.7 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.8 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -1296,7 +1296,7 @@
   }
   function panduanHtml(f) {
     var P = PAND[f.k] || {}, w = siapaSop(f);
-    return '<details class="card pand" open><summary>Panduan kerja <small>' + esc(P.ik || "") + '</small></summary><div class="pkv"><span>Kapan</span><b>' + esc(jadwalTeks(f)) + '</b><span>Siapa</span><b>' + esc(w.teks) + (sayaPetugas(f) ? ' <em class="pill ok">Anda</em>' : "") + "</b></div>" +
+    return '<details class="card pand"><summary>Panduan kerja · kapan, siapa, langkah <small>' + esc(P.ik || "") + '</small></summary><div class="pkv"><span>Kapan</span><b>' + esc(jadwalTeks(f)) + '</b><span>Siapa</span><b>' + esc(w.teks) + (sayaPetugas(f) ? ' <em class="pill ok">Anda</em>' : "") + "</b></div>" +
       '<ol class="plg">' + (P.pd || []).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>" +
       '<p class="muted" style="margin:6px 0 0;font-size:12px">Berhalangan atau tidak sempat? Kabari rekan cadangan/Koordinator dan tulis alasannya di catatan. Jadwal ini bisa digeser Koordinator.</p></details>';
   }
@@ -1568,21 +1568,41 @@
     if (!L.length) return "";
     return '<div class="sopdok"><small>Dokumen resmi:</small>' + L.map(function (x) { return '<button class="chip" data-posl="' + x.id + '" data-pj="' + esc(x.k + " " + x.n) + '" title="' + esc(x.n) + '">' + (x.j === "FM" ? "Formulir asli " : "") + esc(x.k.replace(/^(FM|IK|POS)\.0\d[.-]/, x.j === "IK" ? "IK " : "")) + "</button>"; }).join("") + "</div>";
   }
+  // ---- tampilan butir ringkas: judul pendek tebal + rincian FM (bisa dibuka) + petunjuk; teks resmi tetap tersimpan & tercetak utuh ----
+  function ringkas(t) { t = String(t || ""); var hint = "", m = t.match(/\s+—\s+(.+)$/); if (m) { hint = m[1]; t = t.slice(0, m.index); }
+    var h, d = ""; m = t.match(/^([^:]{3,60}):\s+(.+)$/);
+    if (m) { h = m[1]; d = m[2]; } else { var w = t.split(" "); if (w.length <= 7) h = t; else { var cut = -1, re = /,|\s(dan|serta|agar|untuk|sesuai|dari|pada)\s|\s\(/g, mm, dep = function (p) { return (t.slice(0, p).match(/\(/g) || []).length - (t.slice(0, p).match(/\)/g) || []).length; };
+      while ((mm = re.exec(t))) { if (mm.index >= 18 && mm.index <= 60 && !dep(mm.index)) { cut = mm.index; break; } }
+      if (cut < 0) { h = t; } else { h = t.slice(0, cut).replace(/[,\s]+$/, ""); d = t.slice(cut).replace(/^[,\s]+/, ""); } } }
+    if (/Ya\/Baik\s*=/.test(hint)) hint = "";
+    return { h: h, d: d, hint: hint }; }
+  // label tombol menyesuaikan isi butir (nilai yang disimpan tetap ok/no, cetakan tetap Ya/Baik · Tidak/Rusak)
+  function opsiButir(f, t, opsi) {
+    if (f.t !== "r") return opsi; t = String(t).toLowerCase();
+    if (/(deteksi|tes|uji|cek|periksa|memeriksa)[^.]{0,40}(bocor|kebocoran)/.test(t) && !/^membersihkan/.test(t)) return [["ok", "Aman, tidak bocor"], ["no", "Ada bocor"]];
+    if (/^(membersihkan|mengecat|menjaga|membuang|mencuci|memberi|memberikan|menghidupkan|menyiapkan|membuka|mengatur|mengganti|mengangkat|merondap|memanaskan|memasang|pengurasan|sirkulasi)/.test(t) || /^[^:]{0,40}:\s*(membersihkan|mengecat|menghidupkan|membuka|menyiapkan|mengatur|bersihkan|memberi)/.test(t)) return [["ok", "Sudah"], ["no", "Belum / kendala"]];
+    if (/^(memeriksa|mengecek|mengontrol|periksa|cek|kondisi|pemeriksaan|identifikasi|monitoring|pantau)/.test(t) || /:\s*(memeriksa|mengecek|cek|periksa|pemeriksaan|identifikasi|pantau)/.test(t) || /^(persiapan|operasi):/.test(t)) return [["ok", "Normal"], ["no", "Ada masalah"]];
+    return [["ok", "Sudah / baik"], ["no", "Belum / masalah"]]; }
   function sopBuka(k) {
     var f = cariSop(k); if (!f) return;
     var d = new Date(), akun = ambil("ops_akun", null) || {};
     S = ambil("ops_draf_" + k, null) || { kode: k, tanggal: f.sh === "M" && d.getHours() < 7 ? tglPlus(isoTgl(d), -1) : isoTgl(d), shift: f.sh ? SHN[f.sh] : shift(d.getHours()), catatan: "", lokasiD: "", klas: "" };
     ["a", "ak", "b", "c2", "c2k"].forEach(function (x) { S[x] = S[x] || {}; }); if (!S.c || !S.c.length) S.c = [{}, {}, {}];
     var opsi = f.t === "k" ? [["ok", "Sudah"], ["no", "Belum / kendala"]] : f.t === "r" ? [["ok", "Ya / Baik"], ["no", "Tidak / Rusak"]] : f.t === "m" ? [["ok", "Baik"], ["nm", "Normal"], ["no", "Rusak"]] : f.t === "d" ? [["ok", "Ya"], ["no", "Tidak"]] : [["ok", "Selesai"], ["no", "Belum / Tunda"]];
-    var item = function (pre, i, teks, op, ph) { var v = S[pre][i] || ""; return '<div class="sitem' + (v ? " v-" + v : "") + '" data-pre="' + pre + '" data-i="' + i + '"><div class="sit"><span>' + (pre === "a" && f.no ? f.no[i] : i + 1) + "</span>" + esc(teks) + '</div><div class="sop-seg">' +
-      op.map(function (o) { return '<button type="button" data-v="' + o[0] + '" class="' + (v === o[0] ? "on" : "") + '">' + o[1] + "</button>"; }).join("") + '</div><input class="sket" data-k="' + pre + "k" + '" data-i="' + i + '" placeholder="' + esc(ph) + '" value="' + esc((S[pre + "k"] || {})[i] || "") + '">' + (pre === "a" && adaButir(k) ? fotoMini(k, i) : "") + "</div>"; };
+    var item = function (pre, i, teks, op, ph) { var v = S[pre][i] || "", R = ringkas(teks), kv = (S[pre + "k"] || {})[i] || "", wajibK = f.t === "m" || /tulis/i.test(teks);
+      op = op === opsi ? opsiButir(f, teks, opsi) : op;
+      return '<div class="sitem' + (v ? " v-" + v : "") + '" data-pre="' + pre + '" data-i="' + i + '"><div class="sit"><span>' + (pre === "a" && f.no ? f.no[i] : i + 1) + '</span><div class="sitx"><b>' + esc(R.h) + "</b>" + (R.d ? '<small class="sitd">' + esc(R.d) + "</small>" : "") + (R.hint ? '<em class="sith">✎ ' + esc(R.hint) + "</em>" : "") + '</div></div><div class="sop-seg">' +
+      op.map(function (o) { return '<button type="button" data-v="' + o[0] + '" class="' + (v === o[0] ? "on" : "") + '">' + o[1] + "</button>"; }).join("") + '</div>' +
+      (wajibK ? "" : '<button type="button" class="skt-tg"' + (kv || v === "no" ? " hidden" : "") + ">+ catatan</button>") +
+      '<input class="sket' + (wajibK ? " wk" : kv || v === "no" ? "" : " sh") + '" data-k="' + pre + "k" + '" data-i="' + i + '" placeholder="' + esc(R.hint ? R.hint : v === "no" ? "Tulis masalahnya (wajib)" : ph) + '" value="' + esc(kv) + '">' + (pre === "a" && adaButir(k) ? fotoMini(k, i) : "") + "</div>"; };
     var h = '<button class="back" data-act="sop">‹ Form SOP</button><div class="sophd">' + sopKepala(f) + "</div>" + panduanHtml(f) + (S.dari ? '<div class="note">Butir yang sama sudah terisi dari ' + esc(S.dari) + ' hari ini, jadi tidak diperiksa dua kali. Ubah bila kondisinya berbeda.</div>' : "") + (f.tugas ? '<div class="note bl">' + esc(f.tugas) + "</div>" : "") +
       '<div class="card"><div class="grid"><label class="f">Hari/Tanggal<input type="date" id="sTgl" value="' + S.tanggal + '"></label><label class="f">Waktu shift<select id="sShift">' + ["Pagi", "Siang", "Malam"].map(function (x) { return "<option" + (S.shift === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select></label></div>" +
       '<p class="muted" style="margin-top:8px">Petugas: <b>' + esc(akun.nama || "") + "</b> · Lokasi: <b>" + esc(f.lok || "lihat isian lokasi gangguan") + "</b></p></div>";
     if (f.t === "d") h += '<div class="card"><label class="f">Lokasi gangguan<input id="sLokD" inputmode="text" value="' + esc(S.lokasiD) + '" placeholder="mis. pipa GRP km 3,2 / Intake Karang Intan"></label>' +
       '<div class="muted" style="margin:10px 0 6px">Klasifikasi</div><div class="sop-seg" id="sKlas">' + ["Internal", "Eksternal / Force Majeure"].map(function (x) { return '<button type="button" data-v="' + x + '" class="' + (S.klas === x ? "on" : "") + '">' + x + "</button>"; }).join("") + "</div></div>";
     var judA = f.t === "k" ? "Butir kebersihan" : f.t === "b" ? "A. Pemeliharaan berkala" : f.t === "d" ? "A. Persiapan & koordinasi darurat" : f.t === "m" ? "Objek / lokasi pemeriksaan" : "Pemeriksaan & pembersihan";
-    h += '<div class="card"><h3>' + judA + '<span class="tag" id="sProg"></span></h3>' + f.a.map(function (t, i) { return item("a", i, t, f.bk && f.bk.indexOf(i) >= 0 ? [["ok", "Dikerjakan"], ["nm", "Tidak perlu"]] : opsi, f.t === "m" ? "Keterangan / nilai alat ukur" : f.t === "b" ? "Keterangan / hasil pelaksanaan" : "Keterangan / catatan temuan"); }).join("") + "</div>";
+    var lblSemua = f.t === "k" ? "Semua sudah" : f.t === "b" ? "Semua selesai" : f.t === "d" ? "" : "Semua normal";
+    h += '<div class="card"><h3>' + judA + '<span class="tag" id="sProg"></span></h3>' + (lblSemua ? '<button type="button" class="btn sec sm semuaok" id="sSemua">✓ ' + lblSemua + '</button><p class="muted semuaket">Lalu ubah hanya butir yang bermasalah, beri catatan & foto.</p>' : "") + f.a.map(function (t, i) { return item("a", i, t, f.bk && f.bk.indexOf(i) >= 0 ? [["ok", "Dikerjakan"], ["nm", "Tidak perlu"]] : opsi, f.t === "m" ? "Keterangan / nilai alat ukur" : f.t === "b" ? "Keterangan / hasil pelaksanaan" : "Keterangan / catatan temuan"); }).join("") + "</div>";
     if (f.t === "b") {
       h += '<div class="card"><h3>B. Identifikasi & tingkat kerusakan</h3><p class="muted" style="margin:-4px 0 8px">Isi hanya objek yang rusak.</p>' + f.b.map(function (o, i) { var x = S.b[i] || {};
         return '<div class="skr' + (x.ada ? " on" : "") + '" data-i="' + i + '"><label class="chk"><input type="checkbox" class="sbAda"' + (x.ada ? " checked" : "") + "> <b>" + esc(o) + '</b></label><div class="skrisi"><input class="sbF" data-f="id" placeholder="Identifikasi kerusakan (fisik / bocor / malfungsi)" value="' + esc(x.id || "") + '">' +
@@ -1627,8 +1647,14 @@
     if ($("#sLokD")) $("#sLokD").oninput = function () { S.lokasiD = this.value; sopSimpan(); };
     app.querySelectorAll(".sitem[data-pre] .sop-seg button").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); var it = b.closest(".sitem"), pre = it.dataset.pre, i = it.dataset.i, v = b.dataset.v;
       S[pre][i] = v; it.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); it.className = "sitem v-" + v; sopSimpan(); sopProg();
-      if (v === "no") { var inp = it.querySelector(".sket"); inp.focus(); } }; });
+      var inp = it.querySelector(".sket"), tg = it.querySelector(".skt-tg"); if (v === "no") { inp.classList.remove("sh"); if (tg) tg.hidden = true; inp.placeholder = "Tulis masalahnya (wajib)"; inp.focus(); } }; });
     app.querySelectorAll(".sket").forEach(function (x) { x.oninput = function () { var k = x.dataset.k; S[k] = S[k] || {}; S[k][x.dataset.i] = x.value; sopSimpan(); }; });
+    app.querySelectorAll(".skt-tg").forEach(function (b) { b.onclick = function () { var inp = b.parentNode.querySelector(".sket"); inp.classList.remove("sh"); b.hidden = true; inp.focus(); }; });
+    app.querySelectorAll(".sitd").forEach(function (x) { x.onclick = function () { x.classList.toggle("full"); }; });
+    if ($("#sSemua")) $("#sSemua").onclick = function () { var n = 0;
+      app.querySelectorAll('.sitem[data-pre="a"]').forEach(function (it) { var i = it.dataset.i; if (S.a[i]) return; var b = it.querySelector('.sop-seg button[data-v="ok"]'); if (!b) return; S.a[i] = "ok"; n++;
+        it.querySelectorAll(".sop-seg button").forEach(function (x) { x.classList.toggle("on", x === b); }); it.className = "sitem v-ok"; });
+      sopSimpan(); sopProg(); toast(n ? n + " butir ditandai. Ubah butir yang bermasalah bila ada." : "Semua butir sudah terisi.", 3500); };
     if ($("#sKlas")) $("#sKlas").querySelectorAll("button").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); S.klas = b.dataset.v; $("#sKlas").querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); sopSimpan(); }; });
     app.querySelectorAll(".skr").forEach(function (r) { var i = r.dataset.i; S.b[i] = S.b[i] || {};
       r.querySelector(".sbAda").onchange = function () { S.b[i].ada = this.checked; r.classList.toggle("on", this.checked); sopSimpan(); };
