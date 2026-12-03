@@ -66,6 +66,7 @@ function tangani(p) {
       case 'unggah_foto': return unggahFoto(ss, p, akun);
       case 'ganti_pin': return gantiPin(ss, p, akun);
       case 'lihat_foto': return lihatFoto(ss, p, akun);
+      case 'lihat_pos': return lihatPos(p);
     }
     return { ok: false, err: 'Aksi tidak dikenal' };
   } catch (err) {
@@ -800,4 +801,14 @@ function buatLaporanBulanan(bln, hapus) {
     'Laporan bulanan (PDF) sudah dibuat otomatis:\n' + pdf.getUrl() + '\n\nForm SOP: ' + nForm + ' · foto dimuat: ' + nFoto + '\nStatus: ' + status +
     '\n\nFoto disimpan 6 bulan; folder foto yang dibuang masih bisa dipulihkan dari Trash Google Drive selama 30 hari.'); } catch (e) {}
   return status + ' · ' + pdf.getUrl();
+}
+
+// ---- Naskah POS.08 untuk menu "Daftar SOP" di aplikasi: hanya file di folder POS Transmisi & Distribusi, wajib PIN ----
+var POS_FOLDER = ['1P0lmmLV836K1-jaoR80X8WfXXpmszBOO', '1qJRmRLkHDFs2PuyIZxUf72YAOZrI-emU'];   // Drive: POS BPAM 2026 (Final) › TRS, DST
+function lihatPos(p) {
+  var id = String(p.id || ''); if (!/^[\w-]{20,}$/.test(id)) return { ok: false, err: 'Dokumen tidak dikenal' };
+  var f; try { f = DriveApp.getFileById(id); } catch (e) { return { ok: false, err: 'Dokumen tidak ditemukan' }; }
+  var par = f.getParents(), boleh = false; while (par.hasNext()) if (POS_FOLDER.indexOf(par.next().getId()) >= 0) boleh = true;
+  if (!boleh || f.getMimeType() !== 'application/pdf') return { ok: false, err: 'Dokumen ini tidak dibuka untuk aplikasi' };
+  return { ok: true, nama: f.getName(), b64: Utilities.base64Encode(f.getBlob().getBytes()) };
 }

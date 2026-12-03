@@ -256,6 +256,63 @@
   }
 
   function panggilan(n) { var t = String(n || "").replace(/[.,]/g, " ").split(/\s+/).filter(Boolean); return (t[0] && t[0].length <= 2 && t[1] ? t[1] : t[0]) || ""; }
+  // ---------- Daftar SOP (POS.08) Transmisi & Distribusi: dokumen asli dibuka lewat server (cek PIN), tidak publik ----------
+  var POSD = [
+    { g: "Transmisi Air Baku (TRS)", d: [
+      ["TRS-01", "Pengoperasian Bangunan Penyadap (Intake) Bendung", "187mYmcCBCk9a7oiWLOVdfjVMVzwDG9Q7", "1TdGc39ZA969MgamYZoS0vSMdrbl0RCiL"],
+      ["TRS-02", "Pemeliharaan Bangunan Penyadap (Intake) Bendung", "1JDjhPm_hlm36AjcPTdp7h6jHJQd2zeoB", "1EkJyDDX91GkiwXRWiayY-TDTweiDecSb"],
+      ["TRS-03", "Pengoperasian Intake Darurat Saluran Irigasi", "1fBzizdtCEKzNzh5Swh5Pvou0U4szUJB-", "1DnC_iQ4q_P5_JGUzPijRB_uiSfRh8I0r"],
+      ["TRS-04", "Pemeliharaan Intake Darurat Saluran Irigasi", "1MkHTytiZVMHBb6aLb_-HOEGltxlJ1b3F", "1wXPtcL57J-uuHM3fh-1lgx21Xciqmc6W"],
+      ["TRS-05", "Pengoperasian Pipa Transmisi Air Baku", "1gTGEDf_h9gtQBkNHcWSEIptNqr4pGXas", "1vG6KOnfao6GudgbiYJDhK4iA7e-38EX1"],
+      ["TRS-06", "Pemeliharaan Pipa Transmisi Air Baku", "10VcEpJMXu3Sy7KK9dwTUJv8uuwRpNJsk", "1I0MSYd794UL9h_VQ-GAC5SPJtJFRv5_Y"],
+      ["TRS-07", "Pengoperasian BGT (Booster Ground Transfer) Air Baku", "1_vrnw0hcdkUtqvW-OVgO3vHwKaoEgwWV", "1913R0w46LQNOaEVhbZd_dtWUuo-HLn4L"],
+      ["TRS-08", "Pemeliharaan BGT (Booster Ground Transfer) Air Baku", "1d_qvJyxyxOOiR8raYhY4C_RylAmqg4Af", "13hQnYe65fp8KkTIWVyn86FYV4C1J3DZk"],
+      ["TRS-09", "Penanggulangan Darurat untuk Air Baku", "1oOllfdz7uOrizYjWKk1OiUc5jd1mFfrK", "1-axtgbIJ82ycnTUnAodKbpu3wSu6a46B"]] },
+    { g: "Distribusi Air Minum (DST)", d: [
+      ["DST-01", "Pengoperasian Pipa Transmisi dan Distribusi Air Minum", "1sE9hD4wzStrxRhZ0XEUhhAr3Aji16n-3", "1-7rQX8CqCVMxjuVRlKKfpADi0GCP1YSE"],
+      ["DST-02", "Pemeliharaan Pipa Distribusi Air Minum", "1IiHnCON6ijHJPlPMW2u8i3COcu2xWgtM", "1mlPByMbiZIq23jDPrUH-0p6obvFQiX-j"],
+      ["DST-03", "Pengoperasian Reservoir", "1yHh7FYTVV6bIc2se6b34UYHQrt3Bm7GT", "179ullSMBuX1mprUNSSxrD_OqM9XHcVNS"],
+      ["DST-04", "Pemeliharaan Reservoir", "1IpGhE8Di2lgg993_27_kBwiIsFwYng5s", "1uFGFScLWXhffrsLERlwfk3SRsgL1IMJ5"]] }];
+  function posMenu() {
+    var h = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Daftar SOP (POS)</h2>' +
+      '<p class="muted" style="margin:-4px 0 10px">Prosedur Operasional Standar BPAM Banjarbakula 2026 (POS.08, edisi 1) untuk transmisi dan distribusi. Ketuk <b>POS</b> untuk naskah lengkap atau <b>Alur</b> untuk diagram alur. Dokumen yang sudah dibuka tersimpan di HP dan bisa dibaca tanpa sinyal.</p>';
+    POSD.forEach(function (G) {
+      h += '<h3 class="sec">' + esc(G.g) + '</h3><div class="soplist">' + G.d.map(function (x) {
+        return '<div class="sopi posi"><span class="sk">' + x[0] + '</span><span class="sj"><b>' + esc(x[1]) + "</b><small>POS.08." + x[0] + "</small></span>" +
+          '<span class="posb"><button class="btn sm" data-pos="' + x[2] + '" data-pj="POS.08.' + x[0] + " " + esc(x[1]) + '">POS</button><button class="btn sec sm" data-pos="' + x[3] + '" data-pj="Diagram Alur ' + x[0] + '">Alur</button></span></div>'; }).join("") + "</div>"; });
+    h += '<p class="muted" style="margin-top:12px;font-size:12px">Form isian (FM.08) dari POS ini ada di menu <a data-act="sop">Form SOP</a>. Untuk POS bagian lain (Produksi, Laboratorium, Tata Usaha) tanyakan ke Koordinator.</p>';
+    app.innerHTML = h; window.scrollTo(0, 0);
+    app.querySelectorAll("[data-pos]").forEach(function (b) { b.onclick = function () { posBuka(b.dataset.pos, b.dataset.pj); }; });
+  }
+  var PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/";
+  function muatPdfJs() { return window.pdfjsLib ? Promise.resolve(window.pdfjsLib) : new Promise(function (ok, no) { var sc = document.createElement("script"); sc.src = PDFJS + "pdf.min.js"; sc.onload = function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js"; ok(window.pdfjsLib); }; sc.onerror = no; document.head.appendChild(sc); }); }
+  function posBuka(id, judul) {
+    app.innerHTML = '<button class="back" data-act="pos">‹ Daftar SOP</button><h2 style="font-size:17px">' + esc(judul) + '</h2><div id="posV" class="posv"><p class="muted">Membuka dokumen…</p></div>';
+    window.scrollTo(0, 0);
+    var tampil = function (b64) {
+      var v = $("#posV"); if (!v) return;
+      var unduh = '<a class="btn sec sm" download="' + esc(judul) + '.pdf" href="data:application/pdf;base64,' + b64 + '">Simpan PDF ke HP</a>';
+      muatPdfJs().then(function (L) {
+        var raw = atob(b64), u = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i);
+        return L.getDocument({ data: u }).promise.then(function (doc) {
+          v.innerHTML = '<p class="muted" style="margin:0 0 8px">' + doc.numPages + " halaman · cubit tidak aktif, gulir ke bawah untuk membaca. " + unduh + "</p>";
+          var lebar = Math.min(v.clientWidth || 360, 900), seq = Promise.resolve();
+          for (var n = 1; n <= doc.numPages; n++) (function (n) { seq = seq.then(function () { return doc.getPage(n).then(function (pg) {
+            var vp0 = pg.getViewport({ scale: 1 }), sk = lebar / vp0.width * Math.min(2, window.devicePixelRatio || 1), vp = pg.getViewport({ scale: sk });
+            var c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height; c.style.width = "100%"; c.className = "posp"; v.appendChild(c);
+            return pg.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise; }); }); })(n);
+          return seq; }); })
+        .catch(function () { v.innerHTML = '<div class="note wr">Penampil PDF tidak bisa dimuat (perlu sinyal sekali). Simpan dokumennya lalu buka dengan aplikasi PDF di HP.</div>' + unduh; });
+    };
+    idbGet("pos|" + id).then(function (c) {
+      if (c) return tampil(c);
+      if (!navigator.onLine) { $("#posV").innerHTML = '<div class="note wr">Dokumen ini belum pernah dibuka di HP ini. Buka sekali saat ada sinyal.</div>'; return; }
+      panggil({ aksi: "lihat_pos", id: id }).then(function (j) {
+        if (!j.ok) { $("#posV").innerHTML = '<div class="note ' + (j.err === "Aksi tidak dikenal" ? 'wr">Naskah SOP sedang disiapkan admin di server dan belum bisa dibuka. Coba lagi nanti.' : 'er">' + esc(j.err || "Dokumen tidak bisa dibuka")) + "</div>"; return; }
+        idbSet("pos|" + id, j.b64).catch(function () {}); tampil(j.b64); })
+        .catch(function () { $("#posV").innerHTML = '<div class="note er">Gagal memuat dokumen. Periksa sinyal lalu coba lagi.</div>'; }); })
+      .catch(function () { $("#posV").innerHTML = '<div class="note er">Penyimpanan HP tidak bisa dipakai.</div>'; });
+  }
   function qtile(act, ic, judul, ket, kelas, badge) {
     return '<button class="qtile ' + (kelas || "") + '" data-act="' + act + '"><span class="ic">' + ic + "</span>" + (badge ? '<em class="bdg">' + badge + "</em>" : "") + "<b>" + judul + "</b><small>" + ket + "</small></button>";
   }
@@ -319,10 +376,10 @@
       qtile("sop", I.check, "Form SOP", "Harian · mingguan · bulanan", "c6", RIW && sopTertunda() ? sopTertunda() + " tugas" : "") +
       qtile("kejadian", I.warn, "Lapor Kejadian", "Trip, PLN padam, bocor", "c4") +
       (koor ? "" : qtile("formh", I.doc, "Form Harian", "Format kertas · PDF", "c1") + qtile("hasil", I.chart, "Hasil Pemeliharaan", "Rekap di WebGIS", "c5")) +
-      qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + qtile("petunjuk", I.info, "Petunjuk", "Cara memakai aplikasi", "c0") + "</div>" +
+      qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + qtile("pos", I.doc, "Daftar SOP", "POS transmisi & distribusi", "c3") + qtile("petunjuk", I.info, "Petunjuk", "Cara memakai aplikasi", "c0") + "</div>" +
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v6.5 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v6.6 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -545,6 +602,7 @@
     else if (act === "prt") pilihPratinjau();
     else if (act === "akun") akunSaya();
     else if (act === "petunjuk") petunjuk();
+    else if (act === "pos") posMenu();
     else if (act === "unduh") unduh();
     else if (act === "prtPilih") { PRT = { nama: a.dataset.n, lokasi: a.dataset.u === "BGT 1" ? "BGT 1" : "Intake Mandi Kapau" }; simpan("ops_pratinjau", PRT); tutupSheet(); beranda(); window.scrollTo(0, 0); toast("Melihat sebagai " + PRT.nama, 3000); }
     else if (act === "prtKeluar") { PRT = null; localStorage.removeItem("ops_pratinjau"); beranda(); toast("Kembali ke akun Anda", 2500); }
@@ -1193,6 +1251,7 @@
         Object.keys(r30).sort(function (a, b) { return r30[b].n - r30[a].n; }).map(function (k) { return "<tr><td>" + esc(k) + "</td><td>" + r30[k].n + "</td><td>" + r30[k].t + "</td></tr>"; }).join("") + "</table></details>"; }
     if (tm === "bgt" && SOPTAB === "H") h += '<div class="note bl" style="margin-top:12px">Tugas tambahan Operator BGT: bersihkan sampah bar screen Intake Darurat setiap hari, lalu isi TRS-06.</div>';
     h += '<div class="note" style="margin-top:14px"><b>Pembagian shift:</b> pekerjaan luar ruang (sampah bar screen, rumput, patroli pipa bulanan, berkala) oleh shift <b>Pagi</b>, dibagi bergiliran antar petugas pagi; shift <b>Siang</b> kebersihan ruang panel/genset; shift <b>Malam</b> hanya logsheet per jam, tanggap darurat, dan kebersihan dalam ruang menjelang pagi (tidak mengerjakan form shift Pagi/Siang). Tiap form punya satu penanggung jawab menurut giliran; lihat “Giliran Anda” di beranda. Semua form <b>TU</b> (M&E: pompa, genset, panel, alat ukur) dipisah untuk <b>petugas M&E</b> pada jam kerja; operator cukup diberi tahu dan tetap di logsheet. Jumat dan akhir pekan sengaja kosong dari jadwal mingguan.<br>Status: <b>Kerjakan</b> = waktunya sekarang · <b>Terjadwal</b> = belum waktunya · <b>Terlewat</b> = jadwal sudah lewat, tetap isi secepatnya · <b>Sudah</b> = terisi ' + (PER[SOPTAB].k || "saat kejadian") + '.</div>';
+    h += '<button class="pasang" data-act="pos" style="margin-top:12px">' + I.doc + '<span><b>Untuk melihat lebih lengkap semua SOP bisa dicek di sini</b><small>Naskah POS & diagram alur transmisi dan distribusi</small></span><span class="sa">›</span></button>';
     h += '<button class="btn sec" data-act="hasil" style="width:100%;margin-top:12px">Lihat hasil & analisa pemeliharaan di WebGIS ›</button>';
     app.innerHTML = h; window.scrollTo(0, 0);
     app.querySelectorAll("[data-ptab]").forEach(function (b) { b.onclick = function () { SOPTAB = b.dataset.ptab; simpan("ops_soptab", SOPTAB); sopMenu(); }; });
