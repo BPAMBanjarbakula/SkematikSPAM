@@ -1,8 +1,8 @@
 // Service worker OPS Bakula: aplikasi tetap terbuka walau sinyal hilang.
 // File aplikasi: jaringan dulu (agar pembaruan langsung masuk), cadangan dari cache.
 // Panggilan /api/ tidak pernah disimpan; kiriman saat offline disimpan di antrean aplikasi.
-const C = "ops-bakula-v49";
-const INTI = ["./", "index.html", "unduh.html", "qr-unduh.png", "app.css?v=49", "app.js?v=49", "manifest.webmanifest", "icon-192.png", "icon-512.png", "logo-bpam-light.png", "geospam_promo.jpg", "ops-bakula-logo.png", "geospam-logo-kecil.png", "rpam-logo-kecil.png", "apple-touch-icon.png"];
+const C = "ops-bakula-v50";
+const INTI = ["./", "index.html", "unduh.html", "qr-unduh.png", "app.css?v=50", "app.js?v=50", "manifest.webmanifest", "icon-192.png", "icon-512.png", "logo-bpam-light.png", "geospam_promo.jpg", "ops-bakula-logo.png", "geospam-logo-kecil.png", "rpam-logo-kecil.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(C).then(c => c.addAll(INTI)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("ops-bakula-") && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));

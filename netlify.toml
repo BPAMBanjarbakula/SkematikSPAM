@@ -41,3 +41,8 @@
   [headers.values]
     Content-Type = "application/json"
     Access-Control-Allow-Origin = "*"
+[[headers]]
+  for = "/operator/OPS-Bakula.mobileconfig"
+  [headers.values]
+    Content-Type = "application/x-apple-aspen-config"
+    Cache-Control = "no-cache"
