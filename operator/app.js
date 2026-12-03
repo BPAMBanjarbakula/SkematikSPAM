@@ -89,6 +89,9 @@
   var isoTgl = function (d) { return d.getFullYear() + "-" + dua(d.getMonth() + 1) + "-" + dua(d.getDate()); };
   var tglLaporanSekarang = function () { var d = new Date(); if (d.getHours() < JAM_MULAI) d.setDate(d.getDate() - 1); return isoTgl(d); };
   var kunci = function (tgl, jam) { return Number(String(tgl).replace(/-/g, "")) * 100 + (jam < JAM_MULAI ? jam + 24 : jam); };
+  function lamaSekali(t) { var d = new Date(), h = jamAbs(tglLaporanSekarang(), d.getHours()); return !t || !t.tanggal || h - jamAbs(t.tanggal, t.jam) > 48; }
+  function hintLalu(t, k) { if (!t) return ""; return lamaSekali(t) ? "terakhir " + tglIndo(t.tanggal).replace(/ \d{4}$/, "") + " (lama)" : "lalu: " + fmt(t[k]); }
+  var jamAbs = function (tgl, jam) { jam = Number(jam); return Math.round(new Date(String(tgl) + "T00:00:00").getTime() / 3600000) + (jam < JAM_MULAI ? jam + 24 : jam); };   // jam absolut, untuk selisih antar-pembacaan
   var shift = function (jam) { return jam >= 23 || jam < 7 ? "Malam" : jam >= 15 ? "Siang" : "Pagi"; };  // jadwal kerja operator: P 07–15, S 15–23, M 23–07
   var tglIndo = function (s) { var p = s.split("-"); var b = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]; return Number(p[2]) + " " + b[Number(p[1]) - 1] + " " + p[0]; };
 
@@ -499,7 +502,7 @@
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       mulaiCepat(koor) +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.8.2 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.8.3 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -557,6 +560,7 @@
       if (kodeMinta !== U.kode) return;
       if (!j.ok) return;
       j.tanggal = F.tanggal; ST = j; simpan("ops_status_" + U.kode, j); gambarChips(); cekLangsung();
+      ["lwbp", "wbp", "kvarh"].forEach(function (k) { var h = $("#h_" + k); if (h) h.textContent = hintLalu(ST.terakhir, k); });
     }).catch(function () {});
   }
   function inp(id, label, val, opt) {
@@ -576,8 +580,8 @@
       (t ? '<button class="btn sec" data-act="salin" style="margin-bottom:12px">↻ Salin kondisi pompa dari jam terakhir (' + dua(t.jam) + ".00)</button>" : "") +
       '<div id="liveBox">' + liveHtml() + "</div>" +
       '<div class="card"><h3>' + I.pln + " " + U.pln + ' <span class="tag">stan meter kWh</span></h3><div class="grid g3">' +
-      inp("lwbp", "LWBP", F.lwbp, { hint: t ? "lalu: " + fmt(t.lwbp) : "" }) + inp("wbp", "WBP", F.wbp, { hint: t ? "lalu: " + fmt(t.wbp) : "" }) +
-      inp("kvarh", "kVARh", F.kvarh, { hint: t ? "lalu: " + fmt(t.kvarh) : "" }) + "</div></div>" +
+      inp("lwbp", "LWBP", F.lwbp, { hint: hintLalu(t, "lwbp") }) + inp("wbp", "WBP", F.wbp, { hint: hintLalu(t, "wbp") }) +
+      inp("kvarh", "kVARh", F.kvarh, { hint: hintLalu(t, "kvarh") }) + "</div>" + (t && lamaSekali(t) ? '<p class="muted" style="margin-top:6px">Pembacaan terakhir di sistem ' + tglIndo(t.tanggal) + " (sudah lama), jadi tidak dipakai sebagai patokan. <b>Tulis persis angka di meter.</b></p>" : "") + "</div>" +
       '<div class="card"><h3>' + I.panel + ' Panel utama</h3><div class="grid">' + inp("v", "Tegangan (V)", F.v) + inp("a", "Arus (A)", F.a) +
       inp("hz", "Frekuensi (Hz)", F.hz) + inp("cos", "Cos φ", F.cos) + "</div></div>";
     for (var i = 0; i < U.np; i++) {
@@ -654,9 +658,11 @@
     var t = ST && ST.terakhir;
     if (t && F.tanggal && kunci(t.tanggal, t.jam) < kunci(F.tanggal, Number(F.jam))) {
       [["lwbp", "LWBP"], ["wbp", "WBP"], ["kvarh", "kVARh"]].forEach(function (x) {
-        var n = num(F[x[0]]), lalu = Number(t[x[0]]);
-        if (n != null && !isNaN(n) && t[x[0]] !== "" && n < lalu) { w.push("Stan " + x[1] + " " + fmt(n) + " lebih kecil dari pembacaan lalu (" + fmt(lalu) + ")"); tandai[x[0]] = "warn"; }
-        if (n != null && !isNaN(n) && t[x[0]] !== "" && n - lalu > 50) { w.push("Stan " + x[1] + " naik " + fmt(Math.round((n - lalu) * 100) / 100) + " sejak pembacaan lalu, periksa angka"); tandai[x[0]] = "warn"; }
+        var n = num(F[x[0]]), lalu = Number(t[x[0]]), sel = jamAbs(F.tanggal, F.jam) - jamAbs(t.tanggal, t.jam);
+        if (sel > 48) return;   // pembacaan terakhir sudah lama: tidak dijadikan patokan (operator cukup menulis angka meter apa adanya)
+        if (n != null && !isNaN(n) && t[x[0]] !== "" && n < lalu) { w.push("Stan " + x[1] + " " + fmt(n) + " lebih kecil dari pembacaan " + dua(t.jam) + ".00 (" + fmt(lalu) + "). Periksa angka; bila meter memang begitu, tulis di catatan."); tandai[x[0]] = "warn"; }
+        // stan meter naik ±0,2–0,3 per jam (data logsheet); batas peringatan 1,0 per jam sejak pembacaan lalu
+        if (n != null && !isNaN(n) && t[x[0]] !== "" && n - lalu > Math.max(1, sel * 1.0)) { w.push("Stan " + x[1] + " naik " + fmt(Math.round((n - lalu) * 100) / 100) + " dalam " + sel + " jam (biasanya ±0,3 per jam). Periksa angka; bila meter memang begitu, kirim saja dan tulis di catatan."); tandai[x[0]] = "warn"; }
       });
       // WBP PLN = 17.00–22.00: dalam satu jam di WBP, stan LWBP tidak bertambah; di luar WBP, stan WBP tidak bertambah
       if (t.tanggal === F.tanggal && kunci(F.tanggal, Number(F.jam)) - kunci(t.tanggal, t.jam) === 1) {
