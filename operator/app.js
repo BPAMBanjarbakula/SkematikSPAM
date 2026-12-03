@@ -301,29 +301,89 @@
       ["DST-02", "Pemeliharaan Pipa Distribusi Air Minum", "1IiHnCON6ijHJPlPMW2u8i3COcu2xWgtM", "1mlPByMbiZIq23jDPrUH-0p6obvFQiX-j"],
       ["DST-03", "Pengoperasian Reservoir", "1yHh7FYTVV6bIc2se6b34UYHQrt3Bm7GT", "179ullSMBuX1mprUNSSxrD_OqM9XHcVNS"],
       ["DST-04", "Pemeliharaan Reservoir", "1IpGhE8Di2lgg993_27_kBwiIsFwYng5s", "1uFGFScLWXhffrsLERlwfk3SRsgL1IMJ5"]] }];
-  function posMenu() {
-    var h = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Daftar SOP (POS)</h2>' +
-      '<p class="muted" style="margin:-4px 0 10px">Seluruh Prosedur Operasional Standar BPAM Banjarbakula 2026 (POS.08, edisi 1): transmisi, produksi, M&E, laboratorium, tata usaha, dan distribusi. Ketuk <b>POS</b> untuk naskah lengkap atau <b>Alur</b> untuk diagram alur. Dokumen yang sudah dibuka tersimpan di HP dan bisa dibaca tanpa sinyal.</p>';
-    POSD.forEach(function (G) {
-      h += '<h3 class="sec">' + esc(G.g) + '</h3><div class="soplist">' + G.d.map(function (x) {
-        return '<div class="sopi posi"><span class="sk">' + x[0] + '</span><span class="sj"><b>' + esc(x[1]) + "</b><small>POS.08." + x[0] + "</small></span>" +
-          '<span class="posb"><button class="btn sm" data-pos="' + x[2] + '" data-pj="POS.08.' + x[0] + " " + esc(x[1]) + '">POS</button><button class="btn sec sm" data-pos="' + x[3] + '" data-pj="Diagram Alur ' + x[0] + '">Alur</button></span></div>'; }).join("") + "</div>"; });
-    h += '<p class="muted" style="margin-top:12px;font-size:12px">Form isian (FM.08) dari POS ini ada di menu <a data-act="sop">Form SOP</a>.</p>';
-    app.innerHTML = h; window.scrollTo(0, 0);
-    app.querySelectorAll("[data-pos]").forEach(function (b) { b.onclick = function () { posBuka(b.dataset.pos, b.dataset.pj); }; });
+  // Daftar lengkap paket POS 2026 (POS, Diagram Alur, IK, Formulir FM) dibaca dari folder Drive lewat server; disimpan di HP 1 hari
+  var POSL = ambil("ops_posdaftar", null), PST = { b: null, q: "" }, POSBAG = [["TRS", "Transmisi"], ["PRO", "Produksi"], ["TU", "Tata Usaha & M&E"], ["DST", "Distribusi"], ["LAB", "Laboratorium"]];
+  var JNSD = { POS: "POS", ALUR: "Alur", FM: "Form", IK: "IK" };
+  function muatPosDaftar(paksa, cb) {
+    if (!navigator.onLine || (!paksa && POSL && Date.now() - POSL.t < 864e5)) { if (cb) cb(false); return; }
+    panggil({ aksi: "daftar_pos" }).then(function (j) {
+      if (j.ok && j.daftar && j.daftar.length) { POSL = { t: Date.now(), d: j.daftar }; simpan("ops_posdaftar", POSL); if (cb) cb(true); } else if (cb) cb(false);
+    }).catch(function () { if (cb) cb(false); });
   }
+  function kodeN(k) { return String(k || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+  function posCari(k, j) { var n = kodeN(k); return POSL ? POSL.d.filter(function (x) { return kodeN(x.k) === n && (!j || x.j === j); }) : []; }
+  // "IK.09.TRS-08 / TRS-09 / TU-13" → daftar kode IK lengkap
+  function ikKode(t) { var m = String(t || "").match(/^(IK\.\d\d\.)/), pre = m ? m[1] : ""; return pre ? String(t).split("/").map(function (x) { x = x.trim(); return /^IK\./.test(x) ? x : pre + x; }) : []; }
+  function posBaris(x) {
+    return '<button class="pdi" data-pos="' + x.id + '" data-pj="' + esc((x.k ? x.k + " " : "") + x.n) + '"><span class="pjn j-' + x.j + '">' + JNSD[x.j] + '</span><span class="pdt"><b>' + esc(x.n) + "</b><small>" + esc(x.k) + '</small></span><span class="sa">›</span></button>';
+  }
+  function posMenu() {
+    if (!PST.b) PST.b = timSaya() === "me" ? "TU" : "TRS";
+    var h = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Daftar SOP (POS)</h2>' +
+      '<p class="muted" style="margin:-4px 0 10px">Paket Prosedur Operasional Standar BPAM Banjarbakula 2026: naskah <b>POS</b>, <b>diagram alur</b>, <b>Instruksi Kerja (IK)</b>, dan <b>Formulir (FM)</b> asli. Dokumen yang sudah dibuka tersimpan di HP dan bisa dibaca tanpa sinyal.</p>';
+    if (!POSL) {
+      h += '<div class="note" style="margin-bottom:10px">Memuat daftar formulir & IK… (perlu sinyal sekali). Sementara ini tampil naskah POS dan diagram alur.</div>';
+      POSD.forEach(function (G) {
+        h += '<h3 class="sec">' + esc(G.g) + '</h3><div class="soplist">' + G.d.map(function (x) {
+          return '<div class="sopi posi"><span class="sk">' + x[0] + '</span><span class="sj"><b>' + esc(x[1]) + "</b><small>POS.08." + x[0] + "</small></span>" +
+            '<span class="posb"><button class="btn sm" data-pos="' + x[2] + '" data-pj="POS.08.' + x[0] + " " + esc(x[1]) + '">POS</button><button class="btn sec sm" data-pos="' + x[3] + '" data-pj="Diagram Alur ' + x[0] + '">Alur</button></span></div>'; }).join("") + "</div>"; });
+      app.innerHTML = h; window.scrollTo(0, 0); posPasang();
+      muatPosDaftar(true, function (ok) { if (ok && $("#posQ") === null && /Daftar SOP/.test(($("h2") || {}).textContent || "")) posMenu(); });
+      return;
+    }
+    var D = POSL.d, jml = function (b, j) { return D.filter(function (x) { return x.b === b && x.j === j; }).length; };
+    h += '<input id="posQ" class="posq" type="search" placeholder="Cari: kode atau kata, mis. genset, TRS-08, sampel…" value="' + esc(PST.q) + '">' +
+      '<div class="posch">' + POSBAG.map(function (g) { return '<button class="chip' + (g[0] === PST.b ? " on" : "") + '" data-pbag="' + g[0] + '">' + g[1] + "</button>"; }).join("") + "</div><div id=\"posIsi\"></div>" +
+      '<p class="muted" style="margin-top:12px;font-size:12px">Form isian yang diisi lewat aplikasi ada di menu <a data-act="sop">Form SOP</a>; tiap form memuat tautan ke formulir asli dan IK-nya. Daftar diperbarui otomatis dari folder Drive POS 2026 (Final) · ' + D.length + ' dokumen. <a data-act="posSegar">Muat ulang daftar</a></p>';
+    app.innerHTML = h; window.scrollTo(0, 0);
+    function isi() {
+      var q = PST.q.trim().toLowerCase(), e = $("#posIsi"), o = "";
+      if (q) {
+        var kata = q.split(/\s+/), cocok = D.filter(function (x) { var t = (x.k + " " + x.n + " " + JNSD[x.j]).toLowerCase(); return kata.every(function (w) { return t.indexOf(w) >= 0 || kodeN(t).indexOf(kodeN(w)) >= 0; }); });
+        o = cocok.length ? '<p class="muted" style="margin:8px 0">' + cocok.length + " dokumen cocok" + (cocok.length > 80 ? ", tampil 80 pertama" : "") + '</p><div class="pdl">' + cocok.slice(0, 80).map(posBaris).join("") + "</div>" : '<div class="note" style="margin-top:8px">Tidak ada dokumen yang cocok.</div>';
+      } else {
+        var B = PST.b, pos = D.filter(function (x) { return x.j === "POS" && (x.b === B || (B === "TU" && /mekanikal/i.test(x.n))); });   // POS M&E (PRO-03/04) ikut tampil di tab M&E
+        o += '<h3 class="sec">Naskah POS & diagram alur</h3><div class="soplist">' + pos.map(function (x) {
+          var al = D.filter(function (y) { return y.j === "ALUR" && kodeN(y.k) === kodeN(x.k); })[0], kk = x.k.replace(/^POS\.08\./, "");
+          return '<div class="sopi posi"><span class="sk">' + esc(kk) + '</span><span class="sj"><b>' + esc(x.n) + "</b><small>" + esc(x.k) + "</small></span>" +
+            '<span class="posb"><button class="btn sm" data-pos="' + x.id + '" data-pj="' + esc(x.k + " " + x.n) + '">POS</button>' + (al ? '<button class="btn sec sm" data-pos="' + al.id + '" data-pj="Diagram Alur ' + esc(kk) + '">Alur</button>' : "") + "</span></div>"; }).join("") + "</div>";
+        [["FM", "Formulir (FM)", "Lembar isian asli untuk dicetak/diisi manual"], ["IK", "Instruksi Kerja (IK)", "Langkah kerja rinci per alat/kegiatan"]].forEach(function (z) {
+          var L = D.filter(function (x) { return x.b === B && x.j === z[0]; });
+          if (L.length) o += '<details class="pdx"' + (z[0] === "FM" ? " open" : "") + '><summary><b>' + z[1] + "</b> · " + L.length + "<small>" + z[2] + '</small></summary><div class="pdl">' + L.map(posBaris).join("") + "</div></details>";
+        });
+      }
+      e.innerHTML = o; posPasang(e);
+    }
+    var t0; $("#posQ").oninput = function () { var v = this.value; clearTimeout(t0); t0 = setTimeout(function () { PST.q = v; isi(); }, 200); };
+    app.querySelectorAll("[data-pbag]").forEach(function (b) { b.onclick = function () { PST.b = b.dataset.pbag; PST.q = ""; posMenu(); }; });
+    isi();
+    muatPosDaftar(false, function (ok) { if (ok && $("#posIsi")) isi(); });
+  }
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-posl]"); if (b) { e.preventDefault(); posLembar(b.dataset.posl, b.dataset.pj); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { var o = document.querySelector(".posov"); if (o) { o.remove(); document.body.style.overflow = ""; } } });
+  function posPasang(el) { (el || app).querySelectorAll("[data-pos]").forEach(function (b) { b.onclick = function () { posBuka(b.dataset.pos, b.dataset.pj); }; }); }
   var PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/";
   function muatPdfJs() { return window.pdfjsLib ? Promise.resolve(window.pdfjsLib) : new Promise(function (ok, no) { var sc = document.createElement("script"); sc.src = PDFJS + "pdf.min.js"; sc.onload = function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js"; ok(window.pdfjsLib); }; sc.onerror = no; document.head.appendChild(sc); }); }
   function posBuka(id, judul) {
     app.innerHTML = '<button class="back" data-act="pos">‹ Daftar SOP</button><h2 style="font-size:17px">' + esc(judul) + '</h2><div id="posV" class="posv"><p class="muted">Membuka dokumen…</p></div>';
-    window.scrollTo(0, 0);
+    window.scrollTo(0, 0); posTampil(id, judul, $("#posV"));
+  }
+  // dokumen dibuka di lembar melayang (mis. dari dalam form SOP) agar isian form tidak hilang
+  function posLembar(id, judul) {
+    var ov = document.createElement("div"); ov.className = "posov";
+    ov.innerHTML = '<div class="posovh"><b>' + esc(judul) + '</b><button class="btn sec sm">Tutup ✕</button></div><div class="posv posovb"><p class="muted">Membuka dokumen…</p></div>';
+    document.body.appendChild(ov); document.body.style.overflow = "hidden";
+    ov.querySelector("button").onclick = function () { ov.remove(); document.body.style.overflow = ""; };
+    posTampil(id, judul, ov.querySelector(".posovb"));
+  }
+  function posTampil(id, judul, v) {
     var tampil = function (b64) {
-      var v = $("#posV"); if (!v) return;
+      if (!v.isConnected) return;
       var unduh = '<a class="btn sec sm" download="' + esc(judul) + '.pdf" href="data:application/pdf;base64,' + b64 + '">Simpan PDF ke HP</a>';
       muatPdfJs().then(function (L) {
         var raw = atob(b64), u = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i);
         return L.getDocument({ data: u }).promise.then(function (doc) {
-          v.innerHTML = '<p class="muted" style="margin:0 0 8px">' + doc.numPages + " halaman · cubit tidak aktif, gulir ke bawah untuk membaca. " + unduh + "</p>";
+          v.innerHTML = '<p class="muted" style="margin:0 0 8px">' + doc.numPages + " halaman · gulir ke bawah untuk membaca. " + unduh + "</p>";
           var lebar = Math.min(v.clientWidth || 360, 900), seq = Promise.resolve();
           for (var n = 1; n <= doc.numPages; n++) (function (n) { seq = seq.then(function () { return doc.getPage(n).then(function (pg) {
             var vp0 = pg.getViewport({ scale: 1 }), sk = lebar / vp0.width * Math.min(2, window.devicePixelRatio || 1), vp = pg.getViewport({ scale: sk });
@@ -334,12 +394,12 @@
     };
     idbGet("pos|" + id).then(function (c) {
       if (c) return tampil(c);
-      if (!navigator.onLine) { $("#posV").innerHTML = '<div class="note wr">Dokumen ini belum pernah dibuka di HP ini. Buka sekali saat ada sinyal.</div>'; return; }
+      if (!navigator.onLine) { v.innerHTML = '<div class="note wr">Dokumen ini belum pernah dibuka di HP ini. Buka sekali saat ada sinyal.</div>'; return; }
       panggil({ aksi: "lihat_pos", id: id }).then(function (j) {
-        if (!j.ok) { $("#posV").innerHTML = '<div class="note ' + (j.err === "Aksi tidak dikenal" ? 'wr">Naskah SOP sedang disiapkan admin di server dan belum bisa dibuka. Coba lagi nanti.' : 'er">' + esc(j.err || "Dokumen tidak bisa dibuka")) + "</div>"; return; }
+        if (!j.ok) { v.innerHTML = '<div class="note ' + (j.err === "Aksi tidak dikenal" ? 'wr">Dokumen sedang disiapkan admin di server dan belum bisa dibuka. Coba lagi nanti.' : 'er">' + esc(j.err || "Dokumen tidak bisa dibuka")) + "</div>"; return; }
         idbSet("pos|" + id, j.b64).catch(function () {}); tampil(j.b64); })
-        .catch(function () { $("#posV").innerHTML = '<div class="note er">Gagal memuat dokumen. Periksa sinyal lalu coba lagi.</div>'; }); })
-      .catch(function () { $("#posV").innerHTML = '<div class="note er">Penyimpanan HP tidak bisa dipakai.</div>'; });
+        .catch(function () { v.innerHTML = '<div class="note er">Gagal memuat dokumen. Periksa sinyal lalu coba lagi.</div>'; }); })
+      .catch(function () { v.innerHTML = '<div class="note er">Penyimpanan HP tidak bisa dipakai.</div>'; });
   }
   function qtile(act, ic, judul, ket, kelas, badge) {
     return '<button class="qtile ' + (kelas || "") + '" data-act="' + act + '"><span class="ic">' + ic + "</span>" + (badge ? '<em class="bdg">' + badge + "</em>" : "") + "<b>" + judul + "</b><small>" + ket + "</small></button>";
@@ -432,7 +492,7 @@
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       mulaiCepat(koor) +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.0 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.1 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -656,6 +716,7 @@
     else if (act === "akun") akunSaya();
     else if (act === "petunjuk") petunjuk();
     else if (act === "pos") posMenu();
+    else if (act === "posSegar") { toast("Memuat ulang daftar…"); muatPosDaftar(true, function (ok) { toast(ok ? "Daftar dokumen diperbarui" : "Gagal memuat, periksa sinyal"); posMenu(); }); }
     else if (act === "mulaiTutup") { simpan("ops_mulai_tutup", true); beranda(); }
     else if (act === "mulaiBuka") { simpan("ops_mulai_tutup", false); beranda(); }
     else if (act === "unduh") unduh();
@@ -1016,7 +1077,7 @@
       { k: "FM.08-TU-24", p: "M", tim: "me", sh: "S", hr: 1, j: "Pemeliharaan Rutin M&E (Booster Ground Transfer) Air Baku", t: "r", me: 1,
         a: ["Memeriksa & membersihkan instrumen ukur (kaca manometer, flow meter, water level indicator)", "Memeriksa secara visual kondisi mesin pompa dan motor dari keausan eksternal", "Memanaskan (warming up) & memeriksa level BBM, air radiator, serta aki genset cadangan"] },
       { k: "FM.08-TU-25", p: "B", tim: "me", sh: "P", mg: 2, j: "Pemeliharaan Berkala M&E (Booster Ground Transfer) Air Baku", t: "b", me: 1,
-        a: ["Memberikan pelumas (grease/gemuk) pada bantalan poros (bearing) pompa motor", "Memeriksa dan mengencangkan koneksi kabel pada terminal panel listrik", "Servis berkala genset (penggantian oli, filter oli, filter bahan bakar)", "Kalibrasi alat ukur debit & tekanan (koordinasi pihak ketiga/lab)"],
+        a: ["Memberikan pelumas (grease/gemuk) pada bantalan poros (bearing) pompa motor", "Memeriksa dan mengencangkan koneksi kabel pada terminal panel listrik", "Servis berkala pada genset (penggantian oli, filter oli, filter bahan bakar)", "Kalibrasi alat ukur debit & tekanan (koordinasi pihak ketiga/lab)"],
         b: ["Pompa / Motor Pompa", "Genset Cadangan", "Kontrol Panel Listrik", "Instrumen Alat Ukur"], c: "Barang / BBM (misal: solar, oli, filter, sparepart)" }] },
     { g: "Pipa Transmisi", lok: "Jalur Transmisi Air Baku", ic: "pipe", f: [
       { k: "FM.08-TRS-08", p: "B", tim: "intake", sh: "P", hr: 4, mg: 2, j: "Monitoring Pipa Transmisi Air Baku", t: "m", oleh: "Operator Intake Air Baku", tahu: "Koordinator Transmisi Air Baku",
@@ -1026,7 +1087,7 @@
       { k: "FM.08-TRS-10", p: "B", tim: "intake", sh: "P", mg: 3, j: "Pemeliharaan Berkala Pipa Transmisi Air Baku", t: "b", oleh: "Operator Intake Air Baku", tahu: "Koordinator Transmisi Air Baku",
         a: ["Mengganti gasket, mur atau baut pada sistem perpipaan yang rusak/bocor", "Memperbaiki kebocoran pada bangunan air", "Mengecat bangunan air, pipa besi/baja, dan jembatan pipa", "Memperbaiki atau mengganti komponen jembatan pipa dan katup rusak"],
         b: ["Perpipaan & Aksesoris", "Jembatan Pipa", "Bangunan Penunjang", "Lain-lain"], c: "Barang / Material (misal: gasket, cat, mur/baut)" },
-      { k: "FM.08-TU-28", p: "B", tim: "me", sh: "P", hr: 4, mg: 2, j: "Pemeliharaan Rutin M&E Pipa Transmisi Air Baku", t: "r", me: 1, lok: "Pipa Transmisi Air Baku",
+      { k: "FM.08-TU-27", p: "B", tim: "me", sh: "P", hr: 4, mg: 2, j: "Pemeliharaan Rutin M&E Pipa Transmisi Air Baku", t: "r", me: 1, lok: "Pipa Transmisi Air Baku",
         a: ["Memeriksa fisik & alat ukur tekanan air (manometer) pada pipa transmisi", "Memeriksa fisik & operasi alat ukur aliran air (water meter/flow meter)", "Memeriksa kondisi dan pengoperasian pompa (opsional jika sistem pompa)", "Memeriksa panel kontrol kelistrikan dan instrumen"] },
       { k: "FM.08-TU-26", p: "B", tim: "me", sh: "P", mg: 3, j: "Pemeliharaan Berkala M&E Pipa Transmisi Air Baku", t: "b", me: 1, lok: "Pipa Transmisi Air Baku",
         a: ["Kalibrasi / pengecekan fungsi alat-alat ukur (manometer, flow meter)", "Pengecekan kinerja operasi pompa (debit, getaran, suhu motor)", "Pengecekan & perawatan komponen panel kontrol listrik"],
@@ -1084,9 +1145,9 @@
     "FM.08-TU-01": { jm: "09.00–11.00", sp: "e", ik: "IK.09.TU-04 / TRS-37 / TU-14", pd: ["Lap badan pompa; periksa rembesan mechanical seal dan flange.", "Bersihkan mesin genset (debu, oli tercecer); ruangan genset sudah dibersihkan operator tiap siang (KBR-02).", "Genset: cek oli (dipstick), air radiator, solar, terminal aki.", "Panel genset ke MANUAL → Start, panaskan 10–15 menit tanpa beban; cek bocor dan asap.", "Stop, kembalikan ke AUTO. Catat jam operasi di menu Genset.", "Periksa lampu indikator panel (visual saja, jangan buka panel bertegangan).", "Kabari operator jaga sebelum menghidupkan genset/mematikan pompa; operator tetap fokus di logsheet.", "Isi form ini setelah selesai."] },
     "FM.08-TU-24": { jm: "15.30–17.00", sp: "e", ik: "IK.09.TU-13 / TU-14 / TU-11", pd: ["Bersihkan kaca manometer, flow meter, dan indikator level agar mudah dibaca.", "Cek visual pompa dan motor: suara, getaran, panas berlebih, rembesan seal.", "Genset cadangan: cek oli, radiator, solar, aki → MANUAL → Start, panaskan 10–15 menit tanpa beban → Stop → AUTO.", "Catat jam operasi di menu Genset.", "Kabari operator jaga sebelum menghidupkan genset/mematikan pompa; operator tetap fokus di logsheet.", "Isi form ini setelah selesai."] },
     "FM.08-TU-03": { jm: "15.30–17.00", sp: "e", ik: "IK.09.TU-06 / TU-07", pd: ["Beri tahu operator BGT yang jaga sebelum ke Intake Darurat; bekerja berdua bila memungkinkan.", "Lap pompa intake darurat; cek rembesan seal dan sambungan.", "Bersihkan genset/power supply; cek oli, solar, aki.", "Cek lampu indikator panel (visual).", "Isi form ini setelah selesai."] },
-    "FM.08-TRS-08": { jm: "09.00–12.00", sp: "u", jaga: 1, ik: "IK.09.TRS-32 / TRS-36", pd: [APD, "Isi logsheet jam 09.00 dulu. Bila ada rekan, ia tetap di pos; bila bertugas sendiri, kabari Koordinator, patroli maksimal 2 jam, lalu isi jam yang terlewat dengan angka panel saat kembali (tulis di catatan).", "Bawa HP terisi penuh, kunci bak katup, senter.", "Patroli jalur pipa SEBULAN SEKALI: Kamis minggu ke-2 (tgl 8–14), TRS-08 + TRS-09 sekali jalan (+ TU-28 oleh Petugas M&E). Kondisi pipa, jalur, bak katup, katup, dan jembatan cukup diperiksa sekali: butir yang sama terisi otomatis dari form yang dikirim lebih dulu hari itu.", "Telusuri jalur dari Intake ke arah BGT: catat angka manometer dan flow meter tiap titik di kolom keterangan.", "Cek pipa, jembatan pipa, trust block, air valve, gate valve, wash out.", "Bila ada bocor: foto + titik lokasi, lapor Koordinator, isi juga Lapor Kejadian."] },
-    "FM.08-TRS-09": { jm: "09.00–12.00", sp: "u", jaga: 1, ik: "IK.09.TRS-34 / TRS-35 / TRS-38", pd: [APD, "Isi logsheet jam 09.00 dulu. Bila bertugas sendiri, kabari Koordinator dan kembali sebelum 11.00; isi jam yang terlewat saat kembali (tulis di catatan).", "Bersihkan bak katup/stratpot, trust block, dan abutmen dari sampah, tanah, dan akar.", "Uji gerak katup sedikit buka–tutup (jangan memutus aliran utama).", "Periksa fisik jembatan pipa dan bangunan penunjang.", "Patroli sebulan sekali (Kamis minggu ke-2): isi TRS-09 dan TRS-08 (butir yang sama terisi otomatis dari form yang dikirim lebih dulu), lalu TU-28 oleh M&E."] },
-    "FM.08-TU-28": { jm: "09.00–12.00", sp: "e", ik: "IK.09.TU-21 / TU-23", pd: ["Dikerjakan bersamaan dengan patroli operator (TRS-08/TRS-09, sebulan sekali Kamis minggu ke-2) agar sekali jalan; koordinasikan dengan Koordinator Transmisi.", "Angka manometer & flow meter terisi otomatis dari TRS-08 hari itu (bila sudah dikirim); M&E cukup memeriksa fungsi/fisik alat dan membersihkannya.", "Cek panel/instrumen di titik yang punya kelistrikan (visual).", "Isi form ini setelah selesai."] },
+    "FM.08-TRS-08": { jm: "09.00–12.00", sp: "u", jaga: 1, ik: "IK.09.TRS-32 / TRS-36", pd: [APD, "Isi logsheet jam 09.00 dulu. Bila ada rekan, ia tetap di pos; bila bertugas sendiri, kabari Koordinator, patroli maksimal 2 jam, lalu isi jam yang terlewat dengan angka panel saat kembali (tulis di catatan).", "Bawa HP terisi penuh, kunci bak katup, senter.", "Patroli jalur pipa SEBULAN SEKALI: Kamis minggu ke-2 (tgl 8–14), TRS-08 + TRS-09 sekali jalan (+ TU-27 oleh Petugas M&E). Kondisi pipa, jalur, bak katup, katup, dan jembatan cukup diperiksa sekali: butir yang sama terisi otomatis dari form yang dikirim lebih dulu hari itu.", "Telusuri jalur dari Intake ke arah BGT: catat angka manometer dan flow meter tiap titik di kolom keterangan.", "Cek pipa, jembatan pipa, trust block, air valve, gate valve, wash out.", "Bila ada bocor: foto + titik lokasi, lapor Koordinator, isi juga Lapor Kejadian."] },
+    "FM.08-TRS-09": { jm: "09.00–12.00", sp: "u", jaga: 1, ik: "IK.09.TRS-34 / TRS-35 / TRS-38", pd: [APD, "Isi logsheet jam 09.00 dulu. Bila bertugas sendiri, kabari Koordinator dan kembali sebelum 11.00; isi jam yang terlewat saat kembali (tulis di catatan).", "Bersihkan bak katup/stratpot, trust block, dan abutmen dari sampah, tanah, dan akar.", "Uji gerak katup sedikit buka–tutup (jangan memutus aliran utama).", "Periksa fisik jembatan pipa dan bangunan penunjang.", "Patroli sebulan sekali (Kamis minggu ke-2): isi TRS-09 dan TRS-08 (butir yang sama terisi otomatis dari form yang dikirim lebih dulu), lalu TU-27 oleh M&E."] },
+    "FM.08-TU-27": { jm: "09.00–12.00", sp: "e", ik: "IK.09.TU-21 / TU-23", pd: ["Dikerjakan bersamaan dengan patroli operator (TRS-08/TRS-09, sebulan sekali Kamis minggu ke-2) agar sekali jalan; koordinasikan dengan Koordinator Transmisi.", "Angka manometer & flow meter terisi otomatis dari TRS-08 hari itu (bila sudah dikirim); M&E cukup memeriksa fungsi/fisik alat dan membersihkannya.", "Cek panel/instrumen di titik yang punya kelistrikan (visual).", "Isi form ini setelah selesai."] },
     "FM.08-TU-02": { jm: "09.00–12.00", sp: "k", ik: "IK.09.TRS-37 / TU-04 / TU-05", pd: ["Dikerjakan petugas M&E bersama Koordinator; operator jaga cukup diberi tahu dan tetap mengisi logsheet.", "Ukur kinerja tiap pompa: debit, ampere, getaran, suhu bearing; bandingkan dengan bulan lalu.", "Test run genset dengan beban bila diizinkan Koordinator.", "Panel: pemeriksaan dan pengencangan terminal hanya oleh teknisi kompeten, panel dipadamkan dan diberi tanda.", "Isi bagian B (kerusakan) dan C (permintaan barang) bila ada."] },
     "FM.08-TU-04": { jm: "13.00–15.00", sp: "k", ik: "IK.09.TU-06 / TU-07 / TU-08", pd: ["Petugas M&E bersama Koordinator; operator BGT jaga diberi tahu sebelum mulai.", "Ukur kinerja pompa intake darurat (debit, ampere, getaran, suhu).", "Test run genset; cek panel (teknisi kompeten).", "Isi bagian B dan C bila ada."] },
     "FM.08-TRS-13": { jm: "09.00–14.00", sp: "k", ik: "IK.09.TRS-47 / TRS-39 / TU-12", pd: ["Seluruh petugas shift Pagi BGT bersama Koordinator Transmisi.", "Pelumasan ulir poros katup; pengecatan bagian yang mengelupas (cat dasar → cat akhir).", "Pengurasan reservoir HANYA bila dijadwalkan Koordinator: tutup inlet, habiskan air lewat pompa, buka wash out, sikat dinding, bilas, tutup wash out, isi bertahap.", "Pekerjaan yang belum sempat: pilih Belum/Tunda dan tulis alasannya.", "Isi bagian B dan C bila ada."] },
@@ -1160,7 +1221,7 @@
     "FM.08-TRS-06": "Bersihkan sampah bar screen Intake Darurat", "FM.08-TU-01": "Cek pompa & panaskan genset Intake",
     "FM.08-TU-24": "Bersihkan alat ukur & panaskan genset BGT 1", "FM.08-TU-03": "Cek pompa, genset & panel Intake Darurat",
     "FM.08-TRS-08": "Patroli jalur pipa & baca manometer/flow meter (bulanan)", "FM.08-TRS-09": "Bersihkan bak katup & cek air valve jalur pipa (bulanan)",
-    "FM.08-TU-28": "Bersihkan & cek alat ukur jalur pipa (bulanan)", "FM.08-TU-02": "Uji kinerja pompa & genset Intake (bulanan)",
+    "FM.08-TU-27": "Bersihkan & cek alat ukur jalur pipa (bulanan)", "FM.08-TU-02": "Uji kinerja pompa & genset Intake (bulanan)",
     "FM.08-TU-04": "Uji kinerja pompa & genset Intake Darurat (bulanan)", "FM.08-TRS-13": "Pemeliharaan berkala BGT 1: pelumasan, cat, kuras",
     "FM.08-TU-25": "Servis M&E BGT 1: bearing, panel, genset", "FM.08-TRS-10": "Perbaikan berkala jalur pipa: gasket, cat, katup",
     "FM.08-TU-26": "Kalibrasi alat ukur jalur pipa", "FM.08-TRS-07": "Pemeliharaan berkala Intake Darurat: cat, keruk, gemuk", "FM.08-TRS-15": "Tanggap darurat gangguan air baku",
@@ -1250,7 +1311,7 @@
   }
 
   var JNS = { k: "Kebersihan harian", r: "Rutin", b: "Berkala", m: "Monitoring", d: "Darurat" };
-  function cariSop(k) { var x = null; SOP.forEach(function (g) { g.f.forEach(function (f) { if (f.k === k) x = f; }); }); return x; }
+  function cariSop(k) { if (k === "FM.08-TU-28") k = "FM.08-TU-27"; var x = null; SOP.forEach(function (g) { g.f.forEach(function (f) { if (f.k === k) x = f; }); }); return x; }
   var RIW = ambil("ops_riwform", null);
   function muatRiwayat(cb) { if (!navigator.onLine) { if (cb) cb(); return; } panggil({ aksi: "riwayat_form", maks: 400 }).then(function (j) { if (j.ok) { RIW = { t: Date.now(), d: j.daftar || [] }; simpan("ops_riwform", RIW); } if (cb) cb(); }).catch(function () { if (cb) cb(); }); }
   function terakhirSop(k) { var r = (RIW ? RIW.d : []).filter(function (x) { return x.kode === k; }); antrean().forEach(function (q) { if (q.req.aksi === "kirim_form" && q.req.data.kode === k) r.push({ tanggal: q.req.data.tanggal, antre: 1 }); }); return r.reduce(function (m, x) { return !m || String(x.tanggal) >= String(m.tanggal) ? x : m; }, null); }
@@ -1330,7 +1391,15 @@
     return '<div class="agl sopk"><div class="li pr-' + peran[0] + '"><span class="agj">' + esc(jm.split("–")[0] || "—") + (jm.split("–")[1] ? "<small>–" + esc(jm.split("–")[1]) + "</small>" : "") + "</span>" +
       '<span class="agt"><b>' + esc(AKSI[f.k] || f.j) + '</b><span class="agp ' + peran[0] + '">' + esc(peran[1]) + '</span><span class="agk">' + f.k.replace("FM.08-", "") + "</span>" +
       "<small>" + (ket ? ket + " " : "") + "Kerjakan butir di bawah, lalu foto hasil dan kirim.</small></span></div></div>" +
-      '<small class="sopr">' + f.k + " · " + esc(f.j) + " · " + JNS[f.t] + " · " + esc(f.lok || f.grup || "") + "</small>";
+      '<small class="sopr">' + f.k + " · " + esc(f.j) + " · " + JNS[f.t] + " · " + esc(f.lok || f.grup || "") + "</small>" + sopDok(f);
+  }
+  // tombol dokumen resmi terkait form: formulir asli (FM), POS, dan IK yang dirujuk Panduan kerja
+  function sopDok(f) {
+    if (!POSL) { muatPosDaftar(false); return ""; }
+    var P = PAND[f.k] || {}, L = [].concat(posCari(f.k, "FM").slice(0, 1));
+    if (/^POS\./.test(P.ik || "")) L = L.concat(posCari(P.ik, "POS")); else ikKode(P.ik).forEach(function (k) { L = L.concat(posCari(k, "IK").slice(0, 1)); });
+    if (!L.length) return "";
+    return '<div class="sopdok"><small>Dokumen resmi:</small>' + L.map(function (x) { return '<button class="chip" data-posl="' + x.id + '" data-pj="' + esc(x.k + " " + x.n) + '" title="' + esc(x.n) + '">' + (x.j === "FM" ? "Formulir asli " : "") + esc(x.k.replace(/^(FM|IK|POS)\.0\d[.-]/, x.j === "IK" ? "IK " : "")) + "</button>"; }).join("") + "</div>";
   }
   function sopBuka(k) {
     var f = cariSop(k); if (!f) return;
@@ -1370,7 +1439,7 @@
   var PASANGF = {
     "FM.08-TRS-08": [{ src: "FM.08-TRS-09", map: { 2: 0, 3: 1, 4: 2, 5: 3, 6: 3, 7: 4 } }],
     "FM.08-TRS-09": [{ src: "FM.08-TRS-08", map: { 0: 2, 1: 3, 3: 5, 4: 7 } }],
-    "FM.08-TU-28": [{ src: "FM.08-TRS-08", map: { 0: 0, 1: 1 } }] };
+    "FM.08-TU-27": [{ src: "FM.08-TRS-08", map: { 0: 0, 1: 1 } }] };
   function nilaiPasang(v, f) { if (!v) return ""; if (f.t === "m") return v; return v === "nm" ? "ok" : v; }
   function sopPasang(k) {
     var aturan = PASANGF[k], f = cariSop(k); if (!aturan || !S || S.kode !== k) return;
