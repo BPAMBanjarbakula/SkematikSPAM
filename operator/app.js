@@ -83,7 +83,14 @@
   var ambil = function (k, d) { var v = ambil0(k, d); if (k === "ops_akun" && v && PRT) return { pin: v.pin, nama: PRT.nama, lokasi: PRT.lokasi, peran: "Operator", asli: v.nama, pratinjau: 1 }; return v; };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var dua = function (n) { return ("0" + n).slice(-2); };
-  var num = function (s) { if (s == null || String(s).trim() === "") return null; var n = Number(String(s).replace(",", ".")); return isFinite(n) ? n : NaN; };
+  // angka boleh ditulis 2729,80 · 2729.80 · 2.729,80 · 2,729.80 (pemisah terakhir = desimal; titik/koma lebih dari satu = pemisah ribuan)
+  var normAngka = function (s) { s = String(s).trim().replace(/\s/g, ""); var c = s.lastIndexOf(","), d = s.lastIndexOf(".");
+    if (c >= 0 && d >= 0) s = c > d ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+    else if (c >= 0) s = s.split(",").length > 2 ? s.replace(/,/g, "") : s.replace(",", ".");
+    else if (d >= 0 && s.split(".").length > 2) s = s.replace(/\./g, "");
+    return s; };
+  var num = function (s) { if (s == null || String(s).trim() === "") return null; var n = Number(normAngka(s)); return isFinite(n) ? n : NaN; };
+  var rapikanAngka = function (o) { for (var k in o) { var v = o[k]; if (typeof v === "string" && /^\s*-?[\d.,\s]+\s*$/.test(v) && /\d/.test(v)) { var n = num(v); if (n != null && !isNaN(n)) o[k] = String(n); } else if (v && typeof v === "object") rapikanAngka(v); } return o; };
   var fmt = function (n) { return n == null || n === "" ? "–" : String(n).replace(".", ","); };
   var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); };
   var isoTgl = function (d) { return d.getFullYear() + "-" + dua(d.getMonth() + 1) + "-" + dua(d.getDate()); };
@@ -502,7 +509,7 @@
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       mulaiCepat(koor) +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.8.3 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.8.4 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -831,7 +838,7 @@
         F.catatan = c;
       }
       this.disabled = true;
-      var data = JSON.parse(JSON.stringify(F)); data.jam = Number(data.jam);
+      var data = rapikanAngka(JSON.parse(JSON.stringify(F))); data.jam = Number(data.jam);
       if (LIVE && Date.now() - LIVE.t < 90 * 6e4) data.otomatis = { awlr: LIVE.awlr, dn900: LIVE.dn900, pematang: LIVE.pematang, t: LIVE.t };
       var ket = U.pendek + " " + tglIndo(F.tanggal) + " jam " + dua(F.jam) + ".00", Ukirim = U;
       (U.otoPematang ? pematangJam(F.tanggal, F.jam) : U.otoDebit ? debitIntakeJam(F.tanggal, F.jam) : Promise.resolve(null)).then(function (pm) {
@@ -946,7 +953,7 @@
     }
     kirimGenset.ok = false;
     var data = {}; Object.keys(G).forEach(function (k) { data[k] = G[k]; });
-    kirim({ aksi: "kirim_genset", data: data }, "Genset " + G.lokasi + " " + dua(G.jam) + ".00").then(function (j) {
+    rapikanAngka(data); kirim({ aksi: "kirim_genset", data: data }, "Genset " + G.lokasi + " " + dua(G.jam) + ".00").then(function (j) {
       if (!j.ok) { toast("Ditolak: " + j.err, 5000); return; }
       toast(j.antre ? "Tidak ada sinyal. Tersimpan di HP, dikirim otomatis nanti." : "Catatan genset terkirim", 3500);
       GF.forEach(function (x) { if (x[0] !== "hm") G[x[0]] = ""; }); G.jam = (G.jam + 1) % 24; if (G.jam === 7) { var tt = new Date(G.tanggal + "T00:00:00"); tt.setDate(tt.getDate() + 1); G.tanggal = isoTgl(tt); } G.ket = ""; simpan("ops_draf_genset", G); gambarGenset(); muatGenset();
