@@ -1846,6 +1846,75 @@ html.t1 .leaflet-control-attribution,html.lite .leaflet-control-attribution{back
 .perf .seg button[aria-pressed=true]{background:linear-gradient(135deg,#1c7ed6,#15aabf);color:#fff}
 .perf p{margin:8px 0 0;font-size:11px;line-height:1.45;color:var(--muted)}
 body.dark .perf{border-color:#1e3550}
+
+/* ===== Intro pembuka GeoSPAM: jaringan pipa tergambar → logo ===== */
+#gsp{--e:cubic-bezier(.22,1,.36,1);--io:cubic-bezier(.65,0,.35,1);position:fixed;inset:0;z-index:9000;display:grid;place-items:center;overflow:hidden;cursor:pointer;
+  background:radial-gradient(80% 60% at 50% 45%,#0c2a47 0%,#061526 60%,#030b15 100%);clip-path:circle(150% at 50% 50%);transition:clip-path 1s var(--io),opacity .4s .7s}
+#gsp.out{clip-path:circle(0% at 50% 50%);opacity:0;pointer-events:none}
+#gsp:before{content:"";position:absolute;inset:0;opacity:.08;background-image:linear-gradient(#7dd3fc 1px,transparent 1px),linear-gradient(90deg,#7dd3fc 1px,transparent 1px);background-size:32px 32px;
+  -webkit-mask:radial-gradient(60% 50% at 50% 50%,#000,transparent);mask:radial-gradient(60% 50% at 50% 50%,#000,transparent)}
+.gsp-net{position:absolute;width:min(860px,120vw);height:auto;animation:gspDim .9s 1.35s var(--io) forwards}
+@keyframes gspDim{to{opacity:.28;transform:scale(1.06)}}
+.gsp-net .gr{fill:none;stroke:#1c7ed6;stroke-width:5;stroke-linecap:round;opacity:.55;stroke-dasharray:260;stroke-dashoffset:260;animation:gspDraw 1s .05s var(--io) forwards}
+.gsp-net .gp{fill:none;stroke:#66d9e8;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 4px rgba(102,217,232,.7))}
+.gsp-net .p1{animation:gspDraw .6s .3s var(--io) forwards}.gsp-net .p5{stroke:#74c0fc;animation:gspDraw .5s .55s var(--io) forwards}
+.gsp-net .p2{stroke:#b197fc;animation:gspDraw .5s .8s var(--io) forwards}.gsp-net .p3{stroke:#b197fc;animation:gspDraw .5s .88s var(--io) forwards}.gsp-net .p4{stroke:#63e6be;animation:gspDraw .5s .96s var(--io) forwards}
+@keyframes gspDraw{to{stroke-dashoffset:0}}
+.gsp-net .gn{opacity:0;animation:gspNode .5s var(--e) forwards}
+.gsp-net .gn circle{fill:#061526;stroke:#e7f5ff;stroke-width:2.2}.gsp-net .gn text{font:700 7.5px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.8px;fill:#a5d8ff}
+.gsp-net .n0{animation-delay:.2s}.gsp-net .n1{animation-delay:.8s}.gsp-net .n5{animation-delay:1s}.gsp-net .n2{animation-delay:1.2s}.gsp-net .n3{animation-delay:1.28s}.gsp-net .n4{animation-delay:1.36s}
+.gsp-net .n0 circle{stroke:#63e6be}.gsp-net .n1 circle{stroke:#66d9e8;fill:#0b3a5c}
+@keyframes gspNode{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.gsp-c{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.gsp-pin{width:84px;height:84px;opacity:0;transform:translateY(-30px) scale(.7);animation:gspPin .9s 1.4s var(--e) forwards;filter:drop-shadow(0 12px 26px rgba(28,126,214,.55))}
+@keyframes gspPin{to{opacity:1;transform:none}}
+.gsp-drop{transform-origin:256px 200px;animation:gspPulse 1.2s 2.1s ease-in-out}
+@keyframes gspPulse{50%{transform:scale(.88)}}
+.gsp-wm{display:flex;flex-direction:column;align-items:center;line-height:1}
+.gsp-wm .wm1{font-size:clamp(40px,9vw,76px);opacity:0;letter-spacing:.3em;animation:gspWm 1.1s 1.6s var(--e) forwards}
+@keyframes gspWm{from{opacity:0;letter-spacing:.3em;filter:blur(8px) drop-shadow(0 0 14px rgba(77,171,247,.45))}to{opacity:1;letter-spacing:.02em;filter:drop-shadow(0 0 14px rgba(77,171,247,.45))}}
+.gsp-b{font-family:"Orbitron",sans-serif;font-weight:700;font-size:clamp(12px,2.2vw,17px);letter-spacing:.9em;margin:8px 0 0 .9em;color:#99e9f2;opacity:0;animation:gspUp .8s 1.95s var(--e) forwards}
+.gsp-s{margin-top:14px;font:600 10.5px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:2.4px;color:#74c0fc;opacity:0;animation:gspUp .8s 2.15s var(--e) forwards}
+@keyframes gspUp{from{opacity:0;transform:translateY(10px)}to{opacity:.95;transform:none}}
+html.gs-sp #intro,html.gs-sp #intro *{animation-play-state:paused!important}
+@media (max-width:600px){.gsp-net{width:150vw}.gsp-net .gn text{font-size:9px}}
+
+/* ===== Rapikan tampilan awal ===== */
+#intro .ilogo{display:flex;align-items:center;flex-wrap:nowrap;gap:0;width:fit-content;max-width:100%;box-sizing:border-box;padding:8px 14px;border-radius:16px;
+  background:rgba(4,14,28,.38);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#intro .ilogo>*{display:inline-flex;align-items:center;padding:0 14px;position:relative}
+#intro .ilogo>*:first-child{padding-left:0}#intro .ilogo>*:last-child{padding-right:0}
+#intro .ilogo>*+*:before{content:"";position:absolute;left:0;top:18%;bottom:18%;width:1px;background:rgba(255,255,255,.18)}
+#intro .ilogo img,#intro .ilogo svg{height:40px!important;width:auto}
+#intro .ilogo .ipupr{flex-direction:row;gap:7px}#intro .ilogo .ipupr img{height:40px!important}#intro .ilogo .ipupr span{font-size:9.5px;line-height:1.15;white-space:normal;max-width:44px;text-align:left}
+#intro .ilogo a.ilk img{height:34px!important}
+.icta{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.icta1{display:flex;gap:10px;flex-wrap:wrap}
+.icta1 .btn-go,.icta1 .bapp{height:48px;padding:0 24px;display:inline-flex;align-items:center;gap:8px;font-size:15px}
+.icta1 .bapp{text-decoration:none;color:#d3f9d8!important;border-color:rgba(81,207,102,.55)!important;background:rgba(64,192,87,.16)!important}
+.icta1 .bapp svg{width:17px;height:17px}
+.icta2{display:flex;gap:8px;flex-wrap:wrap}
+.icta2 .btn-tour{height:40px;padding:0 16px;font-size:13.5px;font-weight:650;gap:7px;background:rgba(4,14,28,.35)}
+.icta2 .btn-tour .i,.icta2 .btn-tour svg{width:15px;height:15px}
+.imeta{margin:12px 0 0;font-size:12px;color:rgba(208,227,245,.7)}
+.imeta a{white-space:nowrap}
+#intro .idok{margin-top:16px}
+#intro .eyebrow{margin-top:14px}
+#intro .ilogo .imark{width:auto!important;height:auto!important;margin:0!important}#intro .ilogo .imark svg{width:40px!important;height:40px!important}
+@media (max-width:600px){#intro .ibox{min-width:0;max-width:100%}#intro .ilogo .imark svg{width:28px!important;height:28px!important}}
+@media (max-width:600px){
+  #intro .ilogo{padding:7px 10px;border-radius:14px;width:100%;justify-content:space-between}
+  #intro .ilogo>*{padding:0 6px;min-width:0}#intro .ilogo img{max-width:100%}
+  #intro .ilogo img,#intro .ilogo svg,#intro .ilogo .ipupr img{height:28px!important}
+  #intro .ilogo a.ilk img{height:24px!important}
+  #intro .ilogo .ipupr span{display:none}
+  .icta,.icta1{width:100%}
+  .icta1{display:grid;grid-template-columns:1fr 1fr}
+  .icta1 .btn-go,.icta1 .bapp{justify-content:center;padding:0 10px;font-size:14px;height:46px}
+  .icta2{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .icta2 .btn-tour{justify-content:center;padding:0 8px;font-size:13px}
+  .imeta{font-size:11px}
+}
 </style>
 <script>/* kinerja adaptif: 0 = penuh, 1 = hemat (bawaan HP), 2 = ringan (HP spek rendah) */(function(){
 var d=document.documentElement,n=navigator,ls=function(k){try{return localStorage.getItem(k)}catch(e){return null}};
@@ -1868,6 +1937,34 @@ if(P<2){var l=document.createElement("link");l.rel="stylesheet";l.href="https://
 })();</script>
 </head>
 <body>
+<div id="gsp" aria-hidden="true">
+ <svg class="gsp-net" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid meet">
+  <path class="gr" d="M-10 40 C30 30 50 70 90 58 S150 20 200 34" />
+  <path class="gp p1" pathLength="1" d="M78 62 C120 90 150 96 196 128"/>
+  <path class="gp p2" pathLength="1" d="M196 128 C250 110 290 84 344 62"/>
+  <path class="gp p3" pathLength="1" d="M196 128 C236 150 280 170 330 182"/>
+  <path class="gp p4" pathLength="1" d="M196 128 C190 160 176 186 150 206"/>
+  <path class="gp p5" pathLength="1" d="M120 82 C150 70 200 58 250 40"/>
+  <g class="gn n0"><circle cx="78" cy="62" r="6"/><text x="70" y="86" text-anchor="end">BENDUNG KARANG INTAN</text></g>
+  <g class="gn n1"><circle cx="196" cy="128" r="7"/><text x="206" y="124">IPA PINUS</text></g>
+  <g class="gn n2"><circle cx="344" cy="62" r="5"/><text x="344" y="50" text-anchor="middle">INTAN BANJAR</text></g>
+  <g class="gn n3"><circle cx="330" cy="182" r="5"/><text x="330" y="200" text-anchor="middle">BERKAH BANUA</text></g>
+  <g class="gn n4"><circle cx="150" cy="206" r="5"/><text x="140" y="226" text-anchor="middle">IPA MEKARSARI</text></g>
+  <g class="gn n5"><circle cx="250" cy="40" r="5"/><text x="250" y="28" text-anchor="middle">BANDARMASIH</text></g>
+ </svg>
+ <div class="gsp-c">
+  <svg class="gsp-pin" viewBox="0 0 512 512"><defs><linearGradient id="gspPin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3bc9db"/><stop offset=".55" stop-color="#1c7ed6"/><stop offset="1" stop-color="#5f3dc4"/></linearGradient></defs>
+   <path d="M256 66c-74 0-134 58-134 132 0 98 134 222 134 222s134-124 134-222c0-74-60-132-134-132z" fill="url(#gspPin)"/>
+   <path class="gsp-drop" d="M256 112c0 0-62 70-62 112a62 62 0 0 0 124 0c0-42-62-112-62-112z" fill="#e7f5ff"/>
+   <path d="M206 236c16-12 32-12 50 0s34 12 50 0" fill="none" stroke="#1c7ed6" stroke-width="10" stroke-linecap="round"/></svg>
+  <div class="gsp-wm"><span class="wm1">GeoSPAM</span><span class="gsp-b">BAKULA</span></div>
+  <div class="gsp-s">WEBGIS SPAM REGIONAL BANJARBAKULA</div>
+ </div>
+</div>
+<script>(function(){var el=document.getElementById("gsp");if(!el)return;var H=document.documentElement;
+try{if(sessionStorage.getItem("gs_sp")||matchMedia("(prefers-reduced-motion: reduce)").matches||/[?&](embed|kiosk)/.test(location.search)){el.remove();return;}sessionStorage.setItem("gs_sp","1");}catch(e){}
+H.classList.add("gs-sp");var t0=Date.now(),d=0,go=function(){if(d)return;d=1;setTimeout(function(){requestAnimationFrame(function(){el.classList.add("out");H.classList.remove("gs-sp");setTimeout(function(){el.remove();},900);});},Math.max(0,2900-(Date.now()-t0)));};
+el.addEventListener("click",function(){t0=0;go();});window.addEventListener("load",go);setTimeout(go,5000);})();</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
 <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12z" fill="currentColor" stroke="none"/></symbol>
 <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" fill="currentColor" stroke="none"/></symbol>
@@ -1939,10 +2036,11 @@ if(P<2){var l=document.createElement("link");l.rel="stylesheet";l.href="https://
   <path d="M206 236c16-12 32-12 50 0s34 12 50 0" fill="none" stroke="#1c7ed6" stroke-width="10" stroke-linecap="round"/>
   <path d="M214 262c14-10 28-10 42 0s28 10 42 0" fill="none" stroke="#3bc9db" stroke-width="8" stroke-linecap="round"/>
   <circle cx="300" cy="170" r="11" fill="#ff6b6b" stroke="#fff" stroke-width="4"/>
-</svg></span><a class="ilk" href="https://drive.google.com/drive/folders/1AWSX0x83XyMifdRt04RT2q0KlU5cwLwL" target="_blank" rel="noopener" title="Dokumen RPAM BPAM Banjarbakula"><img src="operator/rpam-logo-gelap.png" alt="RPAM"></a><a class="ilk" href="https://drive.google.com/drive/folders/1h5hByIYkzxPKKkF-3LpDdZRYqLOfIjTY" target="_blank" rel="noopener" title="Laporan bulanan OPS Bakula"><img src="operator/ops-bakula-logo-gelap.png" alt="OPS Bakula"></a><div class="eyebrow">UPTD BPAM Banjarbakula · Dinas PUPR Prov. Kalimantan Selatan</div></div>
+</svg></span><a class="ilk" href="https://drive.google.com/drive/folders/1AWSX0x83XyMifdRt04RT2q0KlU5cwLwL" target="_blank" rel="noopener" title="Dokumen RPAM BPAM Banjarbakula"><img src="operator/rpam-logo-gelap.png" alt="RPAM"></a><a class="ilk" href="https://drive.google.com/drive/folders/1h5hByIYkzxPKKkF-3LpDdZRYqLOfIjTY" target="_blank" rel="noopener" title="Laporan bulanan OPS Bakula"><img src="operator/ops-bakula-logo-gelap.png" alt="OPS Bakula"></a></div><div class="eyebrow">UPTD BPAM Banjarbakula · Dinas PUPR Prov. Kalimantan Selatan</div>
     <h2 id="iTitle" class="wm"><span class="wm1 w">GeoSPAM</span><span class="wm2row w"><span class="wm2">BAKULA</span><i></i></span></h2>
     <p class="lead"><b style="color:#fff">WebGIS Jaringan Perpipaan SPAM Regional Banjarbakula.</b> Air baku dari Bendung Karang Intan disalurkan ke PTAM Bandarmasih dan PTAM Intan Banjar, serta diolah di IPA Pinus menjadi air curah untuk PTAM Intan Banjar dan PTAM Berkah Banua. Dalam satu peta interaktif.</p>
-    <div class="icta"><button class="btn-go" id="btnGo">Jelajahi peta →</button><button class="btn-tour" id="btnTourI"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Tur jaringan</button><button class="btn-tour b3" id="btn3dI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4z"/><path d="m4 7.4 8 4.6 8-4.6M12 12v9.2"/></svg>Mode 3D<em>baru</em></button><button class="btn-tour" id="btnRmI"><svg class="i" aria-hidden="true"><use href="#i-route"/></svg>Peta jalan</button><button class="btn-tour" id="btnSkI"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>Skematik</button><span class="ifoot">WebGIS Tahap 1 · data jaringan BPAM 2023–2026 · elevasi DEMNAS BIG · <a href="KTI_Ade_Nafis_Prawira_geoSPAM.pdf" target="_blank" rel="noopener" style="color:#99e9f2"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg> baca KTI</a></span><a class="btn-tour bapp" href="unduh.html" style="text-decoration:none;border-color:rgba(81,207,102,.6);background:rgba(64,192,87,.18)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="16" height="16" style="margin-right:6px;vertical-align:-3px"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7m-3-3 3 3 3-3"/></svg>Unduh aplikasi</a></div>
+    <div class="icta"><div class="icta1"><button class="btn-go" id="btnGo">Jelajahi peta →</button><a class="btn-tour bapp" href="unduh.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="16" height="16"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7m-3-3 3 3 3-3"/></svg>Unduh aplikasi</a></div><div class="icta2"><button class="btn-tour" id="btnTourI"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Tur jaringan</button><button class="btn-tour b3" id="btn3dI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4z"/><path d="m4 7.4 8 4.6 8-4.6M12 12v9.2"/></svg>Mode 3D<em>baru</em></button><button class="btn-tour" id="btnRmI"><svg class="i" aria-hidden="true"><use href="#i-route"/></svg>Peta jalan</button><button class="btn-tour" id="btnSkI"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>Skematik</button></div></div>
+    <p class="imeta">WebGIS Tahap 1 · data jaringan BPAM 2023–2026 · elevasi DEMNAS BIG · <a href="KTI_Ade_Nafis_Prawira_geoSPAM.pdf" target="_blank" rel="noopener" style="color:#99e9f2"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg> baca KTI</a></p>
     <div class="idok"><a href="https://drive.google.com/drive/folders/1AWSX0x83XyMifdRt04RT2q0KlU5cwLwL" target="_blank" rel="noopener"><span class="lg"><img src="operator/rpam-logo-gelap.png" alt="RPAM"></span><span><b>Dokumen RPAM</b><small>Rencana Pengamanan Air Minum</small></span></a><a href="https://drive.google.com/drive/folders/1h5hByIYkzxPKKkF-3LpDdZRYqLOfIjTY" target="_blank" rel="noopener"><span class="lg"><img src="operator/ops-bakula-logo-gelap.png" alt="OPS Bakula"></span><span><b>Laporan OPS Bakula</b><small>Laporan bulanan operasi &amp; pemeliharaan</small></span></a></div>
     <div class="ianl"><div class="ianlh">Analisa air baku</div><div class="ianlg">
       <button data-anl="h"><span class="ic" style="--c:#1c7ed6"><svg class="i" aria-hidden="true"><use href="#i-drop"/></svg></span><b>Hidrologi</b><span id="ianH">Tinggi air bendung &amp; hujan · live</span></button>
