@@ -517,3 +517,4 @@ html[data-tema="terang"] .login .lops{filter:none}
 /* kotak tugas bulanan (fleksibel) */
 .agbl{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}.agbh{margin:0 0 6px}.agbh b{display:block;font-size:14px}.agbh small{color:var(--mut);font-size:12px}
 .agbl .agj{font-size:16px;font-weight:800;color:var(--mut)}.agbl li.done .agj{color:#2f9e44}
+.agbl.sv .agj{color:#e8590c}.agbl.sv{border-top-color:#f08c00}
