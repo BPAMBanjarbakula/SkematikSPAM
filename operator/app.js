@@ -379,7 +379,7 @@
       qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + qtile("pos", I.doc, "Daftar SOP", "POS transmisi & distribusi", "c3") + qtile("petunjuk", I.info, "Petunjuk", "Cara memakai aplikasi", "c0") + "</div>" +
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v6.6 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v6.7 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -1259,6 +1259,17 @@
     if (!JAD || Date.now() - JAD.t > 30 * 6e4) muatJadwal(function () { if ($(".ptab")) sopMenu(); });
   }
   var S = null;
+  // kepala form: sama seperti baris agenda (jam · apa yang dikerjakan · giliran · kode), nama resmi FM di bawahnya
+  function sopKepala(f) {
+    var P = PAND[f.k] || {}, jm = P.jm || "", w = siapaSop(f, S && S.tanggal), akun = ambil("ops_akun", null) || {};
+    var saya = samaNama(w.utama, akun.nama), jaga = samaNama(w.jaga, akun.nama);
+    var peran = P.sp === "d" ? ["sama", "Petugas yang bertugas"] : P.sp === "k" ? ["sama", "Bersama Koordinator"] : saya ? ["saya", "Giliran Anda"] : jaga ? ["jaga", "Anda jaga pos"] : w.utama ? ["rekan", "Giliran " + panggilan(w.utama)] : f.tim === "me" ? ["saya", "Petugas M&E"] : ["sama", "Petugas shift ini"];
+    var ket = saya && w.jaga ? "Rekan " + esc(w.jaga) + " jaga pos selama Anda di lapangan." : saya && (w.bantu || []).length ? "Bagi pekerjaannya dengan " + esc(w.bantu.join(", ")) + "." : !saya && w.utama && P.sp !== "k" ? "Anda mengisi bila " + esc(panggilan(w.utama)) + " berhalangan (tulis alasannya di catatan)." : "";
+    return '<div class="agl sopk"><div class="li pr-' + peran[0] + '"><span class="agj">' + esc(jm.split("–")[0] || "—") + (jm.split("–")[1] ? "<small>–" + esc(jm.split("–")[1]) + "</small>" : "") + "</span>" +
+      '<span class="agt"><b>' + esc(AKSI[f.k] || f.j) + '</b><span class="agp ' + peran[0] + '">' + esc(peran[1]) + '</span><span class="agk">' + f.k.replace("FM.08-", "") + "</span>" +
+      "<small>" + (ket ? ket + " " : "") + "Kerjakan butir di bawah, lalu foto hasil dan kirim.</small></span></div></div>" +
+      '<small class="sopr">' + f.k + " · " + esc(f.j) + " · " + JNS[f.t] + " · " + esc(f.lok || f.grup || "") + "</small>";
+  }
   function sopBuka(k) {
     var f = cariSop(k); if (!f) return;
     var d = new Date(), akun = ambil("ops_akun", null) || {};
@@ -1267,7 +1278,7 @@
     var opsi = f.t === "k" ? [["ok", "Sudah"], ["no", "Belum / kendala"]] : f.t === "r" ? [["ok", "Ya / Baik"], ["no", "Tidak / Rusak"]] : f.t === "m" ? [["ok", "Baik"], ["nm", "Normal"], ["no", "Rusak"]] : f.t === "d" ? [["ok", "Ya"], ["no", "Tidak"]] : [["ok", "Selesai"], ["no", "Belum / Tunda"]];
     var item = function (pre, i, teks, op, ph) { var v = S[pre][i] || ""; return '<div class="sitem' + (v ? " v-" + v : "") + '" data-pre="' + pre + '" data-i="' + i + '"><div class="sit"><span>' + (pre === "a" && f.no ? f.no[i] : i + 1) + "</span>" + esc(teks) + '</div><div class="sop-seg">' +
       op.map(function (o) { return '<button type="button" data-v="' + o[0] + '" class="' + (v === o[0] ? "on" : "") + '">' + o[1] + "</button>"; }).join("") + '</div><input class="sket" data-k="' + pre + "k" + '" data-i="' + i + '" placeholder="' + esc(ph) + '" value="' + esc((S[pre + "k"] || {})[i] || "") + '">' + (pre === "a" && adaButir(k) ? fotoMini(k, i) : "") + "</div>"; };
-    var h = '<button class="back" data-act="sop">‹ Form SOP</button><div class="sophd"><span class="sk">' + f.k + "</span><h2>" + esc(f.j) + "</h2><small>" + JNS[f.t] + " · " + TIM[f.tim] + " · " + esc(f.lok || "lokasi diisi di bawah") + "</small></div>" + panduanHtml(f) + (S.dari ? '<div class="note">Butir yang sama sudah terisi dari ' + esc(S.dari) + ' hari ini, jadi tidak diperiksa dua kali. Ubah bila kondisinya berbeda.</div>' : "") + (f.tugas ? '<div class="note bl">' + esc(f.tugas) + "</div>" : "") +
+    var h = '<button class="back" data-act="sop">‹ Form SOP</button><div class="sophd">' + sopKepala(f) + "</div>" + panduanHtml(f) + (S.dari ? '<div class="note">Butir yang sama sudah terisi dari ' + esc(S.dari) + ' hari ini, jadi tidak diperiksa dua kali. Ubah bila kondisinya berbeda.</div>' : "") + (f.tugas ? '<div class="note bl">' + esc(f.tugas) + "</div>" : "") +
       '<div class="card"><div class="grid"><label class="f">Hari/Tanggal<input type="date" id="sTgl" value="' + S.tanggal + '"></label><label class="f">Waktu shift<select id="sShift">' + ["Pagi", "Siang", "Malam"].map(function (x) { return "<option" + (S.shift === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select></label></div>" +
       '<p class="muted" style="margin-top:8px">Petugas: <b>' + esc(akun.nama || "") + "</b> · Lokasi: <b>" + esc(f.lok || "lihat isian lokasi gangguan") + "</b></p></div>";
     if (f.t === "d") h += '<div class="card"><label class="f">Lokasi gangguan<input id="sLokD" inputmode="text" value="' + esc(S.lokasiD) + '" placeholder="mis. pipa GRP km 3,2 / Intake Karang Intan"></label>' +
