@@ -543,7 +543,7 @@ function ujiLaporanBulanLalu() { var d = new Date(); d.setDate(1); d.setMonth(d.
 function lbJadwal(f, bln, hariIni) {
   if (f.p === 'I') return null;
   var y = +bln.slice(0, 4), m = +bln.slice(5) - 1, akhir = new Date(y, m + 1, 0).getDate(), dua = function (n) { return ('0' + n).slice(-2); };
-  if (f.p === 'B') { var a = bln + '-' + dua(LB_MG[f.x][0]), b = bln + '-' + dua(Math.min(LB_MG[f.x][1], akhir)); return b < LB.mulai || a > hariIni ? 0 : 1; }
+  if (f.p === 'B') return (bln + '-' + dua(akhir)) < LB.mulai || (bln + '-01') > hariIni ? 0 : 1;   // bulanan: hari bebas, cukup sekali dalam bulan
   var n = 0;
   for (var dd = 1; dd <= akhir; dd++) { var t = bln + '-' + dua(dd); if (t < LB.mulai || t >= hariIni) continue;
     if (f.p === 'H' || (f.p === 'M' && ((new Date(y, m, dd).getDay() + 6) % 7) + 1 === f.x)) n++; }

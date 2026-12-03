@@ -514,3 +514,6 @@ html[data-tema="terang"] .login .lops{filter:none}
 .posov{position:fixed;inset:0;z-index:5000;background:var(--bg,#0b1720);display:flex;flex-direction:column}
 .posovh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--line)}.posovh b{font-size:14px;line-height:1.3}.posovh .btn{width:auto;margin:0;flex:none}
 .posovb{flex:1;overflow:auto;padding:12px 12px calc(16px + env(safe-area-inset-bottom))}
+/* kotak tugas bulanan (fleksibel) */
+.agbl{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}.agbh{margin:0 0 6px}.agbh b{display:block;font-size:14px}.agbh small{color:var(--mut);font-size:12px}
+.agbl .agj{font-size:16px;font-weight:800;color:var(--mut)}.agbl li.done .agj{color:#2f9e44}
