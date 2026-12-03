@@ -493,3 +493,8 @@ html,body{overscroll-behavior-x:none}
 .mulai .mh{display:flex;align-items:center;justify-content:space-between;gap:8px}.mulai .mh h3{margin:0}.mulai .mh .btn{width:auto;margin:0}
 .mulai ol{margin:10px 0 0;padding-left:20px}.mulai li{margin:8px 0}.mulai li b{display:block;font-size:14.5px}.mulai li small{display:block;color:var(--mut);font-size:12.5px;margin-top:1px}
 .jdw tr.unit-saya td:first-child{color:var(--ac,#3bc9db);font-weight:800}.jdw td small{display:block;font-size:10.5px;color:var(--mut);font-weight:500}
+/* logo transparan tanpa latar putih, ikut tema */
+html[data-tema="terang"] .lt-g,html:not([data-tema="terang"]) .lt-t{display:none!important}
+.login .lops{width:min(250px,76%);border-radius:0;box-shadow:none;margin:4px auto 10px;filter:drop-shadow(0 3px 10px rgba(0,0,0,.25))}
+.duo .dl{flex:0 1 150px;min-width:0;display:flex;align-items:center;justify-content:center}.duo .dl img{width:100%;height:auto;max-height:46px;object-fit:contain;border-radius:0;box-shadow:none}
+html[data-tema="terang"] .login .lops{filter:none}

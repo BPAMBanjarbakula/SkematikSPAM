@@ -145,7 +145,7 @@
   function layarMasuk() {
     $("#sub").textContent = "Logsheet operator SPAM";
     var pin = "";
-    app.innerHTML = '<div class="card login"><img src="ops-bakula-logo.png" alt="OPS Bakula" class="lops"><h2 class="sr">OPS Bakula</h2><p class="muted">Logsheet & pemeliharaan operator SPAM Regional Banjarbakula</p><p class="lsub">Masukkan PIN Anda</p>' +
+    app.innerHTML = '<div class="card login">' + lgTema("ops-bakula-logo", "OPS Bakula", "lops") + '<h2 class="sr">OPS Bakula</h2><p class="muted">Logsheet & pemeliharaan operator SPAM Regional Banjarbakula</p><p class="lsub">Masukkan PIN Anda</p>' +
       '<div class="pin" id="dots"></div><div class="pad" id="pad"></div><p class="muted" id="pesan" style="margin-top:14px"></p></div>' +
       '<p class="muted" style="text-align:center">PIN diberikan oleh koordinator. Lupa PIN? Hubungi koordinator.</p>' + duoLogo() +
       '<div class="row" style="justify-content:center;gap:8px;margin-top:12px"><button class="btn sec sm" data-act="petunjuk">Petunjuk</button><button class="btn sec sm" data-act="unduh">Pasang di HP</button></div>';
@@ -1648,8 +1648,10 @@
 
   // ---------- promosi GeoSPAM ----------
   var GEOSPAM = "https://geospambakula.netlify.app/";
+  // logo transparan: versi teks putih untuk tema gelap, warna asli untuk tema terang
+  function lgTema(n, alt, cls) { cls = cls ? cls + " " : ""; return '<img src="' + n + '-gelap.png" alt="' + alt + '" class="' + cls + 'lt-g"><img src="' + n + '-terang.png" alt="" aria-hidden="true" class="' + cls + 'lt-t">'; }
   function duoLogo() { // logo OPS Bakula berdampingan dengan RPAM dan GeoSPAM (seperti cover RPAM)
-    return '<div class="duo"><img src="ops-bakula-logo.png" alt="OPS Bakula"><i></i><img src="rpam-logo-kecil.png" alt="RPAM BPAM Banjarbakula"><i></i><a href="' + GEOSPAM + '" target="_blank" rel="noopener"><img src="geospam-logo-kecil.png" alt="GeoSPAM Bakula"></a></div>'; }
+    return '<div class="duo"><span class="dl">' + lgTema("ops-bakula-logo", "OPS Bakula") + '</span><i></i><span class="dl">' + lgTema("rpam-logo", "RPAM BPAM Banjarbakula") + '</span><i></i><a href="' + GEOSPAM + '" target="_blank" rel="noopener"><img src="geospam-logo-kecil.png" alt="GeoSPAM Bakula"></a></div>'; }
   function promoHtml() {
     return '<a class="promo" href="' + GEOSPAM + '" target="_blank" rel="noopener">' +
       '<img class="shot" src="geospam_promo.jpg" alt="Tampilan GeoSPAM Bakula" loading="lazy">' +
