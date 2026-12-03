@@ -518,3 +518,37 @@ html[data-tema="terang"] .login .lops{filter:none}
 .agbl{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}.agbh{margin:0 0 6px}.agbh b{display:block;font-size:14px}.agbh small{color:var(--mut);font-size:12px}
 .agbl .agj{font-size:16px;font-weight:800;color:var(--mut)}.agbl li.done .agj{color:#2f9e44}
 .agbl.sv .agj{color:#e8590c}.agbl.sv{border-top-color:#f08c00}
+
+/* ---- Intro: roda katup membuka, tetes terisi air, pena logsheet menggambar debit ---- */
+.intro{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;overflow:hidden;
+  background:#0a1b2e;color:#FBF6EE;transition:transform .65s cubic-bezier(.7,0,.2,1),opacity .65s;will-change:transform}
+html[data-tema=terang] .intro{background:#FBF6EE;color:#0b2540}
+.intro.out{transform:translateY(-104%)}
+.intro::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:10px;background:repeating-linear-gradient(90deg,transparent 0 10px,rgba(255,107,26,.55) 10px 12px);opacity:.6}
+.in-grid{position:absolute;inset:0;opacity:.07;background-image:linear-gradient(currentColor 1px,transparent 1px),linear-gradient(90deg,currentColor 1px,transparent 1px);background-size:24px 24px;
+  -webkit-mask:radial-gradient(70% 55% at 50% 48%,#000,transparent);mask:radial-gradient(70% 55% at 50% 48%,#000,transparent)}
+.in-mark{position:relative;display:flex;align-items:center;gap:2px}
+.in-wheel{width:92px;height:92px;overflow:visible}
+.in-rot{transform-origin:0 0;animation:inTurn 1.15s cubic-bezier(.25,.9,.25,1) both}
+@keyframes inTurn{0%{transform:rotate(-260deg) scale(.6);opacity:0}25%{opacity:1}100%{transform:rotate(0) scale(1)}}
+.in-dropbg{fill:rgba(251,246,238,.10)}html[data-tema=terang] .in-dropbg{fill:rgba(11,37,64,.07)}
+.in-dropln{stroke:#FBF6EE;stroke-width:3;opacity:.5}html[data-tema=terang] .in-dropln{stroke:#0b2540;opacity:.25}
+.in-water{animation:inFill 1.1s .55s cubic-bezier(.3,.7,.3,1) both}
+@keyframes inFill{0%{transform:translateY(48px)}100%{transform:translateY(-44px)}}
+.in-wave{fill:#3ea6ff;animation:inWave 1.1s linear infinite}html[data-tema=terang] .in-wave{fill:#1c7fd6}
+@keyframes inWave{to{transform:translateX(-44px)}}
+.in-word{font-size:46px;font-weight:800;letter-spacing:-1.5px;line-height:1;white-space:nowrap;
+  clip-path:inset(0 100% 0 0);animation:inWord .7s 1s cubic-bezier(.2,.8,.2,1) both}
+.in-word .ps{color:#FF6B1A}.in-word .bk{margin-left:2px}
+@keyframes inWord{to{clip-path:inset(0 0 0 0)}}
+.in-chart{position:relative;width:min(280px,76vw);opacity:0;animation:inUp .5s .9s ease-out both}
+.in-chart svg{display:block;width:100%;height:60px;border-top:1px solid rgba(127,150,175,.35);border-bottom:1px solid rgba(127,150,175,.35);
+  background:repeating-linear-gradient(90deg,rgba(127,150,175,.22) 0 1px,transparent 1px 35px),repeating-linear-gradient(0deg,rgba(127,150,175,.12) 0 1px,transparent 1px 12px)}
+.in-trace{fill:none;stroke:#FF6B1A;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1;animation:inDraw 1.15s 1.05s cubic-bezier(.4,0,.2,1) both}
+@keyframes inDraw{to{stroke-dashoffset:0}}
+.in-hrs{display:flex;justify-content:space-between;margin-top:4px;font:600 10px/1 ui-monospace,Menlo,Consolas,monospace;opacity:.55;letter-spacing:.5px}
+.in-shift{font:500 12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:1.2px;opacity:0;animation:inUp .5s 1.35s ease-out both}
+.in-shift b{color:#FF6B1A;font-weight:800}
+.in-foot{position:absolute;bottom:max(26px,env(safe-area-inset-bottom));font-size:10.5px;font-weight:700;letter-spacing:3px;opacity:0;animation:inFoot .6s 1.5s both}
+@keyframes inUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes inFoot{to{opacity:.45}}
