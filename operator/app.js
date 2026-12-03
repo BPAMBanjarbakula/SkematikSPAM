@@ -227,7 +227,7 @@
       (badge ? ' <em class="bdg">' + badge + "</em>" : "") + "</b><small>" + ket + "</small></span></button>";
   }
   // ---------- jadwal shift (tab Jadwal_Shift) ----------
-  var JAD = ambil("ops_jadwal", null), KODE = { P: "Pagi", S: "Siang", M: "Malam", X: "Libur" }, UNAMA = { intake: "Intake", bgt: "BGT 1", darurat: "Intake Darurat", me: "M&E", dst: "Distribusi" };
+  var JAD = ambil("ops_jadwal", null), KODE = { P: "Pagi", S: "Siang", M: "Malam", X: "Libur" }, UNAMA = { intake: "Intake", bgt: "BGT 1", darurat: "Intake Darurat", me: "M&E", dst: "Distribusi", pro: "Produksi" };
   function tglPlus(s, n) { var d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
   function muatJadwal(cb) {
     if (!navigator.onLine) { if (cb) cb(); return; }
@@ -318,7 +318,7 @@
     return '<button class="pdi" data-pos="' + x.id + '" data-pj="' + esc((x.k ? x.k + " " : "") + x.n) + '"><span class="pjn j-' + x.j + '">' + JNSD[x.j] + '</span><span class="pdt"><b>' + esc(x.n) + "</b><small>" + esc(x.k) + '</small></span><span class="sa">›</span></button>';
   }
   function posMenu() {
-    if (!PST.b) PST.b = timSaya() === "me" ? "TU" : timSaya() === "dst" ? "DST" : "TRS";
+    if (!PST.b) PST.b = timSaya() === "me" ? "TU" : timSaya() === "dst" ? "DST" : timSaya() === "pro" ? "PRO" : "TRS";
     var h = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Daftar SOP (POS)</h2>' +
       '<p class="muted" style="margin:-4px 0 10px">Paket Prosedur Operasional Standar BPAM Banjarbakula 2026: naskah <b>POS</b>, <b>diagram alur</b>, <b>Instruksi Kerja (IK)</b>, dan <b>Formulir (FM)</b> asli. Dokumen yang sudah dibuka tersimpan di HP dan bisa dibaca tanpa sinyal.</p>';
     if (!POSL) {
@@ -473,11 +473,11 @@
       genset: qtile("genset", I.genset, "Genset", "Saat genset jalan", "c3"),
       darurat: DARURAT_AKTIF ? qtile("darurat", I.intake, "Intake Darurat", "Saat dioperasikan", "c4", "Siaga") : ""
     };
-    var diMe = timSaya() === "me", diDst = timSaya() === "dst";
-    var urut = diDst ? [] : diMe ? ["genset", "intake", "bgt"] : diBgt ? ["bgt", "genset"] : diInt ? ["intake", "genset", "darurat"] : ["intake", "bgt", "genset", "darurat"];
+    var diMe = timSaya() === "me", diDst = timSaya() === "dst", diPro = timSaya() === "pro";
+    var urut = diDst || diPro ? [] : diMe ? ["genset", "intake", "bgt"] : diBgt ? ["bgt", "genset"] : diInt ? ["intake", "genset", "darurat"] : ["intake", "bgt", "genset", "darurat"];
     var koor = bolehVerif();
     app.innerHTML = '<section class="hero"><small>' + ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][now.getDay()] + ", " + tglIndo(isoTgl(now)) + " · pukul " + dua(jam) + "." + dua(now.getMinutes()) + "</small><h2>" + sapa + ", " + esc(panggilan(akun.nama)) + "</h2>" +
-      (diDst ? '<p>Form pemeliharaan reservoir & jaringan distribusi, serta pembacaan master meter off-taker.</p><button class="btn hb" data-act="sop">Buka form Distribusi ›</button>' : diMe ? heroMe(koor) :
+      (diPro ? '<p>Form pemeliharaan IPA, instalasi desinfeksi gas klor, dan pengolahan lumpur, serta penerimaan bahan kimia.</p><button class="btn hb" data-act="sop">Buka form Produksi ›</button>' : diDst ? '<p>Form pemeliharaan reservoir & jaringan distribusi, serta pembacaan master meter off-taker.</p><button class="btn hb" data-act="sop">Buka form Distribusi ›</button>' : diMe ? heroMe(koor) :
         koor ? "<p>Pantau logsheet operator, verifikasi harian, dan form SOP dari satu tempat.</p>" : heroOperator(utama, jam)) + "</section>" +
       (akun.pratinjau ? '<div class="note bl prtb"><span><b>Mode pratinjau</b> · Anda (' + esc(akun.asli) + ') melihat aplikasi sebagai <b>' + esc(akun.nama) + '</b>. Data tidak bisa dikirim.</span><button class="btn sm" data-act="prtKeluar">Keluar pratinjau</button></div>' : "") +
       '<div id="infoAntrean">' + infoAntreanHtml() + '</div><div id="agBox">' + agendaHtml() + "</div>" +
@@ -492,7 +492,7 @@
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       mulaiCepat(koor) +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.6.1 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.7 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -1138,6 +1138,28 @@
       { k: "FM.08-TU-09", p: "I", tim: "me", j: "Pemeliharaan Berkala Mekanikal & Elektrikal", t: "b", me: 1,
         a: ["Sistem Pengkabelan: ganti kabel rusak/terkelupas/lama & rapikan instalasi", "Pompa: periksa/ganti bantalan, motor, poros kopling, tahanan isolasi & gasket", "Pompa: beri pelumas bagian aus, cek impeler, overhaul & cat pompa", "Alat Pengaduk: perbaikan dinamo & beri pelumas pada bagian yang mudah aus", "Genset: ganti oli mesin, air radiator, timing belt, servis/perbaikan dinamo/mesin", "Panel Kontrol: cek sambungan kabel, ukur tahanan isolasi, cat ulang rumah panel", "Panel Kontrol: periksa/ganti komponen (lampu indikator, sakelar, voltmeter, ampermeter, relay, MCB)"],
         b: ["Pengkabelan / Terminal", "Pompa / Unit Pumping", "Dinamo / Motor Listrik", "Panel Kontrol Listrik"], c: "Barang / Suku Cadang / BBM (oli, pelumas, filter, solar, sparepart ME)" }] },
+    { g: "Produksi", lok: "Instalasi Pengolahan Air (IPA)", ic: "tank", f: [
+      { k: "FM.08-PRO-04", kd: "FM.08.PRO-04", p: "M", tim: "pro", sh: "P", hr: 1, j: "Pemeliharaan Rutin Instalasi Pengolahan Air", t: "r", oleh: "Koordinator Produksi", tahu: "Kepala Seksi Produksi", lok: "Instalasi Pengolahan Air (IPA)",
+        a: ["Membersihkan unit pembubuh bahan kimia dan bak pengaduk kimia", "Memeriksa pipa penyalur koagulasi & kondisi kerja katup", "Flokulasi: membersihkan bak, busa/lumut yang mengapung, & pelihara katup lumpur", "Sedimentasi: membersihkan bak pengendap & memastikan kedudukan gutter", "Filtrasi & Reservoir: membersihkan bak filter, media, & jaga dari kebocoran reservoir"] },
+      { k: "FM.08-PRO-06", kd: "FM.08.PRO-06", p: "M", tim: "pro", sh: "P", hr: 2, j: "Monitoring Rutin Pemeliharaan Instalasi Desinfeksi (Gas Klor)", t: "r", oleh: "Koordinator Produksi", tahu: "Kepala Seksi Produksi", lok: "Instalasi Desinfeksi (Ruang Klorinasi)",
+        a: ["Sirkulasi udara: menghidupkan exhaust fan sebelum mulai pekerjaan", "Deteksi kebocoran gas klor: periksa katup tabung, header, chlorinator dengan larutan amonia (NH3) — Ya/Baik = aman/negatif", "Kebersihan fisik: membersihkan chlorinator, tabung gas klor, timbangan silinder, & lantai", "Chlorinator & rotameter: memeriksa rotameter dari kerak/kristalisasi klorin"] },
+      { k: "FM.08-PRO-09", kd: "FM.08.PRO-09", p: "M", tim: "pro", sh: "P", hr: 3, j: "Pengoperasian & Penanganan Lumpur", t: "m", oleh: "Koordinator Produksi", tahu: "Kepala Seksi Produksi", lok: "Unit Pengolahan Lumpur (Bak Pengumpul, Thickening, Dewatering)",
+        a: ["Persiapan peralatan, perlengkapan ME, & perpipaan lumpur", "Pengaliran limbah lumpur IPA dari sedimentasi ke bak pengumpul", "Pengoperasian proses penebalan lumpur (thickening)", "Pengoperasian unit pengeringan lumpur (dewatering)", "Kualitas efluen air buangan (pH, kekeruhan) — tulis hasil ukur", "Kuantitas/volume efluen yang keluar dari dewatering — tulis hasil ukur", "Total volume lumpur basah yang dihasilkan (m³) — tulis hasil hitung", "Visual & kondisi fisik lumpur; kadar air 10–20% bila diangkat — tulis kadar air"] },
+      { k: "FM.08-PRO-10", kd: "FM.08.PRO-10", p: "M", tim: "pro", sh: "P", hr: 4, j: "Pemeliharaan Rutin Pengolahan dan Penanganan Lumpur", t: "r", oleh: "Koordinator Produksi", tahu: "Kepala Seksi Produksi", lok: "Unit Pengolahan Lumpur (Sludge Treatment)",
+        a: ["Saluran pipa & pembuangan lumpur: membersihkan kotoran di saluran & lingkungan sekitar", "Unit thickening (pemekatan): membersihkan bak pemekatan", "Unit dewatering (penghilangan air): membersihkan bak dewatering"] },
+      { k: "FM.08-PRO-03", kd: "FM.08.PRO-03", p: "B", tim: "pro", sh: "P", j: "Pemeliharaan Berkala Instalasi Pengolahan Air", t: "b", oleh: "Koordinator Produksi", tahu: "Kepala Seksi Produksi", lok: "Instalasi Pengolahan Air (IPA)",
+        a: ["Memberi pelumas pada katup pembuangan lumpur & pintu air", "Membersihkan, menata plat settler sedimentasi, & membersihkan ruang lumpur", "Memelihara kondisi media filter & memeriksa aliran under drain", "Mengecat bak pengolahan, pintu, perlengkapan sipil & memperbaiki kerusakan"],
+        b: ["Bak Pengaduk / Koagulasi", "Bak Flokulasi / Sedimentasi", "Bak Filter / Reservoir", "Pipa & Aksesoris Sipil"], c: "Barang / Material (misal: cat, media filter, pelumas)" },
+      { k: "FM.08-PRO-07", kd: "FM.08.PRO-07", p: "B", tim: "pro", sh: "P", j: "Monitoring Berkala Pemeliharaan Instalasi Desinfeksi (Gas Klor)", t: "b", oleh: "Koordinator Produksi", tahu: "Kepala Seksi Produksi", lok: "Instalasi Desinfeksi (Ruang Klorinasi)",
+        a: ["Gasket tabung: periksa & ganti paking/seal timah (lead gasket) atau teflon setiap ganti silinder", "Strainer & injektor: bersihkan strainer pada jalur chlorinator & nozzle injektor", "Pengecatan antikarat (epoxy): fasilitas bangunan, dudukan tabung, katup baja, pipa besi"],
+        b: ["Tabung Silinder & Struktur (karat, katup macet, retak)", "Saluran Vakum / Rotameter (bocor, kaca retak, injektor)"], c: "Barang / Material (misal: lead gasket, teflon, cat epoxy)" },
+      { k: "FM.08-PRO-11", kd: "FM.08.PRO-11", p: "B", tim: "pro", sh: "P", j: "Pemeliharaan Berkala Pengolahan dan Penanganan Lumpur", t: "b", oleh: "Koordinator Produksi", tahu: "Kepala Seksi Produksi", lok: "Unit Pengolahan Lumpur (Sludge Treatment)",
+        a: ["Saluran pipa: membersihkan bak lumpur", "Unit thickening: bersihkan pipa lumpur pekat ke bak dewatering, periksa bangunan & cat bak pemekatan", "Unit dewatering: angkat lumpur kering tiap kompartemen (kadar air 10–20% agar tidak berabu)", "Unit dewatering: ganti/tambah pasir media pengering, periksa fisik bangunan & cat bak"],
+        b: ["Saluran Pipa & Bak Lumpur (penyumbatan)", "Fisik Bangunan Thickening & Dewatering (retak/bocor)"], c: "Barang / Bahan (misal: pasir media pengering, cat, pipa, seal)" },
+      { k: "FM.08-PRO-05", kd: "FM.08.PRO-05", p: "I", tim: "pro", sh: "P", j: "Monitoring Persiapan & Pengoperasian Desinfeksi (Gas Klor)", t: "r", oleh: "Koordinator Produksi", tahu: "Kepala Seksi Produksi", lok: "Instalasi Desinfeksi (Ruang Klorinasi)",
+        a: ["Persiapan: menghidupkan exhaust fan ruang klorinasi", "Persiapan: memeriksa berat tabung gas klor pada timbangan & sambungan perpipaan", "Persiapan: menyiapkan larutan amonia (NH3) untuk deteksi kebocoran", "Persiapan: memeriksa panel listrik, booster pump klorinasi, & suplai air pendorong", "Operasi: menghidupkan pompa booster & memastikan indikator vakum di zona aman", "Operasi: membuka katup utama tabung (¼–1 putaran) perlahan", "Operasi: tes kebocoran tabung dengan larutan amonia (NH3)", "Operasi: membuka rate valve & mengatur rotameter sesuai dosis laboratorium — tulis angka rotameter"] },
+      { k: "FM.08-PRO-12", kd: "FM.08.PRO-12", p: "I", tim: "pro", sh: "P", j: "Penerimaan, Uji Kualitas & Keputusan Bahan Kimia", t: "r", oleh: "Koordinator Produksi", tahu: "Kepala Seksi Produksi", lok: "Gudang Bahan Kimia IPA",
+        a: ["Komunikasi dengan bagian gudang terkait jadwal kedatangan (tulis suplier, jenis, jumlah di catatan)", "Kondisi fisik kemasan utuh, tidak bocor/rusak", "Segel kemasan sesuai, diperiksa petugas gudang", "Sampel bahan kimia diambil untuk uji laboratorium", "Hasil uji lab memenuhi spesifikasi (MS) — tulis parameter & hasil di keterangan", "Keputusan: disetujui dibongkar & disimpan di gudang (Tidak = retur ke suplier, buat Berita Acara Retur)"] }] },
     { g: "Distribusi", lok: "Unit Distribusi & Reservoir", ic: "pipe", f: [
       { k: "FM.08-DST-01", p: "M", tim: "dst", sh: "P", hr: 1, j: "Pemeliharaan Rutin & Monitoring Reservoir", t: "r", oleh: "Koordinator Distribusi", tahu: "Kepala Seksi Distribusi",
         a: ["Lingkungan Reservoir: membersihkan dari tanaman liar, sampah, sisa bahan kimia & kotoran", "Fisik Bangunan & Sipil: memeriksa reservoir, rumah pompa, & genset dari rembesan/bocor/retak", "Ruang Operator & Gudang: membersihkan ruang operator, rumah jaga, gudang bahan kimia", "Rumah Pompa / Genset (Sipil): mengeringkan area bangunan dari sampah, tumbuhan liar & genangan air", "Identifikasi Awal: cek tutup manhole, bak katup, trust block & bangunan penunjang lainnya"] },
@@ -1213,6 +1235,15 @@
     "FM.08-TU-07": { jm: "", sp: "d", ik: "IK.08.TU-01 / TU-02 / TU-06", pd: ["Dipakai saat menjalankan/mengganti operasi pompa, genset (mis. PLN padam), atau agitator di unit yang tidak punya form khusus.", "Ikuti urutan butir: cek kabel & MCB, posisi katup, baru jalankan.", "Genset: catat jam hidup/mati (hour meter) di keterangan dan di menu Genset bila ada.", "Tandai Rusak bila tidak normal, tulis tindakannya."] },
     "FM.08-TU-08": { jm: "", sp: "d", ik: "IK.09.TU-24 / TU-25 / TU-29", pd: ["Dipakai untuk pemeriksaan rutin ME di stasiun pompa/panel yang tidak punya form khusus (Intake, BGT, IPA, reservoir sudah punya form sendiri).", "Catat jam hidup/mati pompa & genset serta nilai tekanan, suhu, arus, tegangan di keterangan.", "Bersihkan panel hanya bila panel dipadamkan dan oleh teknisi kompeten."] },
     "FM.08-TU-09": { jm: "", sp: "d", ik: "IK.09.TU-24 / TU-27 / TU-28", pd: ["Dipakai untuk pemeliharaan berkala/perbaikan besar ME di luar jadwal bulanan unit (mis. overhaul pompa, ganti kabel).", "Catat suku cadang yang diganti di kolom hasil.", "Isi bagian B (gangguan) dan C (permintaan barang/BBM) bila perlu."] },
+    "FM.08-PRO-04": { jm: "08.30–11.00", sp: "e", ik: "IK.09.PRO-02 / PRO-04 / IK.08.PRO-07", pd: ["Koordinasikan dengan operator IPA yang jaga; pembersihan bak dilakukan bergantian agar produksi tetap jalan.", "Bersihkan unit pembubuh & bak pengaduk kimia, cek pipa koagulan & katup.", "Bersihkan busa/lumut flokulasi, bak sedimentasi (gutter rata), dan bak filter.", "Foto sebelum & sesudah; temuan rusak difoto."] },
+    "FM.08-PRO-06": { jm: "08.30–10.00", sp: "e", ik: "IK.09.PRO-06 / PRO-07 / IK.08.PRO-20", pd: ["Nyalakan exhaust fan dulu, pakai masker/APD sebelum masuk ruang klorinasi.", "Uji amonia di katup tabung, header, dan chlorinator: asap putih = bocor, keluar ruangan dan ikuti IK penanganan kebocoran.", "Bersihkan chlorinator, tabung, timbangan, lantai; cek kerak di rotameter."] },
+    "FM.08-PRO-09": { jm: "09.00–12.00", sp: "e", ik: "IK.09.PRO-10 / IK.08.PRO-22 / PRO-23", pd: ["Cek peralatan & perpipaan lumpur, alirkan lumpur sedimentasi ke bak pengumpul.", "Pantau thickening dan dewatering; tulis kondisi di keterangan.", "Ukur pH & kekeruhan efluen, volume efluen dan lumpur basah; tulis angkanya.", "Lumpur kering diangkat bila kadar air 10–20%."] },
+    "FM.08-PRO-10": { jm: "09.00–11.00", sp: "e", ik: "IK.09.PRO-12 / PRO-11", pd: ["Bersihkan saluran pembuangan lumpur dan sekitarnya.", "Bersihkan bak thickening dan dewatering.", "Foto hasil; kerusakan difoto sebagai temuan."] },
+    "FM.08-PRO-03": { jm: "08.30–14.00", sp: "e", ik: "IK.09.PRO-03 / PRO-04", pd: ["Pekerjaan berkala sebulan sekali; atur hari bersama operator IPA (hindari jam beban puncak).", "Pelumasan katup lumpur & pintu air, plat settler, media filter & under drain, pengecatan.", "Butir yang belum dikerjakan pilih Belum/Tunda dan tulis rencananya.", "Isi bagian B bila ada kerusakan dan C bila perlu material."] },
+    "FM.08-PRO-07": { jm: "08.30–12.00", sp: "e", ik: "IK.09.PRO-06 / PRO-08 / PRO-09", pd: ["Ganti gasket timah/teflon setiap ganti silinder.", "Bersihkan strainer chlorinator dan nozzle injektor (aliran klor dihentikan dulu, sesuai IK).", "Cat antikarat epoxy bagian logam bila mulai berkarat.", "Isi bagian B dan C bila perlu."] },
+    "FM.08-PRO-11": { jm: "08.30–14.00", sp: "e", ik: "IK.09.PRO-11 / PRO-12", pd: ["Bersihkan bak lumpur dan pipa lumpur pekat.", "Angkat lumpur kering di kompartemen dewatering yang sudah matang (kadar air 10–20%).", "Tambah/ganti pasir media pengering; periksa dan cat bak.", "Isi bagian B dan C bila perlu."] },
+    "FM.08-PRO-05": { jm: "saat ganti tabung", sp: "e", ik: "IK.08.PRO-21 / PRO-19 / PRO-16", pd: ["Diisi setiap ganti tabung gas klor atau menyalakan klorinasi setelah berhenti.", "Wajib APD dan larutan amonia siap sebelum membuka katup tabung.", "Atur rotameter sesuai dosis dari laboratorium; tulis angkanya di butir terakhir."] },
+    "FM.08-PRO-12": { jm: "saat bahan kimia datang", sp: "e", ik: "POS.08.PRO-11", pd: ["Diisi setiap kedatangan bahan kimia (tawas, PAC, kaporit, kapur, soda ash).", "Cek kemasan dan segel bersama petugas gudang, ambil sampel untuk laboratorium.", "Bongkar ke gudang hanya bila hasil uji memenuhi spesifikasi; bila tidak, buat Berita Acara Retur."] },
     "FM.08-DST-01": { jm: "09.00–11.00", sp: "e", ik: "IK.08.DST-06 / IK.09.DST-04", pd: ["Keliling area reservoir: bersihkan tanaman liar, sampah, dan sisa bahan kimia.", "Cek fisik reservoir, rumah pompa, genset dari rembesan/retak; foto bila ada temuan.", "Cek tutup manhole, bak katup, trust block.", "Isi form ini setelah selesai."] },
     "FM.08-DST-05": { jm: "09.00–12.00", sp: "e", ik: "IK.09.DST-06 / DST-07 / IK.08.DST-09", pd: ["Telusuri jalur pipa distribusi; perhatikan genangan/rembesan sebagai tanda bocor.", "Cek jembatan pipa, bak katup, booster; baca manometer & flow meter, catat nilainya di keterangan.", "Buka katup penguras dan air valve perlahan sampai air jernih/udara habis, lalu tutup kembali.", "Kabari offtaker bila washout dapat menurunkan tekanan sementara."] },
     "FM.08-DST-06": { jm: "09.00–12.00", sp: "e", ik: "IK.09.DST-11 / DST-12 / DST-15", pd: ["Cek pipa & aksesoris dari bocor, retak, karat; bersihkan bak katup dan manhole.", "Washout/blow off untuk membuang endapan.", "Ukur kekeruhan, warna, pH, sisa klor di jaringan (alat lab lapangan); catat nilainya.", "Bersihkan kaca manometer/meter air."] },
@@ -1250,6 +1281,7 @@
     var P = PAND[f.k] || {}, tj = tglX || tglTugas(f), pre = !tglX && tj !== isoTgl(new Date()) && f.p !== "B" ? (tj === tglPlus(isoTgl(new Date()), 1) ? "besok: " : tglIndo(tj).replace(/ \d{4}$/, "") + ": ") : "";
     if (P.sp === "d") return { teks: "Petugas yang sedang bertugas saat kejadian" };
     if (f.tim === "dst") return { utama: "", semua: [], teks: "Koordinator Distribusi (sementara dikerjakan sendiri) · jam kerja Senin–Jumat" };
+    if (f.tim === "pro") return { utama: "", semua: [], teks: "Koordinator Produksi (sementara dikerjakan sendiri bersama operator IPA) · jam kerja Senin–Jumat" };
     if (f.tim === "me" && !(JAD && JAD.rows.some(function (r) { return r.u === "M&E" && r.t === tj; }))) return { utama: "", teks: pre + (P.sp === "k" ? "Petugas M&E + Koordinator" : "Petugas M&E") + " · shift " + SHN[f.sh] + " (jadwal M&E belum diisi)" };
     var unit = f.tim === "intake" || f.tim === "bgt" || f.tim === "me" ? UNAMA[f.tim] : f.grup === "BGT 1" || f.grup === "Intake Darurat" ? "BGT 1" : "Intake";
     var n = JAD && f.sh ? petugasShift(unit, tj, f.sh) : [];
@@ -1293,6 +1325,11 @@
     "FM.08-TU-15": "Cek pompa distribusi, genset, katup & alat ukur reservoir", "FM.08-TU-17": "Cek pompa, genset, alat ukur & hidrofor jaringan distribusi",
     "FM.08-TU-18": "Servis pompa, genset, kalibrasi alat ukur distribusi", "FM.08-TU-07": "Monitoring pengoperasian pompa, genset, agitator",
     "FM.08-TU-08": "Pemeriksaan rutin ME (stasiun tanpa form khusus)", "FM.08-TU-09": "Pemeliharaan berkala/perbaikan besar ME",
+    "FM.08-PRO-04": "Bersihkan pembubuh, bak flokulasi, sedimentasi & filter", "FM.08-PRO-06": "Cek kebocoran gas klor & bersihkan ruang klorinasi",
+    "FM.08-PRO-09": "Operasikan & ukur pengolahan lumpur", "FM.08-PRO-10": "Bersihkan saluran, bak thickening & dewatering",
+    "FM.08-PRO-03": "Berkala IPA: pelumasan katup, plat settler, media filter, cat", "FM.08-PRO-07": "Berkala klorinasi: gasket, strainer, injektor, cat epoxy",
+    "FM.08-PRO-11": "Berkala lumpur: angkat lumpur kering, pasir media, cat bak", "FM.08-PRO-05": "Persiapan & operasi klorinasi (ganti tabung)",
+    "FM.08-PRO-12": "Penerimaan & uji bahan kimia",
     "FM.08-DST-01": "Kebersihan & cek fisik reservoir", "FM.08-DST-05": "Inspeksi jalur pipa distribusi, washout & air valve",
     "FM.08-DST-06": "Rutin jaringan: bersihkan bak katup, washout, cek kualitas air", "FM.08-DST-02": "Berkala reservoir: perbaikan sipil, cat, kuras",
     "FM.08-DST-07": "Berkala jaringan: perbaikan bocor, cat, bersihkan bak katup", "FM.08-DST-08": "Baca master meter off-taker (akhir bulan)",
@@ -1312,18 +1349,18 @@
   function hariKerjaMe() { var d = new Date(), h = d.getHours(); d.setHours(12, 0, 0, 0); if (h >= ME_JAM[1]) d.setDate(d.getDate() + 1);
     while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); return isoTgl(d); }
   // ---------- agenda Distribusi: jam kerja Senin–Jumat 08.00–16.00, sementara dikerjakan Koordinator Distribusi ----------
-  function agendaDst() {
+  function agendaDst(tim) { tim = tim || "dst"; var NM = tim === "pro" ? "Produksi" : "Distribusi";
     var t = hariKerjaMe(), tgl = isoTgl(new Date()), hm = new Date().getHours(), aktif = t === tgl && hm >= ME_JAM[0] && hm < ME_JAM[1];
     var lw = function (f) { var tj = f.p === "M" ? tglJadwal(f, new Date(t + "T12:00:00")) : ""; return f.p === "M" && tj < t && tj >= SOP_MULAI && statusSop(f) !== "ok"; };
-    var L = semuaSop().filter(function (f) { return f.tim === "dst" && (sopPadaTgl(f, t) || lw(f)); }).map(function (f) { return { f: f, jm: ((PAND[f.k] || {}).jm || "").split(" ")[0], st: t === tgl ? statusSop(f) : "jadwal", lewat: lw(f) }; })
+    var L = semuaSop().filter(function (f) { return f.tim === tim && (sopPadaTgl(f, t) || lw(f)); }).map(function (f) { return { f: f, jm: ((PAND[f.k] || {}).jm || "").split(" ")[0], st: t === tgl ? statusSop(f) : "jadwal", lewat: lw(f) }; })
       .sort(function (a, b) { return a.jm < b.jm ? -1 : 1; });
     var hariT = t === tgl ? "hari ini" : t === tglPlus(tgl, 1) ? "besok" : HRN[new Date(t + "T12:00:00").getDay()] + ", " + tglIndo(t).replace(/ \d{4}$/, "");
     var li = function (x) { var f = x.f;
       return '<li class="pr-saya' + (x.st === "ok" ? " done" : "") + '" data-sop="' + f.k + '"><span class="agj">' + x.jm.split("–")[0] + (x.jm.split("–")[1] ? "<small>–" + x.jm.split("–")[1] + "</small>" : "") + '</span><span class="agt"><b>' + esc(AKSI[f.k] || f.j) + '</b><span class="agk">' + f.k.replace("FM.08-", "") + "</span>" +
         (x.lewat ? "<small>Jadwal " + HRN[f.hr % 7] + " belum dikerjakan; selesaikan sebelum Minggu.</small>" : "") + "</span>" + (x.st === "ok" ? '<em class="pill ok">Sudah</em>' : x.st === "due" ? '<em class="pill wr">Kerjakan</em>' : "") + '<span class="sa">›</span></li>'; };
-    return '<div class="card agd' + (aktif ? " on" : "") + '"><h3>' + I.cal + " Tugas Distribusi " + hariT + '</h3><p class="agh">Jam kerja Senin–Jumat 08.00–16.00 · ' + (L.length ? L.length + " pekerjaan mingguan" : "tidak ada pekerjaan mingguan terjadwal") + "</p>" +
-      (L.length ? '<ol class="agl">' + L.map(li).join("") + "</ol>" : "") + bulananHtml("dst") +
-      '<p class="agf">Form Distribusi sementara diisi Koordinator Distribusi. Laporan harian operasional pompa distribusi (FM DST-03/04) masih memakai format kertas.</p></div>';
+    return '<div class="card agd' + (aktif ? " on" : "") + '"><h3>' + I.cal + " Tugas " + NM + " " + hariT + '</h3><p class="agh">Jam kerja Senin–Jumat 08.00–16.00 · ' + (L.length ? L.length + " pekerjaan mingguan" : "tidak ada pekerjaan mingguan terjadwal") + "</p>" +
+      (L.length ? '<ol class="agl">' + L.map(li).join("") + "</ol>" : "") + bulananHtml(tim) +
+      (tim === "pro" ? '<p class="agf">Persiapan klorinasi (PRO-05) diisi setiap ganti tabung gas klor; penerimaan bahan kimia (PRO-12) setiap bahan datang: buka dari Form SOP › Insidental. Laporan per jam IPA, genset, dan monitoring harian IPA (PRO-01/02/13) masih memakai format kertas.</p></div>' : '<p class="agf">Form Distribusi sementara diisi Koordinator Distribusi. Laporan harian operasional pompa distribusi (FM DST-03/04) masih memakai format kertas.</p></div>');
   }
   function agendaMe() {
     var akun = ambil("ops_akun", null) || {}, t = hariKerjaMe(), tgl = isoTgl(new Date()), now = new Date(), hm = now.getHours();
@@ -1358,7 +1395,7 @@
           (x.s === "ok" ? '<em class="pill ok">Sudah</em>' : x.s === "due" ? '<em class="pill wr">Segera</em>' : '<em class="pill">Belum</em>') + '<span class="sa">›</span></li>'; }).join("") + "</ol></div>";
   }
   function agendaHtml() {
-    var akun = ambil("ops_akun", null) || {}; if (timSaya() === "me" && bolehVerif()) return agendaMe(); if (timSaya() === "dst") return agendaDst(); if (bolehVerif()) return "";
+    var akun = ambil("ops_akun", null) || {}; if (timSaya() === "me" && bolehVerif()) return agendaMe(); if (timSaya() === "dst") return agendaDst(); if (timSaya() === "pro") return agendaDst("pro"); if (bolehVerif()) return "";
     var S = shiftSaya(); if (!S) return ""; var nm = esc(panggilan(akun.nama));
     if (!S.nx) return "";
     var nx = S.nx, tgl = isoTgl(new Date()), tim = S.tim, uk = UNITS[tim] || { jamMulai: 7 }, now = new Date(), hm = now.getHours() * 60 + now.getMinutes();
@@ -1445,7 +1482,7 @@
   // IK.09.TRS-08/TRS-11/TRS-23 (sampah bar screen & lumpur harian), IK.09.TU-13 (cek visual pompa harian), IK.09.TU-14 (pemanasan genset min. seminggu sekali).
   var PER = { H: { n: "Harian", k: "hari ini", t: "sekali sehari, sebaiknya shift pagi" }, M: { n: "Mingguan", k: "minggu ini", t: "sekali seminggu (Senin–Minggu)" },
     B: { n: "Bulanan", k: "bulan ini", t: "sekali sebulan; pekerjaan besar (kuras, cat, kalibrasi) dicatat Selesai/Belum" }, I: { n: "Insidental", k: "", t: "hanya saat ada gangguan/kejadian, atau servis M&E bila pengecekan rutin menemukan kerusakan" } };
-  var TIM = { intake: "Operator Intake", bgt: "Operator BGT", me: "Petugas M&E", dst: "Petugas Distribusi", semua: "Semua petugas" };
+  var TIM = { intake: "Operator Intake", bgt: "Operator BGT", me: "Petugas M&E", dst: "Petugas Distribusi", pro: "Petugas Produksi", semua: "Semua petugas" };
   function awalPer(p, d) { d = new Date(d); d.setHours(12, 0, 0, 0);
     if (p === "M") d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); else if (p === "B") d.setDate(1); return isoTgl(d); }
   function awalPerLalu(p) { var d = new Date(awalPer(p, new Date()) + "T12:00:00"); if (p === "H") d.setDate(d.getDate() - 1); else if (p === "M") d.setDate(d.getDate() - 7); else d.setMonth(d.getMonth() - 1); return isoTgl(d); }
@@ -1477,7 +1514,7 @@
     var tm = timSaya(); return semuaSop().filter(function (f) { var st = statusSop(f); return (st === "due" || st === "late") && (!tm || f.tim === tm) && milikSaya(f); }); }
   function timSaya() { var akun = ambil("ops_akun", null) || {}, lok = akun.lokasi || "", pr = akun.peran || "";
     if (/mekanik|elektrik|m&e/i.test(lok + pr)) return "me"; if (/kepala|pengawas/i.test(pr)) return "";
-    if (/distribusi/i.test(lok + pr)) return "dst"; if (/koordinator/i.test(pr)) return "";
+    if (/distribusi/i.test(lok + pr)) return "dst"; if (/produksi/i.test(lok + pr)) return "pro"; if (/koordinator/i.test(pr)) return "";
     return /bgt/i.test(lok) && !/intake/i.test(lok) ? "bgt" : /intake/i.test(lok) && !/bgt/i.test(lok) ? "intake" : ""; }
   function semuaSop() { var r = []; SOP.forEach(function (g) { g.f.forEach(function (f) { r.push(f); }); }); return r; }
   function sopTertunda() { return tugasKini().length; }
@@ -1516,7 +1553,7 @@
   function sopKepala(f) {
     var P = PAND[f.k] || {}, jm = P.jm || "", w = siapaSop(f, S && S.tanggal), akun = ambil("ops_akun", null) || {};
     var saya = samaNama(w.utama, akun.nama), jaga = samaNama(w.jaga, akun.nama);
-    var peran = P.sp === "d" ? ["sama", "Petugas yang bertugas"] : f.tim === "dst" ? ["saya", "Koordinator Distribusi"] : P.sp === "k" ? ["sama", "Bersama Koordinator"] : saya ? ["saya", "Giliran Anda"] : jaga ? ["jaga", "Anda jaga pos"] : w.utama ? ["rekan", "Giliran " + panggilan(w.utama)] : f.tim === "me" ? ["saya", "Petugas M&E"] : ["sama", "Petugas shift ini"];
+    var peran = P.sp === "d" ? ["sama", "Petugas yang bertugas"] : f.tim === "dst" ? ["saya", "Koordinator Distribusi"] : f.tim === "pro" ? ["saya", "Koordinator Produksi"] : P.sp === "k" ? ["sama", "Bersama Koordinator"] : saya ? ["saya", "Giliran Anda"] : jaga ? ["jaga", "Anda jaga pos"] : w.utama ? ["rekan", "Giliran " + panggilan(w.utama)] : f.tim === "me" ? ["saya", "Petugas M&E"] : ["sama", "Petugas shift ini"];
     var ket = saya && w.jaga ? "Rekan " + esc(w.jaga) + " jaga pos selama Anda di lapangan." : saya && (w.bantu || []).length ? "Bagi pekerjaannya dengan " + esc(w.bantu.join(", ")) + "." : !saya && w.utama && P.sp !== "k" ? "Anda mengisi bila " + esc(panggilan(w.utama)) + " berhalangan (tulis alasannya di catatan)." : "";
     return '<div class="agl sopk"><div class="li pr-' + peran[0] + '"><span class="agj">' + esc(jm.split("–")[0] || "—") + (jm.split("–")[1] ? "<small>–" + esc(jm.split("–")[1]) + "</small>" : "") + "</span>" +
       '<span class="agt"><b>' + esc(AKSI[f.k] || f.j) + '</b><span class="agp ' + peran[0] + '">' + esc(peran[1]) + '</span><span class="agk">' + f.k.replace("FM.08-", "") + "</span>" +
@@ -1803,7 +1840,7 @@
     var tbl = function (judul, kol, rows, lebar) { lebar = lebar || [7, 45, 20, 28]; return (judul ? '<p class="fmsub">' + judul + "</p>" : "") + '<table class="fmt fms"><colgroup>' + lebar.map(function (w) { return '<col style="width:' + w + '%">'; }).join("") + "</colgroup><tr>" + kol.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr>" + rows + "</table>"; };
     var rowsA = function (pre, items) { return items.map(function (t, i) { return "<tr><td>" + (pre === "a" && f.no ? f.no[i] : i + 1) + '</td><td class="l">' + esc(t) + "</td><td class=\"l\">" + cb((I2[pre] || {})[i], i) + '</td><td class="l">' + esc(((I2[pre + "k"] || {})[i]) || "") + "</td></tr>"; }).join(""); };
     var hari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][new Date(x.tanggal + "T00:00:00").getDay()];
-    var body = '<div class="fmhd"><div><small>FORMULIR · BLU Balai Pengelolaan Air Minum Banjarbakula Provinsi Kalimantan Selatan</small><b>' + esc(f.j.toUpperCase()) + '</b></div><div class="fmno">' + (f.t === "k" ? "Jadwal Kebersihan Harian<br>Kode aplikasi : " + f.k.replace("FM.08-", "") + "<br>(lembar internal, bukan FM POS)" : "No.Dok. : " + f.k + "<br>Edisi : 1 · Revisi : 0<br>Tanggal : 04 September 2026") + "</div></div>" +
+    var body = '<div class="fmhd"><div><small>FORMULIR · BLU Balai Pengelolaan Air Minum Banjarbakula Provinsi Kalimantan Selatan</small><b>' + esc(f.j.toUpperCase()) + '</b></div><div class="fmno">' + (f.t === "k" ? "Jadwal Kebersihan Harian<br>Kode aplikasi : " + f.k.replace("FM.08-", "") + "<br>(lembar internal, bukan FM POS)" : "No.Dok. : " + (f.kd || f.k) + "<br>Edisi : 1 · Revisi : 0<br>Tanggal : 04 September 2026") + "</div></div>" +
       '<table class="fmmeta"><tr><td>Hari/Tanggal</td><td>: ' + hari + ", " + tglIndo(x.tanggal) + "</td><td>Lokasi</td><td>: " + esc(x.lokasi || f.lok) + "</td></tr><tr><td>Waktu Shift</td><td>: " + esc(x.shift || "") + "</td><td>Petugas</td><td>: " + esc(x.petugas) + "</td></tr>" + (f.t === "d" ? "<tr><td>Klasifikasi</td><td colspan=3>: " + esc(I2.klas || "") + "</td></tr>" : "") + "</table>";
     if (f.t === "k") body += tbl("", ["No", "Deskripsi Tugas Kebersihan", "Dilaksanakan", "Keterangan"], rowsA("a", f.a)) + '<p style="font-size:10px;margin:4px 0 0">Butir berkala (3.x) yang dikerjakan tercatat dengan hari/tanggal form ini. Jadwal rutin kebersihan menjadi bahan pertimbangan kinerja karyawan.</p>';
     if (f.t === "r") body += tbl("", ["No", "Objek / Lokasi Pemeriksaan & Pembersihan", "Kondisi / Dilaksanakan", "Keterangan / Catatan Temuan"], rowsA("a", f.a));
