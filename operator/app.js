@@ -95,7 +95,12 @@
   // ---------- umum ----------
   function toast(t, ms) { var e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove("on"); }, ms || 2800); }
   // galat tak terduga: tampilkan pesan yang bisa di-screenshot operator, supaya penyebab "tidak bisa diklik" bisa dilacak
-  window.addEventListener("error", function (ev) { try { var m = String((ev && ev.message) || "galat"); if (/ResizeObserver|Script error/i.test(m)) return; toast("Ada gangguan di aplikasi (" + m.slice(0, 80) + "). Tutup lalu buka lagi; bila masih, kirim screenshot ini ke Koordinator.", 9000); } catch (x) {} });
+  var UAV = (function () { var u = navigator.userAgent, m = /(Chrome|Version)\/(\d+)/.exec(u), b = /(SamsungBrowser|MiuiBrowser|HeyTapBrowser|VivoBrowser|UCBrowser|OPR|HuaweiBrowser|Firefox|CriOS)/.exec(u); return (b ? b[1] + " " : "") + (m ? m[1] + " " + m[2] : "") + (/wv\)/.test(u) ? " webview" : ""); })();
+  function galat(x, di) { try { var m = String((x && (x.message || x)) || "galat"); toast("Gagal " + (di || "memproses") + ": " + m.slice(0, 90) + " · " + UAV + ". Kirim screenshot ini ke Koordinator; sementara coba buka lewat Google Chrome.", 10000); } catch (y) {} }
+  // galat dari skrip sisipan browser HP (mis. WebViewJavascriptBridge) diabaikan; hanya galat dari file OPS yang ditampilkan
+  window.addEventListener("error", function (ev) { try { var m = String((ev && ev.message) || ""), f = String((ev && ev.filename) || "");
+    if (!m || /ResizeObserver|Script error|WebViewJavascriptBridge|JSBridge|__gCrWeb|webkit\.messageHandlers/i.test(m) || (f && f.indexOf(location.origin) !== 0)) return;
+    galat(m + (f ? " @" + f.split("/").pop().split("?")[0] + ":" + (ev.lineno || "") : ""), "menjalankan aplikasi"); } catch (x) {} });
   function sheet(html) {
     $("#sheet").innerHTML = '<div class="in">' + html + "</div>"; $("#sheet").classList.add("on"); $("#ov").classList.add("on");
   }
@@ -494,7 +499,7 @@
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       mulaiCepat(koor) +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.8.1 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.8.2 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -695,7 +700,7 @@
       $("#pc" + i).className = "card pompa st-" + v;
       cekLangsung(); return;
     }
-    var so = e.target.closest("[data-sop]"); if (so) { sopBuka(so.dataset.sop); return; }
+    var so = e.target.closest("[data-sop]"); if (so) { try { sopBuka(so.dataset.sop); } catch (x) { galat(x, "membuka form " + so.dataset.sop.replace("FM.08-", "")); } return; }
     var a = e.target.closest("[data-act]"); if (!a) return;
     var act = a.dataset.act;
     if (act === "beranda") beranda();
