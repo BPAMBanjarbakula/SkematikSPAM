@@ -94,6 +94,8 @@
 
   // ---------- umum ----------
   function toast(t, ms) { var e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove("on"); }, ms || 2800); }
+  // galat tak terduga: tampilkan pesan yang bisa di-screenshot operator, supaya penyebab "tidak bisa diklik" bisa dilacak
+  window.addEventListener("error", function (ev) { try { var m = String((ev && ev.message) || "galat"); if (/ResizeObserver|Script error/i.test(m)) return; toast("Ada gangguan di aplikasi (" + m.slice(0, 80) + "). Tutup lalu buka lagi; bila masih, kirim screenshot ini ke Koordinator.", 9000); } catch (x) {} });
   function sheet(html) {
     $("#sheet").innerHTML = '<div class="in">' + html + "</div>"; $("#sheet").classList.add("on"); $("#ov").classList.add("on");
   }
@@ -492,7 +494,7 @@
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       mulaiCepat(koor) +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.8 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.8.1 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -1401,12 +1403,12 @@
     var nx = S.nx, tgl = isoTgl(new Date()), tim = S.tim, uk = UNITS[tim] || { jamMulai: 7 }, now = new Date(), hm = now.getHours() * 60 + now.getMinutes();
     var mnt = function (x) { var m = /^(\d{2})\.(\d{2})/.exec(x || ""); return m ? +m[1] * 60 + +m[2] : null; };
     var L = [];   // {jam, judul, ket, peran, kls, sop, act, mulai, selesai}
-    L.push({ jam: dua(S.m0) + ".00", judul: "Serah terima shift", ket: tim === "me" ? "Terima catatan gangguan M&E dari shift sebelumnya (pompa, panel, genset, kubikal)." : "Cek kondisi pompa, panel, dan catatan shift sebelumnya." });
+    L.push({ jam: dua(S.m0) + ".00", judul: "Serah terima shift", ket: tim === "me" ? "Terima catatan gangguan M&E dari shift sebelumnya (pompa, panel, genset, kubikal)." : "Cek kondisi pompa, panel, dan catatan shift sebelumnya (buka logsheet).", act: tim === "me" ? "sop" : tim });
     if (tim !== "me") {
     var j0 = nx.k === "P" ? uk.jamMulai : S.m0, j1 = nx.k === "P" ? 14 : nx.k === "S" ? 22 : 6;
     L.push({ jam: dua(j0) + ".00", judul: "Isi logsheet " + UNAMA[tim] + " setiap jam tepat", ket: dua(j0) + ".00 sampai " + dua(j1) + ".00 · " + (tim === "bgt" ? "debit Pematang terisi otomatis" : "debit intake terisi otomatis"), act: tim });
     var rot = tim === "bgt" ? { P: "09.00", S: "21.00" }[nx.k] : { P: "14.00", S: "22.00", M: "06.00" }[nx.k];
-    if (rot) L.push({ jam: rot, judul: tim === "bgt" ? "Rotasi pompa BGT (±12 jam sekali)" : "Rotasi pompa Intake sebelum serah terima", ket: tim === "bgt" ? "Ganti pompa yang sudah jalan ±12 jam; catat di logsheet (isi cepat “Rotasi pompa”)." : "Tanyakan frekuensi (Hz) ke Produksi di grup WA INTAKE - PRODUKSI, lalu catat di logsheet (isi cepat)." });
+    if (rot) L.push({ jam: rot, judul: tim === "bgt" ? "Rotasi pompa BGT (±12 jam sekali)" : "Rotasi pompa Intake sebelum serah terima", ket: tim === "bgt" ? "Ganti pompa yang sudah jalan ±12 jam; catat di logsheet (isi cepat “Rotasi pompa”)." : "Tanyakan frekuensi (Hz) ke Produksi di grup WA INTAKE - PRODUKSI, lalu catat di logsheet (isi cepat)." , act: tim });
     }
     semuaSop().forEach(function (f) {
       var tjM = f.p === "M" ? tglJadwal(f, new Date(nx.t + "T12:00:00")) : "", lewatM = f.p === "M" && tjM < nx.t && tjM >= SOP_MULAI && statusSop(f) !== "ok";   // mingguan yang terlewat: tetap muncul sampai Minggu
