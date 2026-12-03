@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Pasang GeoSPAM Bakula · Android & iPhone</title>
+<meta name="description" content="Pasang aplikasi GeoSPAM Bakula (WebGIS jaringan perpipaan & telemetri SPAM Regional Banjarbakula) di HP Android atau iPhone.">
+<meta name="theme-color" content="#07111f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-180.png"><link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="GeoSPAM">
+<style>
+:root{--bg:#07111f;--card:rgba(255,255,255,.05);--tx:#e7eef7;--tx2:#fff;--mut:#8ea3bb;--line:rgba(148,180,220,.18);--ac:#3bc9db}
+@media (prefers-color-scheme:light){:root{--bg:#eef3f8;--card:#fff;--tx:#13263d;--tx2:#0b1f35;--mut:#5b6f86;--line:#d5dfe9;--ac:#0c8599}}
+*{box-sizing:border-box;margin:0}html,body,a,button{touch-action:manipulation}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;background:radial-gradient(900px 420px at 90% -10%,rgba(34,184,207,.18),transparent 60%),var(--bg);color:var(--tx);min-height:100vh;padding:24px 16px 40px;line-height:1.45}
+main{max-width:560px;margin:0 auto}
+.hd{text-align:center;margin-bottom:18px}
+.hd img.ic{width:84px;height:84px;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.hd h1{font-size:24px;margin:14px 0 4px;color:var(--tx2);letter-spacing:.01em}
+.hd p{color:var(--mut);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0}
+.card h2{font-size:17px;color:var(--tx2);display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.card h2 .tg{margin-left:auto;font-size:11px;font-weight:800;border-radius:99px;padding:3px 9px;background:rgba(59,201,219,.16);color:var(--ac)}
+.card.aktif{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset}
+ol{padding-left:22px}li{margin:6px 0;font-size:14.5px}li b{color:var(--tx2)}
+.btn{display:block;width:100%;text-align:center;padding:15px;border:0;border-radius:14px;background:linear-gradient(135deg,#22b8cf,#1c7ed6);color:#fff;font-size:16.5px;font-weight:700;text-decoration:none;cursor:pointer;margin-top:12px}
+.btn.sec{background:transparent;color:var(--tx2);border:1px solid var(--line)}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.qr{display:flex;gap:16px;align-items:center}.qr img{width:132px;height:132px;border-radius:12px;background:#fff;padding:6px;flex:0 0 auto}
+.ico{display:inline-block;vertical-align:-3px;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.link{word-break:break-all;color:var(--ac);font-weight:600}
+footer{text-align:center;color:var(--mut);font-size:12px;margin-top:20px}
+</style>
+</head><body><main>
+<div class="hd"><img class="ic" src="ios-geo/icon-ios-512.png" alt="Ikon GeoSPAM"><h1>GeoSPAM Bakula</h1><p>WebGIS jaringan perpipaan, telemetri live, hidrologi & hidrometri SPAM Regional Banjarbakula · BPAM Banjarbakula</p></div>
+
+<div class="card" id="kAndroid"><h2>Android <span class="tg" id="tA" hidden>HP Anda</span></h2>
+<a class="btn" href="GeoSPAM-Bakula.apk" download>Unduh aplikasi Android (APK · 1,5 MB)</a>
+<ol style="margin-top:12px"><li>Ketuk tombol di atas, lalu buka file <b>GeoSPAM-Bakula.apk</b> setelah selesai diunduh.</li><li>Bila muncul peringatan, izinkan <b>Instal aplikasi tidak dikenal</b> untuk Chrome/File Manager, lalu ketuk <b>Instal</b>.</li><li>Buka ikon <b>GeoSPAM</b> di layar utama.</li></ol>
+<p class="note">Isi aplikasi tetap ikut situs, jadi pembaruan masuk otomatis tanpa perlu instal ulang. Butuh Google Chrome di HP.</p>
+<p class="note" style="margin-top:14px"><b>Cara lain tanpa APK:</b></p>
+<button class="btn sec" id="bPasang" hidden>Pasang versi web sekarang</button>
+<ol id="lA"><li>Buka tautan ini di <b>Google Chrome</b>.</li><li>Ketuk menu <b>⋮</b> (kanan atas), lalu pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</li><li>Ketuk <b>Instal</b>. Ikon <b>GeoSPAM</b> muncul di layar utama.</li></ol></div>
+
+<div class="card" id="kIos"><h2>iPhone / iPad <span class="tg" id="tI" hidden>HP Anda</span></h2>
+<a class="btn" href="GeoSPAM-Bakula.mobileconfig">Pasang aplikasi iPhone (profil GeoSPAM)</a>
+<ol style="margin-top:12px"><li>Buka halaman ini di <b>Safari</b>, ketuk tombol di atas, lalu pilih <b>Izinkan</b>.</li><li>Buka <b>Pengaturan</b> → ketuk <b>Profil Diunduh</b> (di bawah nama Anda) → <b>Instal</b> → masukkan kode sandi HP → <b>Instal</b>.</li><li>Ikon <b>GeoSPAM</b> muncul di layar utama dan terbuka layar penuh.</li></ol>
+<p class="note">Profil hanya berisi ikon aplikasi (tidak mengubah pengaturan lain) dan bisa dihapus di Pengaturan → Umum → VPN &amp; Manajemen Perangkat. Tulisan "Tidak Diverifikasi" wajar karena profil dibuat BPAM, bukan Apple.</p>
+<p class="note" style="margin-top:14px"><b>Cara lain tanpa profil:</b></p>
+<ol><li>Buka tautan ini di <b>Safari</b> (bukan Chrome/WhatsApp).</li><li>Ketuk tombol <b>Bagikan</b> <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M5 12v8h14v-8"/></svg> di bawah layar.</li><li>Gulir lalu pilih <b>Tambahkan ke Layar Utama</b>, kemudian ketuk <b>Tambah</b>.</li></ol>
+<p class="note">Bila dibuka dari WhatsApp, ketuk ⋯ lalu "Buka di Safari" terlebih dahulu.</p></div>
+
+<div class="card"><h2>Bagikan</h2><div class="qr"><img src="qr-unduh-geospam.png" alt="Kode QR tautan pemasangan"><div><p style="font-size:14px">Pindai kode QR dengan kamera HP, atau kirim tautan ini lewat WhatsApp:</p><p class="link" style="margin-top:6px">geospambakula.netlify.app/unduh.html</p></div></div></div>
+
+<a class="btn sec" href="./">Buka aplikasi di browser</a>
+<p class="note" style="text-align:center">Android: pakai APK di atas (tidak lewat Play Store). iPhone: pasang profil GeoSPAM lewat Safari. Isi peta dan data ikut situs, jadi pembaruan masuk otomatis. Untuk operator, aplikasi logsheet terpisah: <a href="operator/unduh.html" style="color:inherit">OPS Bakula</a>.</p>
+<footer>UPTD BPAM Banjarbakula · Dinas PUPR Provinsi Kalimantan Selatan</footer>
+</main>
+<script>
+(function(){
+  var ua = navigator.userAgent || "", ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1), android = /Android/i.test(ua);
+  if (ios) { document.getElementById("tI").hidden = false; document.getElementById("kIos").classList.add("aktif"); document.querySelector("main").insertBefore(document.getElementById("kIos"), document.getElementById("kAndroid")); }
+  if (android) { document.getElementById("tA").hidden = false; document.getElementById("kAndroid").classList.add("aktif"); }
+  var sudah = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
+  if (sudah) location.replace("./");
+  var ev = null, b = document.getElementById("bPasang");
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); ev = e; b.hidden = false; });
+  b.onclick = function () { if (!ev) return; ev.prompt(); ev.userChoice.then(function (r) { if (r.outcome === "accepted") { b.textContent = "Terpasang ✓ Buka dari layar utama"; b.disabled = true; } ev = null; }); };
+  window.addEventListener("appinstalled", function () { b.textContent = "Terpasang ✓ Buka dari layar utama"; });
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+})();
+</script>
+<div style="display:flex;align-items:center;justify-content:center;gap:10px;margin:24px 0 8px"><img src="operator/ops-bakula-logo.png" alt="OPS Bakula" style="width:30%;max-width:160px;border-radius:8px"><i style="width:1px;height:30px;background:#c9d6e2"></i><img src="operator/rpam-logo-kecil.png" alt="RPAM BPAM Banjarbakula" style="width:30%;max-width:160px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.12)"><i style="width:1px;height:30px;background:#c9d6e2"></i><img src="operator/geospam-logo-kecil.png" alt="GeoSPAM Bakula" style="width:30%;max-width:160px;border-radius:8px"></div></body></html>
