@@ -395,7 +395,7 @@
       qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + qtile("pos", I.doc, "Daftar SOP", "POS transmisi & distribusi", "c3") + qtile("petunjuk", I.info, "Petunjuk", "Cara memakai aplikasi", "c0") + "</div>" +
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v6.9 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v6.9.1 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -1075,7 +1075,7 @@
       var L = semuaSop().filter(function (f) { var sp = (PAND[f.k] || {}).sp; return f.tim === tim && f.sh === sh && f.p !== "I" && (sp === "u" || sp === "s" || sp === "e") && sopPadaTgl(f, t); })
         .sort(function (a, b) { var x = (PAND[a.k] || {}).jm || "", y = (PAND[b.k] || {}).jm || ""; return x < y ? -1 : x > y ? 1 : a.k < b.k ? -1 : 1; });
       var mulai = (hariKe(t) + { P: 0, S: 1, M: 2 }[sh]) % n.length, j = 0;
-      L.forEach(function (f) { if ((PAND[f.k] || {}).jaga && PASANG[f.k]) { var pas = PASANG[f.k][0].src; if (out[pas]) { out[f.k] = out[pas]; return; } } out[f.k] = n[(mulai + j++) % n.length]; });
+      L.forEach(function (f) { if ((PAND[f.k] || {}).jaga && PASANGF[f.k]) { var pas = PASANGF[f.k][0].src; if (out[pas]) { out[f.k] = out[pas]; return; } } out[f.k] = n[(mulai + j++) % n.length]; });
     }
     GIL[key] = out; return out; }
   function siapaSop(f, tglX) { // {utama, jaga, teks}: rotasi nama dari jadwal shift agar adil dan pasti
@@ -1322,17 +1322,17 @@
       '<div class="bar"><div class="in"><button class="btn" data-act="sopKirim">Kirim ' + f.k.replace("FM.08-", "") + "</button></div></div>";
     app.innerHTML = h; window.scrollTo(0, 0); sopProg(); sopRiw(k);
     sopIkat(f); ikatFoto(f);
-    if (PASANG[k]) sopPasang(k);   // hanya mengisi butir yang masih kosong; aman dipanggil tiap form dibuka
+    if (PASANGF[k]) sopPasang(k);   // hanya mengisi butir yang masih kosong; aman dipanggil tiap form dibuka
   }
   // Butir yang sama di beberapa form diperiksa SEKALI: nilai dan keterangan disalin dari form sumber yang dikirim lebih dulu pada tanggal yang sama.
   // peta: indeks butir form tujuan -> indeks butir form sumber
-  var PASANG = {
+  var PASANGF = {
     "FM.08-TRS-08": [{ src: "FM.08-TRS-09", map: { 2: 0, 3: 1, 4: 2, 5: 3, 6: 3, 7: 4 } }],
     "FM.08-TRS-09": [{ src: "FM.08-TRS-08", map: { 0: 2, 1: 3, 3: 5, 4: 7 } }],
     "FM.08-TU-28": [{ src: "FM.08-TRS-08", map: { 0: 0, 1: 1 } }] };
   function nilaiPasang(v, f) { if (!v) return ""; if (f.t === "m") return v; return v === "nm" ? "ok" : v; }
   function sopPasang(k) {
-    var aturan = PASANG[k], f = cariSop(k); if (!aturan || !S || S.kode !== k) return;
+    var aturan = PASANGF[k], f = cariSop(k); if (!aturan || !S || S.kode !== k) return;
     aturan.forEach(function (r) {
       var pakai = function (x) { if (!x || x.tanggal !== S.tanggal || !S || S.kode !== k) return; var isi = x.isi || x, A = isi.a || {}, AK = isi.ak || {}, n = 0;
         Object.keys(r.map).forEach(function (ti) { var si = r.map[ti]; if (S.a[ti] || !A[si]) return; S.a[ti] = nilaiPasang(A[si], f); if (!(S.ak[ti] || "").trim() && AK[si]) S.ak[ti] = AK[si]; n++; });
