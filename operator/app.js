@@ -517,7 +517,7 @@
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       mulaiCepat(koor) +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.9 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.9.1 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -1487,8 +1487,12 @@
   var JNS = { k: "Kebersihan harian", r: "Rutin", b: "Berkala", m: "Monitoring", d: "Darurat" };
   function cariSop(k) { if (k === "FM.08-TU-28") k = "FM.08-TU-27"; var x = null; SOP.forEach(function (g) { g.f.forEach(function (f) { if (f.k === k) x = f; }); }); return x; }
   var RIW = ambil("ops_riwform", null);
-  function muatRiwayat(cb) { if (!adaSinyal()) { if (cb) cb(); return; } panggil({ aksi: "riwayat_form", maks: 400 }).then(function (j) { if (j.ok) { RIW = { t: Date.now(), d: j.daftar || [] }; simpan("ops_riwform", RIW); } if (cb) cb(); }).catch(function () { if (cb) cb(); }); }
-  function terakhirSop(k) { var r = (RIW ? RIW.d : []).filter(function (x) { return x.kode === k; }); antrean().forEach(function (q) { if (q.req.aksi === "kirim_form" && q.req.data.kode === k) r.push({ tanggal: q.req.data.tanggal, antre: 1 }); }); return r.reduce(function (m, x) { return !m || String(x.tanggal) >= String(m.tanggal) ? x : m; }, null); }
+  // muat riwayat form dari server; tampilan digambar ulang hanya bila data baru benar-benar masuk (cegah loop saat offline), maks. 1 percobaan/menit
+  function muatRiwayat(cb) { if (!adaSinyal() || muatRiwayat.jalan || Date.now() - (muatRiwayat.coba || 0) < 6e4) return; muatRiwayat.jalan = true; muatRiwayat.coba = Date.now();
+    panggil({ aksi: "riwayat_form", maks: 400 }).then(function (j) { muatRiwayat.jalan = false; if (j.ok) { RIW = { t: Date.now(), d: j.daftar || [] }; simpan("ops_riwform", RIW); if (cb) cb(); } }).catch(function () { muatRiwayat.jalan = false; }); }
+  function segarkanRiwayat() { if (RIW) RIW.t = 0; muatRiwayat.coba = 0; }
+  function terakhirSop(k) { var r = (RIW ? RIW.d : []).filter(function (x) { return x.kode === k; }); antrean().forEach(function (q) { if (q.req.aksi === "kirim_form" && q.req.data.kode === k) r.push({ tanggal: q.req.data.tanggal, antre: 1 }); });
+    ambil("ops_pkantre", []).forEach(function (q) { if (q.kode === k) r.push({ tanggal: q.tanggal, ringkasan: q.ring, antre: 1 }); }); return r.reduce(function (m, x) { return !m || String(x.tanggal) >= String(m.tanggal) ? x : m; }, null); }
   // Servis M&E tidak dijadwalkan: muncul hanya bila pengecekan rutin terakhir mencatat temuan (Tidak/Rusak) dan belum ada form servis sesudahnya.
   var SERVIS = { "FM.08-TU-05": ["FM.08-TU-06"], "FM.08-TU-12": ["FM.08-TU-11"], "FM.08-TU-14": ["FM.08-TU-13"], "FM.08-TU-18": ["FM.08-TU-15", "FM.08-TU-17"], "FM.08-TU-25": ["FM.08-TU-24"] };
   function servisDari(kCek) { for (var k in SERVIS) if (SERVIS[k].indexOf(kCek) >= 0) return k; return ""; }
@@ -1771,13 +1775,15 @@
         if (!j.ok) throw new Error(j.err || "Foto ditolak"); hasil.push({ s: x.slot, id: j.id, w: x.meta.waktu, lat: x.meta.lat, lon: x.meta.lon, gal: x.meta.galeri || 0 }); i++; return naik(); }); };
     return naik().then(function () { pk.data.isi.foto = hasil; return panggil({ aksi: "kirim_form", id: pk.id, data: pk.data }); });
   }
-  function simpanPaket(pk) { return idbSet("kirim|" + pk.id, pk).then(function () { var n = (ambil("ops_fotoq", 0) || 0) + 1; simpan("ops_fotoq", n); }); }
+  function simpanPaket(pk) { return idbSet("kirim|" + pk.id, pk).then(function () { var n = (ambil("ops_fotoq", 0) || 0) + 1; simpan("ops_fotoq", n);
+    var d = pk.data || {}, l = ambil("ops_pkantre", []).filter(function (x) { return x.id !== pk.id; }); l.push({ id: pk.id, kode: d.kode, tanggal: d.tanggal, ring: d.ringkasan }); simpan("ops_pkantre", l); }); }
+  function lepasPaket(id) { simpan("ops_pkantre", ambil("ops_pkantre", []).filter(function (x) { return x.id !== id; })); }
   function kirimAntreanFoto() {
     if (kirimAntreanFoto.jalan || !navigator.onLine || PRT || !window.indexedDB) return; kirimAntreanFoto.jalan = true;
-    idbKeys().then(function (ks) { ks = (ks || []).filter(function (k) { return String(k).indexOf("kirim|") === 0; }); simpan("ops_fotoq", ks.length);
+    idbKeys().then(function (ks) { ks = (ks || []).filter(function (k) { return String(k).indexOf("kirim|") === 0; }); simpan("ops_fotoq", ks.length); simpan("ops_pkantre", ambil("ops_pkantre", []).filter(function (x) { return ks.indexOf("kirim|" + x.id) >= 0; }));
       var satu = function () { if (!ks.length) { kirimAntreanFoto.jalan = false; return; } var k = ks.shift();
         return idbGet(k).then(function (pk) { return kirimPaket(pk).then(function (j) { if (!j.ok) throw new Error(j.err);
-          return idbDel(k).then(function () { simpan("ops_fotoq", Math.max(0, (ambil("ops_fotoq", 1) || 1) - 1)); toast("Terkirim dari antrean: " + pk.ket, 3500); RIW = null; return satu(); }); }); })
+          return idbDel(k).then(function () { simpan("ops_fotoq", Math.max(0, (ambil("ops_fotoq", 1) || 1) - 1)); lepasPaket(pk.id); toast("Terkirim dari antrean: " + pk.ket, 3500); segarkanRiwayat(); return satu(); }); }); })
           .catch(function () { kirimAntreanFoto.jalan = false; }); };
       return satu(); }).catch(function () { kirimAntreanFoto.jalan = false; });
   }
@@ -1800,8 +1806,8 @@
     simpan("ops_terkirim_" + f.k, { tanggal: S.tanggal, a: S.a, ak: S.ak });
     var pk = { id: uid(), ket: f.k + " " + tglIndo(S.tanggal), data: data, foto: Object.keys(FD).map(function (x) { return { slot: x, url: FD[x].url, meta: FD[x].meta }; }) };
     var btn = document.querySelector('[data-act="sopKirim"]'); if (btn) { btn.disabled = true; btn.textContent = pk.foto.length ? "Mengunggah " + pk.foto.length + " foto…" : "Mengirim…"; }
-    var bersih = function () { localStorage.removeItem("ops_draf_" + f.k); slotSop(f.k).semua.forEach(function (x) { idbDel("draf|" + f.k + "|" + x).catch(function () {}); }); FD = {}; RIW = null; };
-    var keAntre = function (alasan) { return simpanPaket(pk).then(function () { bersih(); toast(alasan + " Form dan foto tersimpan di HP, dikirim otomatis saat sinyal/server siap.", 6000); sopMenu(); tawarServis(f, tem); })
+    var bersih = function () { localStorage.removeItem("ops_draf_" + f.k); slotSop(f.k).semua.forEach(function (x) { idbDel("draf|" + f.k + "|" + x).catch(function () {}); }); FD = {}; segarkanRiwayat(); };
+    var keAntre = function (alasan) { return simpanPaket(pk).then(function () { try { bersih(); toast(alasan + " Form dan foto tersimpan di HP, dikirim otomatis saat sinyal/server siap.", 6000); sopMenu(); tawarServis(f, tem); } catch (x) { galat(x, "sesudah simpan"); } })
       .catch(function () { if (btn) { btn.disabled = false; btn.textContent = "Kirim " + f.k.replace("FM.08-", ""); } toast("Gagal menyimpan di HP. Coba kirim lagi.", 5000); }); };
     if (!adaSinyal()) { keAntre("Tidak ada sinyal."); return; }
     kirimPaket(pk).then(function (j) {
