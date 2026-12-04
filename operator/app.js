@@ -254,12 +254,13 @@
   // ---------- jadwal shift (tab Jadwal_Shift) ----------
   var JAD = ambil("ops_jadwal", null), KODE = { P: "Pagi", S: "Siang", M: "Malam", X: "Libur" }, UNAMA = { intake: "Intake", bgt: "BGT 1", darurat: "Intake Darurat", me: "M&E", dst: "Distribusi", pro: "Produksi" };
   function tglPlus(s, n) { var d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
-  function muatJadwal(cb) {
-    if (!adaSinyal()) { if (cb) cb(); return; }
+  // sama seperti muatRiwayat: gambar ulang hanya bila jadwal baru masuk; offline/gagal tidak memicu loop, maks. 1 percobaan/menit
+  function muatJadwal(cb, selalu) {   // selalu: panggil cb juga bila offline/gagal (untuk layar yang menunggu, bukan beranda)
+    if (!adaSinyal() || muatJadwal.jalan || Date.now() - (muatJadwal.coba || 0) < 6e4) { if (selalu && cb) setTimeout(cb, 0); return; } muatJadwal.jalan = true; muatJadwal.coba = Date.now();
     var hari = isoTgl(new Date());
-    panggil({ aksi: "jadwal", dari: tglPlus(hari, -10), sampai: tglPlus(hari, 10) }).then(function (j) {
-      if (j.ok) { JAD = { t: Date.now(), rows: j.jadwal || [] }; simpan("ops_jadwal", JAD); } if (cb) cb();
-    }).catch(function () { if (cb) cb(); });
+    panggil({ aksi: "jadwal", dari: tglPlus(hari, -10), sampai: tglPlus(hari, 10) }).then(function (j) { muatJadwal.jalan = false;
+      if (j.ok) { JAD = { t: Date.now(), rows: j.jadwal || [] }; simpan("ops_jadwal", JAD); } if (cb && (j.ok || selalu)) cb();
+    }).catch(function () { muatJadwal.jalan = false; if (selalu && cb) cb(); });
   }
   // shift kalender yang mencakup jam h pada tanggal kalender tgl
   function shiftDari(tgl, h) { if (h < 7) return { t: tglPlus(tgl, -1), k: "M" }; if (h >= 23) return { t: tgl, k: "M" }; return { t: tgl, k: h >= 15 ? "S" : "P" }; }
@@ -517,7 +518,7 @@
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       mulaiCepat(koor) +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.9.1 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.9.2 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -1334,7 +1335,7 @@
       var L = Object.keys(M).map(function (k) { return M[k]; }).sort(function (a, b) { return a.u < b.u ? -1 : a.u > b.u ? 1 : a.n < b.n ? -1 : 1; });
       sheet("<h2>Lihat sebagai operator</h2><p class='muted'>Pilih nama dari jadwal shift 7 hari ke depan. Mode ini hanya untuk melihat; data tidak bisa dikirim.</p>" +
         (L.length ? '<div class="soplist" style="margin-top:10px">' + L.map(function (x) { return '<button class="sopi" data-act="prtPilih" data-n="' + esc(x.n) + '" data-u="' + esc(x.u) + '"><span class="sk">' + esc(x.u === "BGT 1" ? "BGT" : x.u === "M&E" ? "M&E" : "INT") + '</span><span class="sj"><b>' + esc(x.n) + "</b><small>" + esc(x.u) + " · " + esc(x.s.join(", ")) + '</small></span><span class="sa">›</span></button>'; }).join("") + "</div>" : '<div class="note wr">Jadwal shift 7 hari ke depan belum ada di tab Jadwal_Shift.</div>')); };
-    if (!JAD || Date.now() - JAD.t > 10 * 6e4) { toast("Memuat jadwal…", 1500); muatJadwal(tampil); } else tampil();
+    if (!JAD || Date.now() - JAD.t > 10 * 6e4) { toast("Memuat jadwal…", 1500); muatJadwal(tampil, true); } else tampil();
   }
   function samaNama(a, b) { return !!(a && b && String(a).trim().toLowerCase() === String(b).trim().toLowerCase()); }
   function sayaPetugas(f, tglX) { var akun = ambil("ops_akun", null) || {}, s = siapaSop(f, tglX); return s.utama ? samaNama(s.utama, akun.nama) : (s.semua || []).some(function (x) { return samaNama(x, akun.nama); }); }
@@ -1730,12 +1731,20 @@
   function posisi() { return new Promise(function (ok) { if (!navigator.geolocation) return ok(null); var sel = false, t = setTimeout(function () { if (!sel) { sel = true; ok(null); } }, 7000);
     navigator.geolocation.getCurrentPosition(function (p) { if (sel) return; sel = true; clearTimeout(t); ok({ lat: +p.coords.latitude.toFixed(6), lon: +p.coords.longitude.toFixed(6), acc: Math.round(p.coords.accuracy) }); },
       function () { if (sel) return; sel = true; clearTimeout(t); ok(null); }, { enableHighAccuracy: true, timeout: 6500, maximumAge: 60000 }); }); }
+  // baca file foto jadi gambar: coba blob URL dulu, bila gagal (sebagian Safari/WebView) pakai FileReader (data URL)
+  function bacaGambar(file) {
+    var muat = function (src) { return new Promise(function (ok, no) { var im = new Image(), t = setTimeout(function () { no(new Error("x")); }, 12000); im.onload = function () { clearTimeout(t); ok(im); }; im.onerror = function () { clearTimeout(t); no(new Error("x")); }; im.src = src; }); };
+    var viaReader = function () { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = function () { no(new Error("x")); }; r.readAsDataURL(file); }).then(muat); };
+    var u = null; try { u = URL.createObjectURL(file); } catch (x) {}
+    return (u ? muat(u).catch(function () { return viaReader(); }) : viaReader()).then(function (im) { if (u) setTimeout(function () { URL.revokeObjectURL(u); }, 0); return im; })
+      .catch(function () { throw new Error(/hei[cf]/i.test(file.type || file.name || "") ? "Format foto HEIC tidak terbaca. Ubah kamera iPhone ke 'Paling Kompatibel' (JPG) atau ambil ulang." : "Foto tidak terbaca. Coba ambil ulang dari kamera."); });
+  }
   // kecilkan foto (maks 1280 px) dan beri cap: kode, tahap, lokasi, petugas, waktu, GPS — agar bukti tidak bisa dipakai ulang
   function olahFoto(file, f, slot) {
     var akun = ambil("ops_akun", null) || {}, kini = new Date(), umur = Date.now() - (file.lastModified || Date.now()), galeri = umur > 30 * 6e4;
-    return Promise.all([new Promise(function (ok, no) { var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { no(new Error("Foto tidak terbaca")); }; im.src = u; }), posisi()]).then(function (z) {
+    return Promise.all([bacaGambar(file), posisi()]).then(function (z) {
       var im = z[0], gps = z[1], sk = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.round(im.naturalWidth * sk), h = Math.round(im.naturalHeight * sk);
-      var cv = document.createElement("canvas"); cv.width = w; cv.height = h; var c = cv.getContext("2d"); c.drawImage(im, 0, 0, w, h); URL.revokeObjectURL(im.src);
+      var cv = document.createElement("canvas"); cv.width = w; cv.height = h; var c = cv.getContext("2d"); c.drawImage(im, 0, 0, w, h);
       var fs = Math.max(13, Math.round(w / 48)), baris = [f.k.replace("FM.08-", "") + " · " + slotNama(slot, f).toUpperCase() + " · " + (f.grup || ""),
         (akun.nama || "") + " · " + ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"][kini.getDay()] + " " + dua(kini.getDate()) + "/" + dua(kini.getMonth() + 1) + "/" + kini.getFullYear() + " " + dua(kini.getHours()) + "." + dua(kini.getMinutes()) + " WITA",
         (gps ? "GPS " + gps.lat + ", " + gps.lon + " (±" + gps.acc + " m)" : "GPS tidak aktif") + (galeri ? " · foto galeri, diambil " + new Date(file.lastModified).toLocaleString("id-ID", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "")];
