@@ -116,14 +116,21 @@
   }
   function tutupSheet() { $("#sheet").classList.remove("on"); $("#ov").classList.remove("on"); }
   $("#ov").onclick = tutupSheet;
-  function net() { var on = navigator.onLine; var e = $("#net"); e.textContent = on ? "● Online" : "● Offline"; e.classList.toggle("off", !on); }
-  window.addEventListener("online", function () { net(); kirimAntrean(); setTimeout(kirimAntreanFoto, 1500); });
+  // ---------- sinyal: navigator.onLine sering tetap "online" walau sinyal Intake hilang/lemah, jadi dipakai juga hasil panggilan terakhir ----------
+  var LEMAH = 0;   // waktu terakhir panggilan server gagal/timeout
+  function adaSinyal() { return navigator.onLine && !(LEMAH && Date.now() - LEMAH < 90000); }
+  function net() { var on = navigator.onLine, lm = on && !adaSinyal(); var e = $("#net"); if (!e) return; e.textContent = !on ? "● Offline" : lm ? "● Sinyal lemah" : "● Online"; e.classList.toggle("off", !on || lm); e.title = !on ? "Tidak ada sinyal: isian disimpan di HP" : lm ? "Sinyal lemah: isian disimpan di HP lalu dikirim otomatis" : "Online"; if (typeof perbaruiInfoAntrean === "function") perbaruiInfoAntrean(); }
+  function fetchT(url, opt, ms) { opt = opt || {}; var ac = window.AbortController ? new AbortController() : null, t;
+    if (ac) { opt.signal = ac.signal; t = setTimeout(function () { ac.abort(); }, ms || 15000); }
+    return fetch(url, opt).then(function (r) { clearTimeout(t); if (LEMAH) { LEMAH = 0; net(); } return r; }, function (e) { clearTimeout(t); LEMAH = Date.now(); net(); throw e; }); }
+  window.addEventListener("online", function () { LEMAH = 0; net(); kirimAntrean(); setTimeout(kirimAntreanFoto, 1500); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { kirimAntrean(); setTimeout(kirimAntreanFoto, 2000); } });
   window.addEventListener("offline", net);
 
   function panggil(data) {
     var akun = ambil("ops_akun", null);
     data.pin = data.pin || (akun && akun.pin);
-    return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) })
+    return fetchT(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }, /^unggah/.test(data.aksi || "") ? 90000 : /^kirim|verif/.test(data.aksi || "") ? 25000 : 15000)
       .then(function (r) { return r.json(); })
       .then(function (j) { if (!j.ok && j.kode === "PIN" && data.aksi !== "masuk") { keluar(true); } return j; });
   }
@@ -143,10 +150,11 @@
       kirimAntrean.jalan = false; perbaruiInfoAntrean(); kirimAntrean();
     }).catch(function () { kirimAntrean.jalan = false; });
   }
-  setInterval(kirimAntrean, 60000);
+  setInterval(kirimAntrean, 30000);
   function perbaruiInfoAntrean() { var e = $("#infoAntrean"); if (e) e.innerHTML = infoAntreanHtml(); }
   function infoAntreanHtml() {
     var q = antrean().length + (ambil("ops_fotoq", 0) || 0), g = ambil("ops_gagal", []).length, s = "";
+    if (!adaSinyal()) s += '<div class="note wr">📴 ' + (navigator.onLine ? "Sinyal lemah" : "Tidak ada sinyal") + '. Tetap isi logsheet dan form seperti biasa: semua tersimpan di HP dan terkirim otomatis begitu sinyal kembali.</div>';
     if (q) s += '<div class="note wr">⏳ ' + q + " kiriman menunggu sinyal. Akan terkirim otomatis.</div>";
     if (g) s += '<div class="note er">⚠ ' + g + ' kiriman ditolak server. <button class="btn sm sec" data-act="lihatGagal">Lihat</button></div>';
     return s;
@@ -154,7 +162,7 @@
   function kirim(req, ket) {
     if (PRT) { toast("Mode pratinjau: data tidak dikirim. Keluar dari pratinjau untuk mengisi sungguhan.", 4500); return Promise.resolve({ ok: false, err: "Mode pratinjau (lihat sebagai " + PRT.nama + "): data tidak dikirim." }); }
     req.id = req.id || uid();
-    if (!navigator.onLine) { var q = antrean(); q.push({ req: req, ket: ket }); simpan("ops_antrean", q); return Promise.resolve({ ok: true, antre: true }); }
+    if (!adaSinyal()) { var q = antrean(); q.push({ req: req, ket: ket }); simpan("ops_antrean", q); setTimeout(kirimAntrean, 20000); return Promise.resolve({ ok: true, antre: true }); }
     return panggil(req).catch(function () { var q = antrean(); q.push({ req: req, ket: ket }); simpan("ops_antrean", q); return { ok: true, antre: true }; });
   }
 
@@ -200,13 +208,13 @@
   // Server Onpoint dicoba lebih dulu lewat dua jalur Netlify; bot Telegram (laporan per jam dari Onpoint) hanya cadangan
   var OP_FN = ["https://geospambanjarbakula.netlify.app/.netlify/functions/onpoint", "/.netlify/functions/onpoint"];
   function opGet(q, i) { i = i || 0;
-    return fetch(OP_FN[i] + "?" + q, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { if (!j || j.error) throw new Error((j && j.error) || "kosong"); return j; })
+    return fetchT(OP_FN[i] + "?" + q, { cache: "no-store" }, 12000).then(function (r) { return r.json(); }).then(function (j) { if (!j || j.error) throw new Error((j && j.error) || "kosong"); return j; })
       .catch(function (e) { if (i + 1 < OP_FN.length) return opGet(q, i + 1); throw e; }); }
   var OPST = ambil("ops_opst", { ok: null, t: 0, putus: 0 });
   function catatOp(ok) { var now = Date.now(); OPST = { ok: ok, t: now, putus: ok ? 0 : (OPST.putus || now) }; simpan("ops_opst", OPST); }
   function jamWita(ms) { var d = new Date(ms + 8 * 36e5); return dua(d.getUTCHours()) + "." + dua(d.getUTCMinutes()); }
   function muatLive(cb) {
-    if (!navigator.onLine || (LIVE && Date.now() - LIVE.t < 5 * 6e4 && !muatLive.paksa)) { if (cb) cb(); return; }   // hemat: server Onpoint cukup ditanya tiap 5 menit
+    if (!adaSinyal() || (LIVE && Date.now() - LIVE.t < 5 * 6e4 && !muatLive.paksa)) { if (cb) cb(); return; }   // hemat: server Onpoint cukup ditanya tiap 5 menit
     var hari = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10), L = { t: Date.now() };
     var a = opGet("mode=latest").then(function (j) { catatOp(true);
       (j.channels || []).forEach(function (c) {
@@ -215,7 +223,7 @@
         if (c.name === "Flow" && lg === 1) { L.pematang = v; L.tPm = tt; }
       });
     }).catch(function () { catatOp(false); });
-    var b = fetch("/api/awlr/GetChartDataAwlr", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    var b = fetchT("/api/awlr/GetChartDataAwlr", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ deviceId: "HGT1486", selectedTime: "minute", filterDate: hari, stationType: "AWLR" }) })
       .then(function (r) { return r.json(); }).then(function (j) {
         var rows = (j.data || []).filter(function (x) { return x.waterLevel != null; }).sort(function (x, y) { return Date.parse(y.readingAtUtc) - Date.parse(x.readingAtUtc); });
@@ -247,7 +255,7 @@
   var JAD = ambil("ops_jadwal", null), KODE = { P: "Pagi", S: "Siang", M: "Malam", X: "Libur" }, UNAMA = { intake: "Intake", bgt: "BGT 1", darurat: "Intake Darurat", me: "M&E", dst: "Distribusi", pro: "Produksi" };
   function tglPlus(s, n) { var d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
   function muatJadwal(cb) {
-    if (!navigator.onLine) { if (cb) cb(); return; }
+    if (!adaSinyal()) { if (cb) cb(); return; }
     var hari = isoTgl(new Date());
     panggil({ aksi: "jadwal", dari: tglPlus(hari, -10), sampai: tglPlus(hari, 10) }).then(function (j) {
       if (j.ok) { JAD = { t: Date.now(), rows: j.jadwal || [] }; simpan("ops_jadwal", JAD); } if (cb) cb();
@@ -322,7 +330,7 @@
   var POSL = ambil("ops_posdaftar", null), PST = { b: null, q: "" }, POSBAG = [["TRS", "Transmisi"], ["PRO", "Produksi"], ["TU", "Tata Usaha & M&E"], ["DST", "Distribusi"], ["LAB", "Laboratorium"]];
   var JNSD = { POS: "POS", ALUR: "Alur", FM: "Form", IK: "IK" };
   function muatPosDaftar(paksa, cb) {
-    if (!navigator.onLine || (!paksa && POSL && Date.now() - POSL.t < 864e5)) { if (cb) cb(false); return; }
+    if (!adaSinyal() || (!paksa && POSL && Date.now() - POSL.t < 864e5)) { if (cb) cb(false); return; }
     panggil({ aksi: "daftar_pos" }).then(function (j) {
       if (j.ok && j.daftar && j.daftar.length) { POSL = { t: Date.now(), d: j.daftar }; simpan("ops_posdaftar", POSL); if (cb) cb(true); } else if (cb) cb(false);
     }).catch(function () { if (cb) cb(false); });
@@ -411,7 +419,7 @@
     };
     idbGet("pos|" + id).then(function (c) {
       if (c) return tampil(c);
-      if (!navigator.onLine) { v.innerHTML = '<div class="note wr">Dokumen ini belum pernah dibuka di HP ini. Buka sekali saat ada sinyal.</div>'; return; }
+      if (!adaSinyal()) { v.innerHTML = '<div class="note wr">Dokumen ini belum pernah dibuka di HP ini. Buka sekali saat ada sinyal.</div>'; return; }
       panggil({ aksi: "lihat_pos", id: id }).then(function (j) {
         if (!j.ok) { v.innerHTML = '<div class="note ' + (j.err === "Aksi tidak dikenal" ? 'wr">Dokumen sedang disiapkan admin di server dan belum bisa dibuka. Coba lagi nanti.' : 'er">' + esc(j.err || "Dokumen tidak bisa dibuka")) + "</div>"; return; }
         idbSet("pos|" + id, j.b64).catch(function () {}); tampil(j.b64); })
@@ -509,7 +517,7 @@
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       mulaiCepat(koor) +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.8.4 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.9 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -561,7 +569,7 @@
     if (!JAD || Date.now() - JAD.t > 30 * 6e4) muatJadwal(function () { var e = $("#petTx"); if (e) e.textContent = petugasTeks(U.kode, F.tanggal, F.jam); });
   }
   function muatStatus() {
-    if (!navigator.onLine) return;
+    if (!adaSinyal()) return;
     var kodeMinta = U.kode;
     panggil({ aksi: "status_" + U.kode, tanggal: F.tanggal }).then(function (j) {
       if (kodeMinta !== U.kode) return;
@@ -764,7 +772,7 @@
   var TELE_URL = "https://raw.githubusercontent.com/BPAMBanjarbakula/SkematikSPAM/telemetri/flow.json", TELE = null;
   function teleData() {
     if (TELE && Date.now() - TELE.at < 5 * 6e4) return Promise.resolve(TELE.j);
-    return fetch(TELE_URL + "?t=" + Math.floor(Date.now() / 3e5), { cache: "no-store" }).then(function (r) { return r.json(); })
+    return fetchT(TELE_URL + "?t=" + Math.floor(Date.now() / 3e5), { cache: "no-store" }, 12000).then(function (r) { return r.json(); })
       .then(function (j) { TELE = { at: Date.now(), j: j }; return j; }).catch(function () { return null; });
   }
   function teleRows() { return teleData().then(function (j) { var rows = [];
@@ -777,7 +785,7 @@
     var ms = wita(tglLap, jam, jm), kal = new Date(ms + 8 * 36e5).toISOString().slice(0, 10), key = kal, kol = kind + "_flow";
     var lv = LIVE && LIVE[kind], lt = LIVE && LIVE[kind === "dn900" ? "tDn" : "tPm"];
     if (lv != null && lt && Math.abs(lt - ms) <= 30 * 6e4) return Promise.resolve({ v: lv, t: lt, src: LIVE[kind === "dn900" ? "sDn" : "sPm"] === "Telegram" ? "Telegram" : "" });
-    if (!navigator.onLine) return Promise.resolve(null);
+    if (!adaSinyal()) return Promise.resolve(null);
     var p = PMC[key] && Date.now() - PMC[key].at < 10 * 6e4 ? Promise.resolve(PMC[key].rows) :
       opGet("mode=range&from=" + kal + "&to=" + kal).then(function (j) {
         if (!j || j.from !== kal || !j.rows) return null;   // jaga-jaga respons cache yang salah
@@ -911,7 +919,7 @@
     gambarGenset(); muatGenset();
   }
   function muatGenset() {
-    if (!navigator.onLine) return;
+    if (!adaSinyal()) return;
     panggil({ aksi: "status_genset", tanggal: G.tanggal, lokasi: G.lokasi }).then(function (j) { if (j.ok) { GS = j; var e = $("#gInfo"); if (e) e.innerHTML = gInfo(); } }).catch(function () {});
   }
   function gInfo() {
@@ -1479,7 +1487,7 @@
   var JNS = { k: "Kebersihan harian", r: "Rutin", b: "Berkala", m: "Monitoring", d: "Darurat" };
   function cariSop(k) { if (k === "FM.08-TU-28") k = "FM.08-TU-27"; var x = null; SOP.forEach(function (g) { g.f.forEach(function (f) { if (f.k === k) x = f; }); }); return x; }
   var RIW = ambil("ops_riwform", null);
-  function muatRiwayat(cb) { if (!navigator.onLine) { if (cb) cb(); return; } panggil({ aksi: "riwayat_form", maks: 400 }).then(function (j) { if (j.ok) { RIW = { t: Date.now(), d: j.daftar || [] }; simpan("ops_riwform", RIW); } if (cb) cb(); }).catch(function () { if (cb) cb(); }); }
+  function muatRiwayat(cb) { if (!adaSinyal()) { if (cb) cb(); return; } panggil({ aksi: "riwayat_form", maks: 400 }).then(function (j) { if (j.ok) { RIW = { t: Date.now(), d: j.daftar || [] }; simpan("ops_riwform", RIW); } if (cb) cb(); }).catch(function () { if (cb) cb(); }); }
   function terakhirSop(k) { var r = (RIW ? RIW.d : []).filter(function (x) { return x.kode === k; }); antrean().forEach(function (q) { if (q.req.aksi === "kirim_form" && q.req.data.kode === k) r.push({ tanggal: q.req.data.tanggal, antre: 1 }); }); return r.reduce(function (m, x) { return !m || String(x.tanggal) >= String(m.tanggal) ? x : m; }, null); }
   // Servis M&E tidak dijadwalkan: muncul hanya bila pengecekan rutin terakhir mencatat temuan (Tidak/Rusak) dan belum ada form servis sesudahnya.
   var SERVIS = { "FM.08-TU-05": ["FM.08-TU-06"], "FM.08-TU-12": ["FM.08-TU-11"], "FM.08-TU-14": ["FM.08-TU-13"], "FM.08-TU-18": ["FM.08-TU-15", "FM.08-TU-17"], "FM.08-TU-25": ["FM.08-TU-24"] };
@@ -1795,7 +1803,7 @@
     var bersih = function () { localStorage.removeItem("ops_draf_" + f.k); slotSop(f.k).semua.forEach(function (x) { idbDel("draf|" + f.k + "|" + x).catch(function () {}); }); FD = {}; RIW = null; };
     var keAntre = function (alasan) { return simpanPaket(pk).then(function () { bersih(); toast(alasan + " Form dan foto tersimpan di HP, dikirim otomatis saat sinyal/server siap.", 6000); sopMenu(); tawarServis(f, tem); })
       .catch(function () { if (btn) { btn.disabled = false; btn.textContent = "Kirim " + f.k.replace("FM.08-", ""); } toast("Gagal menyimpan di HP. Coba kirim lagi.", 5000); }); };
-    if (!navigator.onLine) { keAntre("Tidak ada sinyal."); return; }
+    if (!adaSinyal()) { keAntre("Tidak ada sinyal."); return; }
     kirimPaket(pk).then(function (j) {
       if (!j.ok) throw new Error(j.err || "ditolak");
       bersih(); toast(f.k + " terkirim · " + ring + (pk.foto.length ? " · " + pk.foto.length + " foto" : "") + ". Hasilnya bisa dilihat di menu Hasil Pemeliharaan.", 5000); sopMenu(); tawarServis(f, tem);
@@ -1970,7 +1978,7 @@
   function muatAnalisa() {
     A.unit = $("#aUnit").value; A.tanggal = $("#aTgl").value; simpan("ops_anl", A);
     var out = $("#anlOut"); out.innerHTML = '<div class="card"><p class="muted">Memuat logsheet dan data server…</p></div>';
-    if (!navigator.onLine) { out.innerHTML = '<div class="note er">Analisa perlu internet.</div>'; return; }
+    if (!adaSinyal()) { out.innerHTML = '<div class="note er">Analisa perlu internet.</div>'; return; }
     var Uu = UNITS[A.unit], t0 = tglTambah(A.tanggal, -6), t1 = tglTambah(A.tanggal, 1);
     var pLog = panggil({ aksi: "data_harian", unit: A.unit, tanggal: A.tanggal, hari: 7 });
     var pOp = opGet("mode=range&from=" + t0 + "&to=" + t1).catch(function () { return null; })
@@ -2150,7 +2158,7 @@
       if (lama !== String(akun.pin)) { toast("PIN sekarang salah", 3000); return; }
       if (!/^\d{4,8}$/.test(baru)) { toast("PIN baru harus 4–8 angka", 3000); return; }
       if (baru !== ul) { toast("Ulangan PIN baru tidak sama", 3000); return; }
-      if (!navigator.onLine) { toast("Ganti PIN perlu internet", 3000); return; }
+      if (!adaSinyal()) { toast("Ganti PIN perlu internet", 3000); return; }
       b.disabled = true; b.textContent = "Menyimpan…";
       panggil({ aksi: "ganti_pin", pinBaru: baru }).then(function (j) {
         b.disabled = false; b.textContent = "Simpan PIN baru";
