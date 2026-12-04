@@ -1,0 +1,19 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(python3 -c 'import json,sys; print(json.load(sys.stdin).get(\"tool_input\",{}).get(\"file_path\",\"\"))'); cd \"$CLAUDE_PROJECT_DIR\" && out=$(bash tools/cek.sh \"${f#$CLAUDE_PROJECT_DIR/}\" 2>&1) || { echo \"$out\" >&2; exit 2; }"
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "deny": ["Bash(git push --force*)", "Bash(git push -f*)"],
+    "ask": ["Bash(git push*)"]
+  }
+}
