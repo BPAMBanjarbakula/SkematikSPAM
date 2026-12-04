@@ -6,10 +6,22 @@ cd "$(dirname "$0")/.." || exit 1
 gagal=0
 lapor() { echo "✗ $*"; gagal=1; }
 
+# Cari node & python yang benar-benar jalan (di Windows, python3 bisa berupa alias Microsoft Store).
+NODE=""
+command -v node >/dev/null 2>&1 && node --version >/dev/null 2>&1 && NODE=node
+PY=""
+for c in python3 python py; do
+  if command -v "$c" >/dev/null 2>&1 && "$c" -c "import ast" >/dev/null 2>&1; then PY=$c; break; fi
+done
+[ -z "$NODE" ] && echo "⚠ node tidak ditemukan: cek sintaks JS dilewati"
+[ -z "$PY" ] && echo "⚠ python tidak ditemukan: cek sintaks Python dilewati"
+
 cek_sintaks() {
   case "$1" in
-    *.js|*.mjs) node --check "$1" >/dev/null 2>&1 || lapor "Sintaks JS salah: $1 ($(node --check "$1" 2>&1 | grep -m1 -E 'Error'))" ;;
-    *.py) python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$1" 2>/dev/null || lapor "Sintaks Python salah: $1" ;;
+    *.js|*.mjs) [ -n "$NODE" ] || return 0
+      "$NODE" --check "$1" >/dev/null 2>&1 || lapor "Sintaks JS salah: $1 ($("$NODE" --check "$1" 2>&1 | grep -m1 -E 'Error'))" ;;
+    *.py) [ -n "$PY" ] || return 0
+      "$PY" -c 'import ast,sys; ast.parse(open(sys.argv[1], encoding="utf-8").read())' "$1" 2>/dev/null || lapor "Sintaks Python salah: $1" ;;
   esac
 }
 
