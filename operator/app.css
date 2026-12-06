@@ -584,3 +584,7 @@ label.cek{display:flex;gap:10px;align-items:center;font-size:14px}label.cek inpu
 .tmh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.tmh .tmp{display:flex;gap:4px;flex:0 0 auto}
 .tmpk{margin:6px 0 0;font-size:13px;padding:6px 10px;border-radius:8px;background:color-mix(in srgb,var(--fg) 5%,transparent)}
 .card.tlt{border-color:var(--ert);box-shadow:inset 3px 0 0 var(--ert)}
+/* v7.12 lonceng & notifikasi */
+.lonceng{position:relative}.lonceng i{position:absolute;top:2px;right:0;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#e03131;color:#fff;font:700 10.5px/17px system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--bg,#07111f)}
+.card.nti{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.card.nti span{font-size:14px}.card.nti.baru{border-color:var(--acc,#2bb3be);box-shadow:inset 3px 0 0 var(--acc,#2bb3be)}

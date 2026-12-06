@@ -506,7 +506,7 @@
       (diPro ? '<p>Form pemeliharaan IPA, instalasi desinfeksi gas klor, dan pengolahan lumpur, serta penerimaan bahan kimia.</p><button class="btn hb" data-act="sop">Buka form Produksi ›</button>' : diDst ? '<p>Form pemeliharaan reservoir & jaringan distribusi, serta pembacaan master meter off-taker.</p><button class="btn hb" data-act="sop">Buka form Distribusi ›</button>' : diMe ? heroMe(koor) :
         koor ? "<p>Pantau logsheet operator, verifikasi harian, dan form SOP dari satu tempat.</p>" : heroOperator(utama, jam)) + "</section>" +
       (akun.pratinjau ? '<div class="note bl prtb"><span><b>Mode pratinjau</b> · Anda (' + esc(akun.asli) + ') melihat aplikasi sebagai <b>' + esc(akun.nama) + '</b>. Data tidak bisa dikirim.</span><button class="btn sm" data-act="prtKeluar">Keluar pratinjau</button></div>' : "") +
-      '<div id="infoAntrean">' + infoAntreanHtml() + '</div><div id="srhBox">' + serahBanner() + '</div><div id="pkBox">' + pkBanner() + '</div><div id="agBox">' + agendaHtml() + "</div>" +
+      '<div id="infoAntrean">' + infoAntreanHtml() + '</div><div id="srhBox">' + serahBanner() + '</div><div id="pkBox">' + pkBanner() + '</div><div id="pushBox">' + pushKartu() + '</div><div id="agBox">' + agendaHtml() + "</div>" +
       (koor ? '<h3 class="sec">Koordinator</h3><div class="qgrid">' + qtile("verif", I.check, "Verifikasi", "Jam kosong & persetujuan", "c6") + qtile("prt", I.cal, "Lihat sebagai operator", "Uji agenda tiap nama", "c2") +
         qtile("formh", I.doc, "Form Harian", "Format kertas · PDF", "c1") + qtile("hasil", I.chart, "Hasil Pemeliharaan", "Rekap di WebGIS", "c5") + qtile("lapbln", I.doc, "Laporan Bulanan", "SOP + foto bukti · PDF", "c3") + qtile("temuan", I.warn, "Temuan & Kepatuhan", "Status temuan · % logsheet", "c4") + "</div>" : "") +
       tugasHtml() +
@@ -518,12 +518,14 @@
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       mulaiCepat(koor) +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.11.0 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.12.0 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
     if (!JAD || Date.now() - JAD.t > 30 * 6e4) muatJadwal(function () { if ($("#agBox")) beranda(); });
     var stS = shiftSaya(); if (!koor && stS && stS.aktif && (!SERAH[stS.tim] || Date.now() - SERAH[stS.tim].t > 10 * 6e4)) muatSerah(stS.tim, function () { var e = $("#srhBox"); if (e) e.innerHTML = serahBanner(); });
+    muatNotif(); gambarLonceng();
+    var px = ambil("ops_push", null); if (pushDukung() && Notification.permission === "granted" && (!px || !samaNama(px.nama, namaSaya()) || Date.now() - px.t > 7 * 864e5)) aktifkanPush(true);
     if (!koor && adaSinyal() && V6 !== false && (!TEMUAN || Date.now() - TEMUAN.t > 10 * 6e4) && !beranda.pkJalan) { beranda.pkJalan = 1;
       panggil({ aksi: "daftar_temuan" }).then(function (j) { beranda.pkJalan = 0; if (!v6Tolak(j) && j.ok) { TEMUAN = { t: Date.now(), d: j.daftar || [] }; var e = $("#pkBox"); if (e) e.innerHTML = pkBanner(); } }).catch(function () { beranda.pkJalan = 0; }); }
   }
@@ -769,6 +771,7 @@
     else if (act === "serahTulis") serahTulis();
     else if (act === "serahKirim") serahKirim();
     else if (act === "temuan") { TEMUAN = null; temuan(); }
+    else if (act === "pushOn") aktifkanPush(false);
   });
   // ---------- v7.10 (Des 2026): serah terima shift, temuan berstatus, kepatuhan rondaan ----------
   // Pola dari aplikasi operator industri (mRounds, j5, Deswik, MaintainX). Butuh Apps Script Versi 6;
@@ -891,13 +894,8 @@
         (saya.length ? '<h3 class="sec">Untuk Anda (' + saya.length + ")</h3>" + saya.map(k).join("") : "") +
         '<h3 class="sec">' + (saya.length ? "Temuan lain yang terbuka" : "Terbuka") + "</h3>" + (lain.length ? lain.map(k).join("") : '<p class="muted">Tidak ada temuan terbuka.</p>') +
         (tutup.length ? '<details class="card"><summary><b>Selesai terakhir</b></summary>' + tutup.map(k).join("") + "</details>" : "") +
-        (koor ? '<button class="btn sec sm" style="margin-top:10px" id="tesNotif">Uji notifikasi Telegram</button>' : "")) +
+        '<div id="pushBox" style="margin-top:10px">' + pushKartu() + "</div>") +
       '<button class="btn sec" style="width:100%;margin-top:12px" data-act="kejadian">+ Lapor kejadian / temuan baru</button>';
-    if ($("#tesNotif")) $("#tesNotif").onclick = function () {
-      var b = this; b.disabled = true;
-      panggil({ aksi: "tes_notif" }).then(function (j) { b.disabled = false; toast(j.ok ? "Pesan uji terkirim ke grup Telegram" : (/tidak dikenal/i.test(j.err || "") ? "Server belum diperbarui (Apps Script)" : j.err), 6000); })
-        .catch(function () { b.disabled = false; toast("Tidak ada sinyal"); });
-    };
     if (!D && V6 !== false) muatTemuan(function () { if (/Memuat…/.test(app.textContent)) temuan(); });
   }
   function cariTemuan(id) { return (TEMUAN ? TEMUAN.d : []).filter(function (x) { return x.id === id; })[0]; }
@@ -2439,9 +2437,73 @@
   if ($("#profil")) $("#profil").onclick = function () { if (ambil("ops_akun", null)) akunSaya(); else toast("Masuk dulu dengan PIN", 2500); };
   if ($("#tema")) $("#tema").onclick = function () { var t = document.documentElement.getAttribute("data-tema") === "terang" ? "gelap" : "terang"; try { localStorage.setItem("ops_tema", t); } catch (e) {} pakaiTema(t); toast(t === "terang" ? "Tampilan terang" : "Tampilan gelap", 1500); };
 
+  // ---------- v7.12: notifikasi langsung di HP (Web Push) + lonceng di aplikasi ----------
+  var NOTIF = null;
+  function pushDukung() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+  function iphoneBrowser() { return /iPhone|iPad|iPod/.test(navigator.userAgent) && !terpasang(); }
+  function b64u(s) { var p = "=".repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+  function pushAktif() { var x = ambil("ops_push", null); return !!(x && pushDukung() && Notification.permission === "granted" && samaNama(x.nama, namaSaya())); }
+  function pushKartu() {
+    if (!ambil("ops_akun", null) || pushAktif()) return "";
+    var koor = bolehVerif(), isi = koor ? "temuan baru, angka logsheet di luar batas, dan perintah kerja yang selesai" : "perintah kerja yang ditugaskan kepada Anda";
+    if (iphoneBrowser()) return '<div class="note bl pshk"><b>Notifikasi di iPhone</b><small>Pasang OPS Bakula ke Layar Utama (Bagikan › Tambah ke Layar Utama), buka dari sana, lalu aktifkan notifikasi.</small></div>';
+    if (!pushDukung()) return "";
+    if (Notification.permission === "denied") return '<div class="note wr pshk"><b>Notifikasi diblokir</b><small>Izinkan notifikasi untuk situs ini di pengaturan Chrome, lalu buka aplikasi lagi.</small></div>';
+    return '<button class="note bl serahb pshk" data-act="pushOn">' + I.info + "<span><b>Aktifkan notifikasi di HP ini</b><small>Dapat pemberitahuan " + isi + ', walau aplikasi tertutup.</small></span><span class="sa">›</span></button>';
+  }
+  function aktifkanPush(diam) {
+    if (!pushDukung()) { if (!diam) toast(iphoneBrowser() ? "Di iPhone: pasang OPS Bakula ke Layar Utama dulu, lalu buka dari sana." : "HP/browser ini tidak mendukung notifikasi. Pakai Chrome.", 6000); return; }
+    if (!adaSinyal()) { if (!diam) toast("Perlu sinyal untuk mengaktifkan notifikasi"); return; }
+    var izin = Notification.permission === "granted" ? Promise.resolve("granted") : diam ? Promise.resolve(Notification.permission) : Notification.requestPermission();
+    izin.then(function (z) {
+      if (z !== "granted") { if (!diam) toast("Izin notifikasi tidak diberikan. Bisa diizinkan nanti dari pengaturan situs di Chrome.", 6000); throw null; }
+      return Promise.all([navigator.serviceWorker.ready, panggil({ aksi: "push_kunci" })]);
+    }).then(function (z) {
+      var reg = z[0], k = z[1]; if (!k || !k.ok) throw new Error((k && k.err) || "server belum siap");
+      var kunci = b64u(k.kunci);
+      return reg.pushManager.getSubscription().then(function (s) {
+        if (s && ambil("ops_push_kunci", "") !== k.kunci) return s.unsubscribe().then(function () { return null; });
+        return s;
+      }).then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: kunci }); })
+        .then(function (sub) { simpan("ops_push_kunci", k.kunci); return sub; });
+    }).then(function (sub) {
+      return panggil({ aksi: "push_daftar", sub: JSON.parse(JSON.stringify(sub)) }).then(function (j) {
+        if (!j.ok) throw new Error(j.err);
+        simpan("ops_push", { endpoint: sub.endpoint, nama: namaSaya(), t: Date.now() });
+        if (!diam) toast("Notifikasi aktif di HP ini", 3500);
+        var e = $("#pushBox"); if (e) e.innerHTML = pushKartu();
+      });
+    }).catch(function (e) { if (e && !diam) toast("Gagal mengaktifkan notifikasi: " + (e.message || e), 6000); });
+  }
+  // lonceng: notifikasi terakhir untuk akun ini
+  function notifBaru() { var t = ambil("ops_notif_lihat", 0) || 0; return NOTIF ? NOTIF.d.filter(function (n) { return n.t > t; }).length : 0; }
+  function gambarLonceng() { var b = $("#lncN"); if (!b) return; var n = notifBaru(); b.textContent = n > 9 ? "9+" : n || ""; b.style.display = n ? "" : "none"; }
+  function muatNotif(cb) {
+    if (!ambil("ops_akun", null) || !adaSinyal() || muatNotif.jalan || (NOTIF && Date.now() - NOTIF.t < 12e4 && !cb)) return cb && cb();
+    muatNotif.jalan = 1;
+    panggil({ aksi: "notif_daftar" }).then(function (j) { muatNotif.jalan = 0; if (j.ok) { NOTIF = { t: Date.now(), d: j.daftar || [] }; gambarLonceng(); } if (cb) cb(); })
+      .catch(function () { muatNotif.jalan = 0; if (cb) cb(); });
+  }
+  function waktuLalu(t) { var m = Math.round((Date.now() - t) / 6e4); return m < 1 ? "baru saja" : m < 60 ? m + " menit lalu" : m < 1440 ? Math.round(m / 60) + " jam lalu" : Math.round(m / 1440) + " hari lalu"; }
+  function notifLayar() {
+    var lihat = ambil("ops_notif_lihat", 0) || 0;
+    app.innerHTML = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Notifikasi</h2>' +
+      '<div id="pushBox">' + pushKartu() + "</div>" +
+      (!NOTIF ? '<div class="card"><p class="muted" style="margin:0">Memuat…</p></div>' : !NOTIF.d.length ? '<div class="card"><p class="muted" style="margin:0">Belum ada notifikasi.</p></div>' :
+        NOTIF.d.map(function (n) { return '<button class="card nti' + (n.t > lihat ? " baru" : "") + '" data-act="temuan"><b>' + esc(n.judul) + '</b><span>' + esc(n.isi) + '</span><small class="muted">' + waktuLalu(n.t) + "</small></button>"; }).join("")) +
+      (pushAktif() ? '<button class="btn sec sm" style="margin-top:10px" id="pushUji">Kirim notifikasi uji ke HP ini</button>' : "");
+    if ($("#pushUji")) $("#pushUji").onclick = function () { var b = this; b.disabled = true;
+      panggil({ aksi: "push_uji" }).then(function (j) { b.disabled = false; toast(j.ok ? "Notifikasi uji dikirim. Cek bilah notifikasi HP." : j.err, 6000); }).catch(function () { b.disabled = false; toast("Tidak ada sinyal"); }); };
+    if (NOTIF) { simpan("ops_notif_lihat", Date.now()); gambarLonceng(); }
+    if (!NOTIF) muatNotif(function () { if (/Memuat…/.test(app.textContent)) notifLayar(); });
+  }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.buka === "temuan" && ambil("ops_akun", null)) { TEMUAN = null; NOTIF = null; temuan(); } });
+  if ($("#lonceng")) $("#lonceng").onclick = function () { if (ambil("ops_akun", null)) notifLayar(); else toast("Masuk dulu dengan PIN", 2500); };
+
   // ---------- mulai ----------
   net();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
   beranda();
   if (/[?&]buka=sop\b/.test(location.search) && ambil("ops_akun", null)) sopMenu();
+  if (/[?&]buka=temuan\b/.test(location.search) && ambil("ops_akun", null)) temuan();
 })();
