@@ -27,6 +27,7 @@ Deploy: push ke `main` → Netlify otomatis membangun 3 situs (geospambakula = u
 5. OPS Bakula dipakai di lapangan dengan sinyal lemah: pertahankan mode offline/antrean, batas waktu panggilan, dan jangan membuat form ganda (SOP vs kebersihan).
 6. Data flowmeter diambil dari server Onpoint; Telegram hanya cadangan.
 7. Jangan push/deploy tanpa persetujuan Ade — push ke `main` langsung tayang ke operator.
+8. Satu pekerjaan, satu sesi. Sesi yang sudah panjang cenderung lambat dan ceroboh: rangkum dengan `/compact` atau mulai sesi baru di antara pekerjaan.
 
 ## Cek cepat
 - `bash tools/cek.sh` — cek sintaks JS/Python, keselarasan versi cache, dan pola rahasia.
