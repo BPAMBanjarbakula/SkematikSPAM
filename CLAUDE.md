@@ -30,7 +30,8 @@ Deploy: push ke `main` → Netlify otomatis membangun 3 situs (geospambakula = u
 4. Pesan commit mengikuti pola yang ada: `OPS v7.9.3: <ringkas apa yang berubah>`, `Register: …`, `Profil: …`, `Laporan: …`.
 5. OPS Bakula dipakai di lapangan dengan sinyal lemah: pertahankan mode offline/antrean, batas waktu panggilan, dan jangan membuat form ganda (SOP vs kebersihan).
 6. Data flowmeter diambil dari server Onpoint; Telegram hanya cadangan.
-7. Jangan push/deploy tanpa persetujuan Ade — push ke `main` langsung tayang ke operator.
+7. **Jangan push ke `main` tanpa persetujuan Ade** — push ke `main` langsung tayang ke operator. Perubahan aplikasi (`operator/`, `amdk/`, `register/`, `netlify/functions/`) lewat **cabang uji**: buat cabang `uji/<ringkas>`, push cabang itu, buka PR ke `main` (`gh api repos/BPAMBanjarbakula/SkematikSPAM/pulls -f title=… -f head=uji/… -f base=main`). Netlify otomatis membuat link pratinjau `https://deploy-preview-<no PR>--skematik.netlify.app` — berikan link itu ke Ade untuk dicoba di HP. Merge ke `main` hanya setelah Ade bilang oke. Perubahan dokumen saja (CLAUDE.md, skill, `tools/`) boleh langsung ke `main` setelah disetujui.
+   - Di pratinjau, `/api/*` memakai env var situs `skematik`; bila terhubung ke Sheet asli, **jangan kirim logsheet/temuan percobaan** — cukup cek tampilan dan alur, atau pakai akun uji.
 8. Satu pekerjaan, satu sesi. Sesi yang sudah panjang cenderung lambat dan ceroboh: rangkum dengan `/compact` atau mulai sesi baru di antara pekerjaan.
 9. **Hemat kuota.** Model utama Sonnet dengan penasihat Opus (`.claude/settings.json`). Telusur luas (banyak berkas, `index.html`, data geojson) serahkan ke subagen `penelusur` (Haiku); baca berkas besar per potongan dengan `grep -n`, jangan utuh; olah data besar dengan skrip, bukan dibaca ke percakapan. Opus penuh (`/model opus`) hanya untuk perubahan besar yang berisiko.
 

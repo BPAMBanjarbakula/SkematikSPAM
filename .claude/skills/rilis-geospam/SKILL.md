@@ -6,7 +6,8 @@ description: Gunakan saat menyelesaikan perubahan GeoSPAM, OPS Bakula, QC Bakula
 # Rilis perubahan GeoSPAM Bakula
 
 ## Gotchas (baca dulu)
-- Push ke `main` = langsung tayang ke ponsel operator. Selalu minta persetujuan Ade sebelum push.
+- Push ke `main` = langsung tayang ke ponsel operator. Perubahan aplikasi lewat cabang `uji/…` + PR dulu; merge ke `main` hanya setelah Ade mencoba pratinjau dan bilang oke.
+- Pratinjau Netlify memakai Sheet yang sama bila env var-nya diisi: jangan kirim data percobaan dari pratinjau.
 - Lupa menaikkan versi cache PWA = operator tetap memakai aplikasi lama.
 - Repo publik: tidak boleh ada password, PIN, token, atau data internal.
 - Cabang `telemetri` diisi bot tiap jam; jangan di-merge ke `main`.
@@ -18,5 +19,8 @@ description: Gunakan saat menyelesaikan perubahan GeoSPAM, OPS Bakula, QC Bakula
 4. Jalankan `bash tools/cek.sh` — harus "✓ Semua cek lulus".
 5. Uji cepat di browser lokal bila mengubah tampilan (`python3 -m http.server`), termasuk mode offline untuk OPS.
 6. Commit dengan pola: `OPS v7.9.3: <apa yang berubah, bahasa Indonesia>` (atau `Register: …`, `Profil: …`, `Laporan: …`).
-7. Tampilkan ringkasan perubahan + daftar risiko ke Ade, tunggu "ya", baru `git push origin main`.
-8. Setelah deploy, cek situs geospambakula.netlify.app (dan /operator) terbuka normal.
+7. Buat cabang `uji/<ringkas>`, commit, `git push origin uji/<ringkas>`, lalu buka PR ke `main` lewat `gh api repos/BPAMBanjarbakula/SkematikSPAM/pulls -f title='…' -f head='uji/<ringkas>' -f base=main -f body='…'`.
+8. Tunggu status `netlify/skematik/deploy-preview` sukses (`gh api repos/BPAMBanjarbakula/SkematikSPAM/commits/<sha>/statuses`), buka link `https://deploy-preview-<no>--skematik.netlify.app/operator/` dan cek tampil normal.
+9. Kirim ke Ade: link pratinjau + ringkasan perubahan + daftar risiko. Tunggu "oke"/"ya".
+10. Merge PR (squash) ke `main`, hapus cabang, lalu cek geospambakula.netlify.app (dan /operator) terbuka normal dengan versi baru.
+- Perubahan dokumen saja (CLAUDE.md, skill, tools/) boleh langsung commit ke `main` setelah Ade setuju.
