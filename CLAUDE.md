@@ -32,6 +32,7 @@ Deploy: push ke `main` → Netlify otomatis membangun 3 situs (geospambakula = u
 6. Data flowmeter diambil dari server Onpoint; Telegram hanya cadangan.
 7. Jangan push/deploy tanpa persetujuan Ade — push ke `main` langsung tayang ke operator.
 8. Satu pekerjaan, satu sesi. Sesi yang sudah panjang cenderung lambat dan ceroboh: rangkum dengan `/compact` atau mulai sesi baru di antara pekerjaan.
+9. **Hemat kuota.** Model utama Sonnet dengan penasihat Opus (`.claude/settings.json`). Telusur luas (banyak berkas, `index.html`, data geojson) serahkan ke subagen `penelusur` (Haiku); baca berkas besar per potongan dengan `grep -n`, jangan utuh; olah data besar dengan skrip, bukan dibaca ke percakapan. Opus penuh (`/model opus`) hanya untuk perubahan besar yang berisiko.
 
 ## Cek cepat
 - `bash tools/cek.sh` — cek sintaks JS/Python, keselarasan versi cache, dan pola rahasia.
