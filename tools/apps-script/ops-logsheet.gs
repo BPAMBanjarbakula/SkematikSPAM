@@ -68,6 +68,11 @@ function tangani(p) {
       case 'lihat_foto': return lihatFoto(ss, p, akun);
       case 'lihat_pos': return lihatPos(p);
       case 'daftar_pos': return daftarPos(p);
+      case 'kirim_serah': return kirimSerah(ss, p, akun);
+      case 'serah_terakhir': return serahTerakhir(ss, p, akun);
+      case 'daftar_temuan': return daftarTemuan(ss, p, akun);
+      case 'ubah_temuan': return ubahTemuan(ss, p, akun);
+      case 'kepatuhan': return kepatuhan(ss, p, akun);
     }
     return { ok: false, err: 'Aksi tidak dikenal' };
   } catch (err) {
@@ -841,4 +846,96 @@ function daftarPos(p) {
   hasil.sort(function (a, b) { return (a.k + a.n) < (b.k + b.n) ? -1 : 1; });
   var js = JSON.stringify(hasil); if (js.length < 95000) cache.put('posdaftar', js, 21600);
   return { ok: true, daftar: hasil };
+}
+
+
+// ---------- Versi 6 (Des 2026): serah terima shift, status temuan, kepatuhan logsheet ----------
+var TAB_SERAH = 'Serah_Terima';
+var KOL_SERAH = ['Waktu', 'Unit', 'Shift', 'Jenis', 'Nama', 'Perlu perhatian', 'Kondisi umum', 'Sudah beres', 'Ref', 'ID'];
+var UNIT_SERAH = { intake: 1, bgt: 1, me: 1, darurat: 1 };
+function kirimSerah(ss, p, akun) {
+  var d = p.data || {};
+  if (!UNIT_SERAH[d.unit]) return { ok: false, err: 'Unit tidak dikenal' };
+  if (d.jenis !== 'catatan' && d.jenis !== 'baca') return { ok: false, err: 'Jenis tidak dikenal' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, err: 'Server sibuk, coba kirim lagi' };
+  try {
+    var sh = tabLog(ss, TAB_SERAH, KOL_SERAH);
+    if (p.id && sh.getLastRow() > 1) {
+      var ids = sh.getRange(2, 10, sh.getLastRow() - 1, 1).getValues();
+      for (var i = 0; i < ids.length; i++) if (ids[i][0] === p.id) return { ok: true, ulang: true };
+    }
+    sh.appendRow([new Date(), d.unit, String(d.shift || '').slice(0, 1), d.jenis, akun.nama,
+      String(d.perhatian || '').slice(0, 1500), String(d.kondisi || '').slice(0, 1500), String(d.beres || '').slice(0, 1500),
+      String(d.ref || ''), String(p.id || '')]);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+function serahTerakhir(ss, p, akun) {
+  var sh = ss.getSheetByName(TAB_SERAH); if (!sh || sh.getLastRow() < 2) return { ok: true, catatan: null };
+  var n = Math.min(400, sh.getLastRow() - 1), r0 = sh.getLastRow() - n + 1, v = sh.getRange(r0, 1, n, 10).getValues(), z = zona(ss), c = null, ci = -1;
+  for (var i = v.length - 1; i >= 0; i--) if (v[i][1] === p.unit && v[i][3] === 'catatan') { ci = i; break; }
+  if (ci < 0) return { ok: true, catatan: null };
+  var w = v[ci][0], id = String(v[ci][9] || ('baris' + (r0 + ci)));
+  c = { id: id, nama: v[ci][4], shift: v[ci][2], perhatian: v[ci][5], kondisi: v[ci][6], beres: v[ci][7],
+    waktu: w instanceof Date ? w.getTime() : null, waktuTeks: w instanceof Date ? Utilities.formatDate(w, z, 'dd/MM HH:mm') : '' };
+  var baca = false;
+  for (var k = ci + 1; k < v.length; k++) if (v[k][1] === p.unit && v[k][3] === 'baca' && v[k][4] === akun.nama && String(v[k][8]) === id) { baca = true; break; }
+  return { ok: true, catatan: c, sudahBaca: baca };
+}
+var TAB_TSTAT = 'Temuan_Status';
+var KOL_TSTAT = ['Waktu', 'ID kejadian', 'Status', 'Catatan', 'Nama', 'Peran', 'ID'];
+function daftarTemuan(ss, p, akun) {
+  var sh = ss.getSheetByName(TAB_KEJADIAN); if (!sh || sh.getLastRow() < 2) return { ok: true, daftar: [] };
+  var z = zona(ss), v = sh.getRange(2, 1, sh.getLastRow() - 1, 11).getValues(), batas = new Date(Date.now() - 45 * 864e5), st = {};
+  var s2 = ss.getSheetByName(TAB_TSTAT);
+  if (s2 && s2.getLastRow() > 1) s2.getRange(2, 1, s2.getLastRow() - 1, 5).getValues().forEach(function (r) { st[String(r[1])] = { status: r[2], catatan: r[3], oleh: r[4] }; });
+  var jam = function (x) { if (x === '' || x === null) return ''; if (x instanceof Date) return Utilities.formatDate(x, z, 'HH:mm'); if (typeof x === 'number') { var m = Math.round(x * 1440); return ('0' + Math.floor(m / 60) % 24).slice(-2) + ':' + ('0' + m % 60).slice(-2); } return String(x); };
+  var out = [];
+  for (var i = 0; i < v.length; i++) {
+    var r = v[i]; if (!(r[0] instanceof Date) || r[0] < batas) continue;
+    var id = String(r[10] || ('baris' + (i + 2))), s = st[id];
+    out.push({ id: id, tanggal: Utilities.formatDate(r[0], z, 'yyyy-MM-dd'), mulai: jam(r[1]), lokasi: r[3], aset: r[4], jenis: r[5], uraian: String(r[6]).slice(0, 300),
+      pelapor: r[8], status: s ? s.status : (jam(r[2]) ? 'Selesai' : 'Baru'), catatan: s ? s.catatan : '', oleh: s ? s.oleh : '' });
+  }
+  out.reverse();
+  return { ok: true, daftar: out.slice(0, 80) };
+}
+function ubahTemuan(ss, p, akun) {
+  if (!bolehVerif(akun)) return { ok: false, err: 'Hanya koordinator atau pengawas yang dapat mengubah status temuan' };
+  var d = p.data || {};
+  if (['Baru', 'Ditangani', 'Selesai'].indexOf(d.status) < 0 || !d.id) return { ok: false, err: 'Data tidak lengkap' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, err: 'Server sibuk, coba kirim lagi' };
+  try {
+    var sh = tabLog(ss, TAB_TSTAT, KOL_TSTAT);
+    sh.appendRow([new Date(), String(d.id), d.status, String(d.catatan || '').slice(0, 500), akun.nama, akun.peran, String(p.id || '')]);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+// kepatuhan logsheet per shift: jam terisi ÷ jam terjadwal (pagi mulai jamMulai unit s.d. 14, siang 15–22, malam 23–06)
+var KEP_MULAI = '2026-12-01';
+function kepatuhan(ss, p, akun) {
+  if (!bolehVerif(akun)) return { ok: false, err: 'Khusus koordinator' };
+  var z = zona(ss), bln = /^\d{4}-\d{2}$/.test(String(p.bulan || '')) ? p.bulan : Utilities.formatDate(new Date(), z, 'yyyy-MM');
+  var dari = bln + '-01' < KEP_MULAI ? KEP_MULAI : bln + '-01', kini = Date.now(), out = {};
+  var shiftJam = function (h) { return h >= 23 || h < 7 ? 'M' : h >= 15 ? 'S' : 'P'; };
+  ['intake', 'bgt'].forEach(function (k) {
+    var U = UNIT[k], sh = ss.getSheetByName(U.tab), terisi = {}, hasil = { P: { isi: 0, target: 0 }, S: { isi: 0, target: 0 }, M: { isi: 0, target: 0 } };
+    if (sh && barisTerakhir(sh) >= BARIS_AWAL) {
+      var n = barisTerakhir(sh) - BARIS_AWAL + 1, tg = sh.getRange(BARIS_AWAL, 1, n, 1).getValues(), jm = sh.getRange(BARIS_AWAL, 2, n, 1).getDisplayValues();
+      for (var i = 0; i < n; i++) { if (!(tg[i][0] instanceof Date)) continue; var t = Utilities.formatDate(tg[i][0], z, 'yyyy-MM-dd'); if (t.slice(0, 7) !== bln) continue; terisi[t + '|' + jamDari(ss, jm[i][0])] = 1; }
+    }
+    for (var d = new Date(dari + 'T12:00:00'); Utilities.formatDate(d, z, 'yyyy-MM') === bln; d = new Date(d.getTime() + 864e5)) {
+      var t = Utilities.formatDate(d, z, 'yyyy-MM-dd'), awal = Utilities.parseDate(t + ' 00:00', z, 'yyyy-MM-dd HH:mm').getTime();
+      if (awal > kini) break;
+      for (var j = 0; j < 24; j++) {
+        var h = (U.jamMulai + j) % 24; if (h >= 7 && h < U.jamMulai) continue;
+        var ms = awal + (h < JAM_MULAI_HARI ? 24 + h : h) * 36e5; if (ms + 36e5 > kini) continue;
+        var s = shiftJam(h); hasil[s].target++; if (terisi[t + '|' + h]) hasil[s].isi++;
+      }
+    }
+    out[k] = hasil;
+  });
+  return { ok: true, bulan: bln, dari: dari, unit: out };
 }

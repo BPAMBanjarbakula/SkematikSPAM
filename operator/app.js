@@ -506,23 +506,24 @@
       (diPro ? '<p>Form pemeliharaan IPA, instalasi desinfeksi gas klor, dan pengolahan lumpur, serta penerimaan bahan kimia.</p><button class="btn hb" data-act="sop">Buka form Produksi ›</button>' : diDst ? '<p>Form pemeliharaan reservoir & jaringan distribusi, serta pembacaan master meter off-taker.</p><button class="btn hb" data-act="sop">Buka form Distribusi ›</button>' : diMe ? heroMe(koor) :
         koor ? "<p>Pantau logsheet operator, verifikasi harian, dan form SOP dari satu tempat.</p>" : heroOperator(utama, jam)) + "</section>" +
       (akun.pratinjau ? '<div class="note bl prtb"><span><b>Mode pratinjau</b> · Anda (' + esc(akun.asli) + ') melihat aplikasi sebagai <b>' + esc(akun.nama) + '</b>. Data tidak bisa dikirim.</span><button class="btn sm" data-act="prtKeluar">Keluar pratinjau</button></div>' : "") +
-      '<div id="infoAntrean">' + infoAntreanHtml() + '</div><div id="agBox">' + agendaHtml() + "</div>" +
+      '<div id="infoAntrean">' + infoAntreanHtml() + '</div><div id="srhBox">' + serahBanner() + '</div><div id="agBox">' + agendaHtml() + "</div>" +
       (koor ? '<h3 class="sec">Koordinator</h3><div class="qgrid">' + qtile("verif", I.check, "Verifikasi", "Jam kosong & persetujuan", "c6") + qtile("prt", I.cal, "Lihat sebagai operator", "Uji agenda tiap nama", "c2") +
-        qtile("formh", I.doc, "Form Harian", "Format kertas · PDF", "c1") + qtile("hasil", I.chart, "Hasil Pemeliharaan", "Rekap di WebGIS", "c5") + qtile("lapbln", I.doc, "Laporan Bulanan", "SOP + foto bukti · PDF", "c3") + "</div>" : "") +
+        qtile("formh", I.doc, "Form Harian", "Format kertas · PDF", "c1") + qtile("hasil", I.chart, "Hasil Pemeliharaan", "Rekap di WebGIS", "c5") + qtile("lapbln", I.doc, "Laporan Bulanan", "SOP + foto bukti · PDF", "c3") + qtile("temuan", I.warn, "Temuan & Kepatuhan", "Status temuan · % logsheet", "c4") + "</div>" : "") +
       tugasHtml() +
       '<h3 class="sec">Menu</h3><div class="qgrid">' + urut.map(function (k) { return Q[k]; }).join("") +
       qtile("sop", I.check, "Form SOP", "Harian · mingguan · bulanan", "c6", RIW && sopTertunda() ? sopTertunda() + " tugas" : "") +
-      qtile("kejadian", I.warn, "Lapor Kejadian", "Trip, PLN padam, bocor", "c4") +
+      qtile("kejadian", I.warn, "Lapor Kejadian", "Trip, PLN padam, bocor", "c4") + (koor ? "" : qtile("temuan", I.check, "Temuan", "Status tindak lanjut", "c5")) +
       (koor ? "" : qtile("formh", I.doc, "Form Harian", "Format kertas · PDF", "c1") + qtile("hasil", I.chart, "Hasil Pemeliharaan", "Rekap di WebGIS", "c5")) +
       qtile("analisa", I.trend, "Analisa Logsheet", "Debit, pompa, energi", "c2") + qtile("pos", I.doc, "Daftar SOP", "Semua POS BPAM 2026", "c3") + qtile("petunjuk", I.info, "Petunjuk", "Cara memakai aplikasi", "c0") + "</div>" +
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       mulaiCepat(koor) +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.9.2 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.10.0 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
     if (!JAD || Date.now() - JAD.t > 30 * 6e4) muatJadwal(function () { if ($("#agBox")) beranda(); });
+    var stS = shiftSaya(); if (!koor && stS && stS.aktif && (!SERAH[stS.tim] || Date.now() - SERAH[stS.tim].t > 10 * 6e4)) muatSerah(stS.tim, function () { var e = $("#srhBox"); if (e) e.innerHTML = serahBanner(); });
   }
   var DARURAT_AKTIF = true;  // Apps Script Versi 5 (2 Des 2026) sudah memuat status_darurat/kirim_darurat
   var I = {
@@ -723,6 +724,7 @@
       cekLangsung(); return;
     }
     var so = e.target.closest("[data-sop]"); if (so) { try { sopBuka(so.dataset.sop); } catch (x) { galat(x, "membuka form " + so.dataset.sop.replace("FM.08-", "")); } return; }
+    var tb = e.target.closest("[data-tmn]"); if (tb) { ubahTemuan(tb.dataset.tmn, tb.dataset.st); return; }
     var a = e.target.closest("[data-act]"); if (!a) return;
     var act = a.dataset.act;
     if (act === "beranda") beranda();
@@ -760,7 +762,129 @@
     else if (act === "bersihkan") { if (confirm("Kosongkan semua isian?")) { var tg = F.tanggal, jm = F.jam; F = formBaru(); F.tanggal = tg; F.jam = jm; simpanDraf(); gambarIntake(); } }
     else if (act === "kirimIntake") kirimIntake();
     else if (act === "kirimKejadian") kirimKejadian();
+    else if (act === "serah") serah();
+    else if (act === "serahBaca") serahBaca();
+    else if (act === "serahTulis") serahTulis();
+    else if (act === "serahKirim") serahKirim();
+    else if (act === "temuan") { TEMUAN = null; temuan(); }
   });
+  // ---------- v7.10 (Des 2026): serah terima shift, temuan berstatus, kepatuhan rondaan ----------
+  // Pola dari aplikasi operator industri (mRounds, j5, Deswik, MaintainX). Butuh Apps Script Versi 6;
+  // bila server masih versi lama, fitur ini menampilkan catatan "perlu pembaruan server" dan tidak mengganggu fitur lain.
+  var V6 = null, SERAH = {}, TEMUAN = null, KEP = null;   // V6 false hanya untuk sesi ini, dicek ulang saat aplikasi dibuka lagi
+  function v6Tolak(j) { if (j && !j.ok && /tidak dikenal/i.test(j.err || "")) { V6 = false; return true; } if (j && j.ok) V6 = true; return false; }
+  var V6_CATATAN = '<div class="note bl">Fitur ini butuh pembaruan server (Apps Script versi 6). Hubungi Koordinator/Ade.</div>';
+  var NAMA_TIM = { intake: "Intake", bgt: "BGT 1", me: "M&E", darurat: "Intake Darurat" };
+  function timSerah() { var s = shiftSaya(); return s && s.nx ? s.tim : timSaya() || "intake"; }
+  function muatSerah(tim, cb) {
+    if (!adaSinyal() || V6 === false) return cb && cb();
+    panggil({ aksi: "serah_terakhir", unit: tim }).then(function (j) { if (v6Tolak(j)) return cb && cb(); if (j.ok) SERAH[tim] = { t: Date.now(), j: j }; if (cb) cb(); }).catch(function () { if (cb) cb(); });
+  }
+  // banner di beranda: catatan shift sebelumnya yang belum dikonfirmasi dibaca
+  function serahBanner() {
+    if (bolehVerif() || V6 === false) return ""; var s = shiftSaya(); if (!s || !s.nx || !s.aktif) return "";
+    var d = SERAH[s.tim] && SERAH[s.tim].j; if (!d || !d.catatan) return "";
+    if (d.sudahBaca) return '<button class="note ok serahb" data-act="serah"><b>Serah terima dibaca</b> · catatan dari ' + esc(panggilan(d.catatan.nama)) + ' ›</button>';
+    var n = (d.catatan.perhatian ? 1 : 0) + (d.catatan.kondisi ? 1 : 0);
+    return '<button class="note wr serahb" data-act="serah">' + I.warn + '<span><b>Catatan dari shift sebelumnya' + (n ? " (" + n + ")" : "") + '</b><small>Wajib dibaca sebelum mulai · dari ' + esc(panggilan(d.catatan.nama)) + "</small></span><span class=\"sa\">›</span></button>";
+  }
+  function serahKartu(c) {
+    if (!c) return '<div class="card"><p class="muted" style="margin:0">Belum ada catatan serah terima untuk unit ini.</p></div>';
+    var blok = function (judul, isi, kls) { return isi ? '<div class="note ' + kls + '" style="margin-top:8px"><b>' + judul + '</b><div style="white-space:pre-line;margin-top:4px">' + esc(isi) + "</div></div>" : ""; };
+    return '<div class="card"><p class="muted" style="margin:0 0 4px">Ditulis <b>' + esc(c.nama) + "</b> · shift " + esc(KODE[c.shift] || c.shift || "") + " · " + esc(c.waktuTeks || "") + "</p>" +
+      blok("Perlu perhatian", c.perhatian, "er") + blok("Kondisi umum", c.kondisi, "bl") + blok("Sudah beres di shift itu", c.beres, "ok") + "</div>";
+  }
+  function serah() {
+    var tim = timSerah(), d = SERAH[tim] && SERAH[tim].j, c = d && d.catatan;
+    app.innerHTML = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Serah terima shift</h2>' +
+      '<p class="muted" style="margin:-4px 0 10px">' + esc(NAMA_TIM[tim] || tim) + " · catatan terakhir dari shift sebelumnya</p>" +
+      (V6 === false ? V6_CATATAN : !d ? '<div class="card"><p class="muted" style="margin:0">Memuat catatan…</p></div>' : serahKartu(c)) +
+      (c && !d.sudahBaca ? '<div class="card"><label class="cek"><input type="checkbox" id="srhCek"> Saya sudah membaca semua catatan</label><button class="btn" style="margin-top:10px;width:100%" data-act="serahBaca">Konfirmasi &amp; mulai shift</button></div>' :
+        c ? '<div class="note ok">Anda sudah mengonfirmasi catatan ini.</div>' : "") +
+      '<h3 class="sec">Akhir shift Anda</h3><button class="btn sec" style="width:100%" data-act="serahTulis">Tulis catatan untuk shift berikutnya ›</button>';
+    if (!d && V6 !== false && !serah.coba) { serah.coba = 1; muatSerah(tim, function () { if (!SERAH[tim]) SERAH[tim] = { t: Date.now(), j: { catatan: null } }; if (/Memuat catatan/.test(app.textContent)) serah(); serah.coba = 0; }); }
+  }
+  function serahBaca() {
+    var tim = timSerah(), d = SERAH[tim] && SERAH[tim].j; if (!d || !d.catatan) return;
+    if (!$("#srhCek").checked) { toast("Centang dulu: sudah membaca semua catatan"); return; }
+    kirim({ aksi: "kirim_serah", data: { unit: tim, jenis: "baca", ref: d.catatan.id, shift: (shiftSaya() || {}).nx ? shiftSaya().nx.k : "" } }, "Konfirmasi serah terima").then(function (j) {
+      if (!j.ok) { toast("Ditolak: " + j.err, 5000); return; }
+      d.sudahBaca = true; toast(j.antre ? "Tersimpan di HP, dikirim saat ada sinyal" : "Terima kasih, selamat bertugas", 3000); beranda();
+    });
+  }
+  function serahTulis() {
+    var tim = timSerah(), dr = ambil("ops_draf_serah", {}) || {};
+    app.innerHTML = '<button class="back" data-act="serah">‹ Serah terima</button><h2>Catatan untuk shift berikutnya</h2>' +
+      '<p class="muted" style="margin:-4px 0 10px">' + esc(NAMA_TIM[tim] || tim) + ". Tulis singkat dan jelas; rekan shift berikutnya wajib membacanya.</p>" +
+      '<div class="card"><label class="f">Perlu perhatian<textarea id="srhPer" placeholder="Contoh: pompa 2 bergetar sejak 13.00, sudah lapor Koordinator M&amp;E">' + esc(dr.perhatian || "") + "</textarea><span class=\"hint\">gangguan, temuan terbuka, hal yang harus dipantau</span></label>" +
+      '<label class="f" style="margin-top:10px">Kondisi umum<textarea id="srhKon" placeholder="Contoh: 2 pompa jalan, sumber PLN, muka air normal">' + esc(dr.kondisi || "") + "</textarea></label>" +
+      '<label class="f" style="margin-top:10px">Sudah beres di shift ini<textarea id="srhBrs" placeholder="Contoh: logsheet lengkap, barscreen dibersihkan 13.30">' + esc(dr.beres || "") + "</textarea></label></div>" +
+      '<div class="bar"><div class="in"><button class="btn" data-act="serahKirim">Kirim catatan serah terima</button></div></div>';
+    app.oninput = function (e) { if (/^srh/.test(e.target.id || "") && $("#srhPer")) simpan("ops_draf_serah", { perhatian: $("#srhPer").value, kondisi: $("#srhKon").value, beres: $("#srhBrs").value }); };
+  }
+  function serahKirim() {
+    var tim = timSerah(), s = shiftSaya(), data = { unit: tim, jenis: "catatan", shift: s && s.nx ? s.nx.k : "", perhatian: $("#srhPer").value.trim(), kondisi: $("#srhKon").value.trim(), beres: $("#srhBrs").value.trim() };
+    if ((data.perhatian + data.kondisi + data.beres).length < 10) { toast("Isi minimal satu catatan yang jelas"); return; }
+    kirim({ aksi: "kirim_serah", data: data }, "Serah terima " + (NAMA_TIM[tim] || tim)).then(function (j) {
+      if (!j.ok) { if (v6Tolak(j)) { toast("Server belum diperbarui (Apps Script versi 6)", 5000); return; } toast("Ditolak: " + j.err, 5000); return; }
+      localStorage.removeItem("ops_draf_serah"); app.oninput = null;
+      toast(j.antre ? "Tersimpan di HP, dikirim saat ada sinyal" : "Catatan serah terima terkirim", 3500); beranda();
+    });
+  }
+
+  // ---------- temuan: dari Lapor Kejadian, berstatus Baru → Ditangani → Selesai ----------
+  var TST = { "Baru": "no", "Ditangani": "wr", "Selesai": "ok" };
+  function muatTemuan(cb) {
+    var gagal = function () { if (!TEMUAN) TEMUAN = { t: Date.now(), d: [], gagal: 1 }; };
+    if (!adaSinyal()) { toast("Tidak ada sinyal"); gagal(); return cb && cb(); }
+    var koor = bolehVerif(), n = koor ? 2 : 1, sel = function () { if (--n === 0) { gagal(); if (cb) cb(); } };
+    panggil({ aksi: "daftar_temuan" }).then(function (j) { if (!v6Tolak(j) && j.ok) TEMUAN = { t: Date.now(), d: j.daftar || [] }; sel(); }).catch(sel);
+    if (koor) panggil({ aksi: "kepatuhan", bulan: isoTgl(new Date()).slice(0, 7) }).then(function (j) { if (!v6Tolak(j) && j.ok) KEP = j; sel(); }).catch(sel);
+  }
+  function kepHtml() {
+    if (!KEP || !KEP.unit) return "";
+    var bar = function (nm, x) { if (!x || !x.target) return ""; var p = Math.round(100 * x.isi / x.target), k = p >= 90 ? "ok" : p >= 75 ? "wr" : "er";
+      return '<div class="kepr"><div class="kept"><span>' + nm + "</span><b class=\"t-" + k + "\">" + p + '%</b></div><div class="kepb"><i class="b-' + k + '" style="width:' + Math.min(100, p) + '%"></i></div><small class="muted">' + x.isi + " dari " + x.target + " jam terisi</small></div>"; };
+    return '<div class="card"><h3 style="margin:0 0 4px">' + I.chart + ' Kepatuhan logsheet per shift</h3><p class="muted" style="margin:0 0 8px;font-size:12px">Jam terisi ÷ jam terjadwal, ' + esc(KEP.dari) + " s.d. sekarang</p>" +
+      Object.keys(KEP.unit).map(function (u) { var x = KEP.unit[u]; return '<p style="margin:8px 0 2px;font-weight:700">' + esc(NAMA_TIM[u] || u) + "</p>" + bar("Shift pagi", x.P) + bar("Shift siang", x.S) + bar("Shift malam", x.M); }).join("") + "</div>";
+  }
+  function temuan() {
+    var koor = bolehVerif(), D = TEMUAN ? TEMUAN.d : null, hit = { Baru: 0, Ditangani: 0, Selesai: 0 };
+    (D || []).forEach(function (x) { hit[x.status] = (hit[x.status] || 0) + 1; });
+    var kartu = function (x) {
+      return '<div class="card tmn"><div class="tmh"><b>' + esc(x.jenis) + (x.aset ? " · " + esc(x.aset) : "") + '</b><em class="pill ' + (TST[x.status] || "") + '">' + esc(x.status) + "</em></div>" +
+        '<p style="margin:4px 0">' + esc(x.uraian) + '</p><p class="muted" style="margin:0;font-size:12px">' + esc(x.lokasi) + " · " + esc(tglIndo(x.tanggal)) + (x.mulai ? " " + esc(x.mulai) : "") + " · " + esc(x.pelapor) +
+        (x.oleh ? "<br>Status oleh " + esc(x.oleh) + (x.catatan ? ": " + esc(x.catatan) : "") : "") + "</p>" +
+        (koor && x.status !== "Selesai" ? '<div class="row" style="margin-top:8px">' + (x.status === "Baru" ? '<button class="btn sec sm" data-tmn="' + esc(x.id) + '" data-st="Ditangani">Ditangani</button>' : "") + '<button class="btn sm" data-tmn="' + esc(x.id) + '" data-st="Selesai">Selesai</button></div>' : "") + "</div>";
+    };
+    var buka = (D || []).filter(function (x) { return x.status !== "Selesai"; }), tutup = (D || []).filter(function (x) { return x.status === "Selesai"; }).slice(0, 10);
+    app.innerHTML = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Temuan</h2>' +
+      '<p class="muted" style="margin:-4px 0 10px">Dari Lapor Kejadian dan angka di luar batas. ' + (koor ? "Ubah status setelah ditindaklanjuti." : "Koordinator memperbarui statusnya.") + "</p>" +
+      (V6 === false ? V6_CATATAN : !D ? '<div class="card"><p class="muted" style="margin:0">Memuat…</p></div>' :
+        (TEMUAN.gagal ? '<div class="note wr">Gagal memuat temuan. Periksa sinyal lalu buka lagi.</div>' : "") + '<div class="tmk"><div class="note er"><small>Baru</small><b>' + hit.Baru + '</b></div><div class="note wr"><small>Ditangani</small><b>' + hit.Ditangani + '</b></div><div class="note ok"><small>Selesai</small><b>' + hit.Selesai + "</b></div></div>" +
+        (koor ? kepHtml() : "") +
+        '<h3 class="sec">Terbuka</h3>' + (buka.length ? buka.map(kartu).join("") : '<p class="muted">Tidak ada temuan terbuka.</p>') +
+        (tutup.length ? '<details class="card"><summary><b>Selesai terakhir</b></summary>' + tutup.map(kartu).join("") + "</details>" : "")) +
+      '<button class="btn sec" style="width:100%;margin-top:12px" data-act="kejadian">+ Lapor kejadian / temuan baru</button>';
+    if (!D && V6 !== false) muatTemuan(function () { if (/Memuat…/.test(app.textContent)) temuan(); });
+  }
+  function ubahTemuan(id, st) {
+    var cat = st === "Selesai" ? prompt("Catatan penyelesaian (opsional):", "") : "";
+    if (cat === null) return;
+    kirim({ aksi: "ubah_temuan", data: { id: id, status: st, catatan: cat || "" } }, "Status temuan").then(function (j) {
+      if (!j.ok) { toast("Ditolak: " + j.err, 5000); return; }
+      (TEMUAN ? TEMUAN.d : []).forEach(function (x) { if (x.id === id) { x.status = st; x.oleh = (ambil("ops_akun", {}) || {}).nama; x.catatan = cat || ""; } });
+      toast(j.antre ? "Tersimpan di HP, dikirim saat ada sinyal" : "Status diperbarui", 2500); temuan();
+    });
+  }
+  // dari peringatan logsheet: buka Lapor Kejadian yang sudah terisi
+  var PREF_KEJ = null;
+  function temuanDariPeringatan(L) {
+    PREF_KEJ = { lokasi: U && U.kode === "bgt" ? "BGT 1" : U && U.kode === "darurat" ? "Intake Darurat" : "Intake Mandi Kapau", jenis: "Angka di luar batas normal",
+      uraian: "Logsheet " + (U ? U.pendek : "") + " " + tglIndo(F.tanggal) + " jam " + dua(F.jam) + ".00: " + L.join("; ") + "." };
+    tutupSheet(); kejadian();
+  }
+
   function salin() {
     var t = ST && ST.terakhir; if (!t) return;
     baca();
@@ -835,11 +959,15 @@
     if (isiCek) html += '<div class="note er" style="margin-top:10px">Jam ini sudah tercatat di sheet. Kiriman akan ditolak; hubungi koordinator bila perlu koreksi.</div>';
     if (r.peringatan.length) {
       html += '<div class="note wr" style="margin-top:10px"><b>Periksa dulu:</b><ul>' + r.peringatan.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") +
-        '</ul>Bila angka sudah benar, tulis penjelasannya di catatan.</div><label class="f">Catatan<textarea id="catPeringatan">' + esc(F.catatan) + "</textarea></label>";
+        '</ul>Bila angka sudah benar, tulis penjelasannya di catatan.</div>' +
+        '<div class="note er" style="margin-top:8px"><b>Yang harus dilakukan</b><ol style="margin:4px 0 0;padding-left:18px"><li>Baca ulang alat ukur; pastikan angka tidak salah ketik.</li><li>Bila benar menyimpang: periksa pompa/panel di lokasi dan foto alat ukurnya.</li><li>Telepon Koordinator, lalu catat sebagai temuan supaya ditindaklanjuti.</li></ol>' +
+        '<button class="btn sm" style="margin-top:8px" id="tmnPer">Catat sebagai temuan ›</button></div>' +
+        '<label class="f">Catatan<textarea id="catPeringatan">' + esc(F.catatan) + "</textarea></label>";
     }
     html += '<div class="row" style="margin-top:14px"><button class="btn sec" id="batal">Periksa lagi</button><button class="btn" id="yakin">Kirim</button></div>';
     sheet(html);
     $("#batal").onclick = tutupSheet;
+    if ($("#tmnPer")) $("#tmnPer").onclick = function () { temuanDariPeringatan(r.peringatan); };
     $("#yakin").onclick = function () {
       if (r.peringatan.length) {
         var c = $("#catPeringatan").value.trim();
@@ -893,6 +1021,9 @@
       '<label class="f" style="margin-top:10px">Tindakan yang dilakukan<textarea id="kTindakan" placeholder="Langkah yang sudah diambil"></textarea></label></div>' +
       '<div class="bar"><div class="in"><button class="btn" data-act="kirimKejadian">Kirim laporan</button></div></div>';
     $("#kLok").onchange = function () { $("#kAset").innerHTML = asetOpsi(this.value); };
+    if (PREF_KEJ) { var pf = PREF_KEJ; PREF_KEJ = null; $("#kLok").value = pf.lokasi; $("#kAset").innerHTML = asetOpsi(pf.lokasi);
+      if (![].some.call($("#kJenis").options, function (o) { return o.value === pf.jenis; })) $("#kJenis").insertAdjacentHTML("beforeend", "<option>" + esc(pf.jenis) + "</option>");
+      $("#kJenis").value = pf.jenis; $("#kUraian").value = pf.uraian; }
   }
   function asetOpsi(lok) {
     var pre = /BGT 1/.test(lok) ? "BGT1-" : /BGT 2/.test(lok) ? "BGT2-" : /Darurat/.test(lok) ? "DAR-" : /Pipa/.test(lok) ? "TRS-" : /Intake/.test(lok) ? "INT-" : "";
@@ -1430,7 +1561,7 @@
     var nx = S.nx, tgl = isoTgl(new Date()), tim = S.tim, uk = UNITS[tim] || { jamMulai: 7 }, now = new Date(), hm = now.getHours() * 60 + now.getMinutes();
     var mnt = function (x) { var m = /^(\d{2})\.(\d{2})/.exec(x || ""); return m ? +m[1] * 60 + +m[2] : null; };
     var L = [];   // {jam, judul, ket, peran, kls, sop, act, mulai, selesai}
-    L.push({ jam: dua(S.m0) + ".00", judul: "Serah terima shift", ket: tim === "me" ? "Terima catatan gangguan M&E dari shift sebelumnya (pompa, panel, genset, kubikal)." : "Cek kondisi pompa, panel, dan catatan shift sebelumnya (buka logsheet).", act: tim === "me" ? "sop" : tim });
+    L.push({ jam: dua(S.m0) + ".00", judul: "Serah terima shift", ket: tim === "me" ? "Terima catatan gangguan M&E dari shift sebelumnya (pompa, panel, genset, kubikal)." : "Baca catatan shift sebelumnya, lalu konfirmasi. Cek kondisi pompa dan panel.", act: "serah" });
     if (tim !== "me") {
     var j0 = nx.k === "P" ? uk.jamMulai : S.m0, j1 = nx.k === "P" ? 14 : nx.k === "S" ? 22 : 6;
     L.push({ jam: dua(j0) + ".00", judul: "Isi logsheet " + UNAMA[tim] + " setiap jam tepat", ket: dua(j0) + ".00 sampai " + dua(j1) + ".00 · " + (tim === "bgt" ? "debit Pematang terisi otomatis" : "debit intake terisi otomatis"), act: tim });
@@ -1459,6 +1590,7 @@
     var daftarForm = L.filter(function (x) { return x.sop && x.peran && (x.peran[0] === "saya" || x.peran[0] === "sama"); });
     if (daftarForm.length) { var jSel = nx.k === "P" ? "14.30" : nx.k === "S" ? "22.30" : "06.30";
       L.push({ jam: jSel, judul: "Cek semua form di atas sudah terkirim", ket: "Sebelum serah terima, buka menu Form SOP: tidak ada yang berstatus Kerjakan/Terlewat.", act: "sop" }); }
+    L.push({ jam: nx.k === "P" ? "14.45" : nx.k === "S" ? "22.45" : "06.45", judul: "Tulis catatan serah terima", ket: "Perlu perhatian, kondisi umum, dan yang sudah beres, untuk shift berikutnya.", act: "serahTulis" });
     var urut = function (x) { var m = mnt(x.jam) || 0; return nx.k === "M" && m < 720 ? m + 1440 : m; };
     L.sort(function (x, y) { return urut(x) - urut(y); });
     var hariIni = S.aktif && nx.t === tgl || (S.aktif && nx.k === "M");
@@ -1479,7 +1611,9 @@
     if (daftarForm.length) sub += '<br>Giliran Anda mengisi form: <b>' + daftarForm.map(function (x) { return x.kode; }).join(", ") + "</b>";
     var gRekan = L.filter(function (x) { return x.sop && x.peran && x.peran[0] === "rekan"; });
     if (gRekan.length) sub += '<br>Giliran rekan: ' + gRekan.map(function (x) { return x.kode + " (" + esc(x.peran[1].replace("Giliran ", "")) + ")"; }).join(", ");
-    return '<div class="card agd' + (S.aktif ? " on" : "") + '"><h3>' + I.cal + " " + judul + '</h3><p class="agh">' + sub + "</p>" +
+    var prog = daftarForm.length && S.aktif ? (function () { var ok = daftarForm.filter(function (x) { return x.st === "ok"; }).length, pc = Math.round(100 * ok / daftarForm.length);
+      return '<div class="prog"><div class="prt"><span>Progres pemeliharaan shift ini</span><b>' + ok + " / " + daftarForm.length + ' selesai</b></div><div class="prb"><i style="width:' + pc + '%"></i></div></div>'; })() : "";
+    return '<div class="card agd' + (S.aktif ? " on" : "") + '"><h3>' + I.cal + " " + judul + '</h3>' + prog + '<p class="agh">' + sub + "</p>" +
       (telat.length ? '<div class="note er" style="margin:0 0 8px">Belum dikirim dari jadwal sebelumnya: ' + telat.map(function (f) { return '<a data-sop="' + f.k + '">' + esc(AKSI[f.k] || f.k) + "</a>"; }).join(", ") + ".</div>" : "") +
       '<ol class="agl">' + L.map(item).join("") + "</ol>" + (nx.k === "P" ? bulananHtml(tim) : "") +
       '<p class="agf">Ketuk baris untuk membuka logsheet atau form. Langkah kerja ada di tiap form. ' + (nx.t < SOP_MULAI ? "Jadwal pemeliharaan berlaku mulai 3 Desember 2026." : "Berhalangan? Kabari rekan/Koordinator.") + "</p></div>";
