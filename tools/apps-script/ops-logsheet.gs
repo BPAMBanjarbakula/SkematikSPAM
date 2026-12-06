@@ -49,13 +49,13 @@ function tangani(p) {
     switch (p.aksi) {
       case 'masuk': return { ok: true, nama: akun.nama, peran: akun.peran, lokasi: akun.lokasi };
       case 'status_intake': return statusUnit(ss, p, UNIT.intake);
-      case 'kirim_intake': return kirimUnit(ss, p, akun, UNIT.intake);
+      case 'kirim_intake': return sesudahLog(kirimUnit(ss, p, akun, UNIT.intake), p, akun, 'Intake');
       case 'status_bgt': return statusUnit(ss, p, UNIT.bgt);
-      case 'kirim_bgt': return kirimUnit(ss, p, akun, UNIT.bgt);
+      case 'kirim_bgt': return sesudahLog(kirimUnit(ss, p, akun, UNIT.bgt), p, akun, 'BGT 1');
       case 'status_darurat': return statusUnit(ss, p, UNIT.darurat);
-      case 'kirim_darurat': return kirimUnit(ss, p, akun, UNIT.darurat);
+      case 'kirim_darurat': return sesudahLog(kirimUnit(ss, p, akun, UNIT.darurat), p, akun, 'Intake Darurat');
       case 'data_harian': return dataHarian(ss, p, UNIT[p.unit] || UNIT.intake);
-      case 'kirim_kejadian': return kirimKejadian(ss, p, akun);
+      case 'kirim_kejadian': return sesudahKejadian(kirimKejadian(ss, p, akun), p, akun);
       case 'kirim_genset': return kirimGenset(ss, p, akun);
       case 'status_genset': return statusGenset(ss, p);
       case 'verifikasi': return verifikasi(ss, p, akun);
@@ -73,6 +73,7 @@ function tangani(p) {
       case 'daftar_temuan': return daftarTemuan(ss, p, akun);
       case 'ubah_temuan': return ubahTemuan(ss, p, akun);
       case 'kepatuhan': return kepatuhan(ss, p, akun);
+      case 'tes_notif': return tesNotif(ss, p, akun);
     }
     return { ok: false, err: 'Aksi tidak dikenal' };
   } catch (err) {
@@ -461,9 +462,9 @@ function subFolder(parent, nama) { var it = parent.getFoldersByName(nama); retur
 function izinkanFoto() { Logger.log('Folder foto: ' + folderFoto().getUrl()); }
 function unggahFoto(ss, p, akun) {
   var x = p.foto || {};
-  if (!/^FM\.08[-.][A-Z]+-\d{2}$/.test(String(x.kode || ''))) return { ok: false, err: 'Kode form tidak dikenal' };
+  if (!/^FM\.08[-.][A-Z]+-\d{2}$/.test(String(x.kode || '')) && !/^TMN-[\w-]{1,40}$/.test(String(x.kode || ''))) return { ok: false, err: 'Kode form tidak dikenal' };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(x.tanggal || ''))) return { ok: false, err: 'Tanggal tidak valid' };
-  if (['sebelum', 'sesudah', 'temuan'].indexOf(String(x.slot)) < 0) return { ok: false, err: 'Jenis foto tidak dikenal' };
+  if (['sebelum', 'sesudah', 'temuan', 'selesai'].indexOf(String(x.slot)) < 0) return { ok: false, err: 'Jenis foto tidak dikenal' };
   var b64 = String(x.b64 || '');
   if (b64.length < 2000 || b64.length > 3500000) return { ok: false, err: 'Ukuran foto tidak wajar' };
   var cache = CacheService.getScriptCache(), kunci = 'foto_' + String(p.id || ''), ada = p.id ? cache.get(kunci) : null;
@@ -884,34 +885,91 @@ function serahTerakhir(ss, p, akun) {
   return { ok: true, catatan: c, sudahBaca: baca };
 }
 var TAB_TSTAT = 'Temuan_Status';
-var KOL_TSTAT = ['Waktu', 'ID kejadian', 'Status', 'Catatan', 'Nama', 'Peran', 'ID'];
+var KOL_TSTAT = ['Waktu', 'ID kejadian', 'Status', 'Catatan', 'Nama', 'Peran', 'ID', 'Ditugaskan', 'Prioritas', 'Tenggat', 'Foto'];
 function daftarTemuan(ss, p, akun) {
   var sh = ss.getSheetByName(TAB_KEJADIAN); if (!sh || sh.getLastRow() < 2) return { ok: true, daftar: [] };
   var z = zona(ss), v = sh.getRange(2, 1, sh.getLastRow() - 1, 11).getValues(), batas = new Date(Date.now() - 45 * 864e5), st = {};
   var s2 = ss.getSheetByName(TAB_TSTAT);
-  if (s2 && s2.getLastRow() > 1) s2.getRange(2, 1, s2.getLastRow() - 1, 5).getValues().forEach(function (r) { st[String(r[1])] = { status: r[2], catatan: r[3], oleh: r[4] }; });
+  // riwayat status dibaca berurutan; isian penugasan (ditugaskan, prioritas, tenggat) terbawa dari catatan sebelumnya bila kosong
+  if (s2 && s2.getLastRow() > 1) s2.getRange(2, 1, s2.getLastRow() - 1, Math.max(7, Math.min(11, s2.getLastColumn()))).getValues().forEach(function (r) {
+    var k = String(r[1]), o = st[k] || {};
+    o.status = r[2]; o.catatan = r[3]; o.oleh = r[4]; o.waktu = r[0] instanceof Date ? Utilities.formatDate(r[0], z, 'dd/MM HH:mm') : '';
+    if (r[7]) o.ditugaskan = String(r[7]); if (r[8]) o.prioritas = String(r[8]);
+    if (r[9]) o.tenggat = r[9] instanceof Date ? Utilities.formatDate(r[9], z, 'yyyy-MM-dd') : String(r[9]);
+    if (r[10]) o.foto = String(r[10]);
+    st[k] = o;
+  });
   var jam = function (x) { if (x === '' || x === null) return ''; if (x instanceof Date) return Utilities.formatDate(x, z, 'HH:mm'); if (typeof x === 'number') { var m = Math.round(x * 1440); return ('0' + Math.floor(m / 60) % 24).slice(-2) + ':' + ('0' + m % 60).slice(-2); } return String(x); };
   var out = [];
   for (var i = 0; i < v.length; i++) {
     var r = v[i]; if (!(r[0] instanceof Date) || r[0] < batas) continue;
-    var id = String(r[10] || ('baris' + (i + 2))), s = st[id];
+    var id = String(r[10] || ('baris' + (i + 2))), s = st[id] || {};
     out.push({ id: id, tanggal: Utilities.formatDate(r[0], z, 'yyyy-MM-dd'), mulai: jam(r[1]), lokasi: r[3], aset: r[4], jenis: r[5], uraian: String(r[6]).slice(0, 300),
-      pelapor: r[8], status: s ? s.status : (jam(r[2]) ? 'Selesai' : 'Baru'), catatan: s ? s.catatan : '', oleh: s ? s.oleh : '' });
+      pelapor: r[8], status: s.status || (jam(r[2]) ? 'Selesai' : 'Baru'), catatan: s.catatan || '', oleh: s.oleh || '', waktuStatus: s.waktu || '',
+      ditugaskan: s.ditugaskan || '', prioritas: s.prioritas || '', tenggat: s.tenggat || '', foto: s.foto || '' });
   }
   out.reverse();
   return { ok: true, daftar: out.slice(0, 80) };
 }
+// perintah kerja dari temuan: koordinator menugaskan (petugas, prioritas, tenggat); petugas yang ditugaskan boleh menandai Ditangani/Selesai
 function ubahTemuan(ss, p, akun) {
-  if (!bolehVerif(akun)) return { ok: false, err: 'Hanya koordinator atau pengawas yang dapat mengubah status temuan' };
   var d = p.data || {};
   if (['Baru', 'Ditangani', 'Selesai'].indexOf(d.status) < 0 || !d.id) return { ok: false, err: 'Data tidak lengkap' };
+  var koor = bolehVerif(akun);
+  if (!koor) {
+    var lama = (daftarTemuan(ss, p, akun).daftar || []).filter(function (x) { return x.id === String(d.id); })[0];
+    if (!lama || lama.ditugaskan !== akun.nama) return { ok: false, err: 'Hanya koordinator atau petugas yang ditugaskan yang dapat mengubah status temuan' };
+    if (d.ditugaskan || d.prioritas || d.tenggat) return { ok: false, err: 'Penugasan hanya oleh koordinator' };
+  }
+  if (d.prioritas && ['Tinggi', 'Sedang', 'Rendah'].indexOf(d.prioritas) < 0) return { ok: false, err: 'Prioritas tidak dikenal' };
+  if (d.tenggat && !/^\d{4}-\d{2}-\d{2}$/.test(String(d.tenggat))) return { ok: false, err: 'Tenggat tidak valid' };
+  if (d.status === 'Selesai' && String(d.catatan || '').trim().length < 5) return { ok: false, err: 'Tulis catatan penyelesaian (apa yang dikerjakan)' };
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, err: 'Server sibuk, coba kirim lagi' };
   try {
     var sh = tabLog(ss, TAB_TSTAT, KOL_TSTAT);
-    sh.appendRow([new Date(), String(d.id), d.status, String(d.catatan || '').slice(0, 500), akun.nama, akun.peran, String(p.id || '')]);
-    return { ok: true };
+    if (sh.getRange(1, 8).getValue() === '') sh.getRange(1, 1, 1, KOL_TSTAT.length).setValues([KOL_TSTAT]).setFontWeight('bold').setBackground('#dce6f1');
+    if (p.id && sh.getLastRow() > 1) { var ids = sh.getRange(2, 7, sh.getLastRow() - 1, 1).getValues(); for (var i = 0; i < ids.length; i++) if (ids[i][0] === p.id) return { ok: true, ulang: true }; }
+    sh.appendRow([new Date(), String(d.id), d.status, String(d.catatan || '').slice(0, 500), akun.nama, akun.peran, String(p.id || ''),
+      String(d.ditugaskan || '').slice(0, 60), d.prioritas || '', d.tenggat || '', String(d.foto || '').slice(0, 80)]);
   } finally { lock.releaseLock(); }
+  var x = (daftarTemuan(ss, p, akun).daftar || []).filter(function (t) { return t.id === String(d.id); })[0] || {};
+  var judul = esH(x.jenis || 'Temuan') + (x.aset ? ' · ' + esH(x.aset) : '') + ' (' + esH(x.lokasi || '') + ')';
+  if (d.ditugaskan) kabar('🛠 <b>Perintah kerja</b>: ' + judul + '\nDitugaskan ke <b>' + esH(d.ditugaskan) + '</b>' + (d.prioritas ? ' · prioritas ' + esH(d.prioritas) : '') + (d.tenggat ? ' · tenggat ' + esH(d.tenggat) : '') + '\noleh ' + esH(akun.nama) + (d.catatan ? '\nCatatan: ' + esH(d.catatan) : ''));
+  else if (d.status === 'Selesai') kabar('✅ <b>Temuan selesai</b>: ' + judul + '\n' + esH(d.catatan) + '\noleh ' + esH(akun.nama) + (d.foto ? ' · ada foto bukti' : ''));
+  return { ok: true };
+}
+// ---------- notifikasi Telegram ke grup koordinator ----------
+// Isi sekali di Apps Script: Setelan project › Properti skrip › TG_TOKEN (token bot) dan TG_CHAT (ID grup). Bila kosong, notifikasi dilewati.
+function esH(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function kabar(teks) {
+  try {
+    var pr = PropertiesService.getScriptProperties(), tok = pr.getProperty('TG_TOKEN'), chat = pr.getProperty('TG_CHAT');
+    if (!tok || !chat) return false;
+    var r = UrlFetchApp.fetch('https://api.telegram.org/bot' + tok + '/sendMessage', { method: 'post', muteHttpExceptions: true,
+      payload: { chat_id: chat, text: String(teks).slice(0, 3800), parse_mode: 'HTML', disable_web_page_preview: 'true' } });
+    return r.getResponseCode() === 200;
+  } catch (e) { return false; }
+}
+function sesudahLog(hasil, p, akun, unit) {
+  var d = p.data || {}, L = d.peringatan;
+  if (hasil && hasil.ok && !hasil.ulang && L && L.length) {
+    kabar('⚠️ <b>Angka di luar batas</b> · ' + esH(unit) + ' ' + esH(d.tanggal) + ' jam ' + ('0' + d.jam).slice(-2) + '.00\n• ' +
+      L.slice(0, 6).map(function (x) { return esH(String(x).slice(0, 160)); }).join('\n• ') + '\nOperator: ' + esH(akun.nama) + (d.catatan ? '\nCatatan: ' + esH(String(d.catatan).slice(0, 300)) : ''));
+  }
+  return hasil;
+}
+function sesudahKejadian(hasil, p, akun) {
+  var d = p.data || {};
+  if (hasil && hasil.ok && !hasil.ulang) kabar('🚨 <b>Kejadian/temuan baru</b>: ' + esH(d.jenis) + (d.aset ? ' · ' + esH(d.aset) : '') + '\n' + esH(d.lokasi || '') + ' · ' + esH(d.tanggal) + (d.mulai ? ' ' + esH(d.mulai) : '') +
+    '\n' + esH(String(d.uraian || '').slice(0, 400)) + (d.tindakan ? '\nTindakan: ' + esH(String(d.tindakan).slice(0, 300)) : '') + '\nPelapor: ' + esH(akun.nama));
+  return hasil;
+}
+function tesNotif(ss, p, akun) {
+  if (!bolehVerif(akun)) return { ok: false, err: 'Khusus koordinator' };
+  var pr = PropertiesService.getScriptProperties();
+  if (!pr.getProperty('TG_TOKEN') || !pr.getProperty('TG_CHAT')) return { ok: false, err: 'Notifikasi belum diatur: isi TG_TOKEN dan TG_CHAT di Properti skrip Apps Script' };
+  return kabar('🔔 Uji notifikasi OPS Bakula dari ' + esH(akun.nama) + '. Bila pesan ini muncul, notifikasi temuan sudah aktif.') ? { ok: true } : { ok: false, err: 'Telegram menolak; periksa token bot dan ID grup' };
 }
 // kepatuhan logsheet per shift: jam terisi ÷ jam terjadwal (pagi mulai jamMulai unit s.d. 14, siang 15–22, malam 23–06)
 var KEP_MULAI = '2026-12-01';

@@ -506,7 +506,7 @@
       (diPro ? '<p>Form pemeliharaan IPA, instalasi desinfeksi gas klor, dan pengolahan lumpur, serta penerimaan bahan kimia.</p><button class="btn hb" data-act="sop">Buka form Produksi ›</button>' : diDst ? '<p>Form pemeliharaan reservoir & jaringan distribusi, serta pembacaan master meter off-taker.</p><button class="btn hb" data-act="sop">Buka form Distribusi ›</button>' : diMe ? heroMe(koor) :
         koor ? "<p>Pantau logsheet operator, verifikasi harian, dan form SOP dari satu tempat.</p>" : heroOperator(utama, jam)) + "</section>" +
       (akun.pratinjau ? '<div class="note bl prtb"><span><b>Mode pratinjau</b> · Anda (' + esc(akun.asli) + ') melihat aplikasi sebagai <b>' + esc(akun.nama) + '</b>. Data tidak bisa dikirim.</span><button class="btn sm" data-act="prtKeluar">Keluar pratinjau</button></div>' : "") +
-      '<div id="infoAntrean">' + infoAntreanHtml() + '</div><div id="srhBox">' + serahBanner() + '</div><div id="agBox">' + agendaHtml() + "</div>" +
+      '<div id="infoAntrean">' + infoAntreanHtml() + '</div><div id="srhBox">' + serahBanner() + '</div><div id="pkBox">' + pkBanner() + '</div><div id="agBox">' + agendaHtml() + "</div>" +
       (koor ? '<h3 class="sec">Koordinator</h3><div class="qgrid">' + qtile("verif", I.check, "Verifikasi", "Jam kosong & persetujuan", "c6") + qtile("prt", I.cal, "Lihat sebagai operator", "Uji agenda tiap nama", "c2") +
         qtile("formh", I.doc, "Form Harian", "Format kertas · PDF", "c1") + qtile("hasil", I.chart, "Hasil Pemeliharaan", "Rekap di WebGIS", "c5") + qtile("lapbln", I.doc, "Laporan Bulanan", "SOP + foto bukti · PDF", "c3") + qtile("temuan", I.warn, "Temuan & Kepatuhan", "Status temuan · % logsheet", "c4") + "</div>" : "") +
       tugasHtml() +
@@ -518,12 +518,14 @@
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       mulaiCepat(koor) +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.10.1 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.11.0 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
     if (!JAD || Date.now() - JAD.t > 30 * 6e4) muatJadwal(function () { if ($("#agBox")) beranda(); });
     var stS = shiftSaya(); if (!koor && stS && stS.aktif && (!SERAH[stS.tim] || Date.now() - SERAH[stS.tim].t > 10 * 6e4)) muatSerah(stS.tim, function () { var e = $("#srhBox"); if (e) e.innerHTML = serahBanner(); });
+    if (!koor && adaSinyal() && V6 !== false && (!TEMUAN || Date.now() - TEMUAN.t > 10 * 6e4) && !beranda.pkJalan) { beranda.pkJalan = 1;
+      panggil({ aksi: "daftar_temuan" }).then(function (j) { beranda.pkJalan = 0; if (!v6Tolak(j) && j.ok) { TEMUAN = { t: Date.now(), d: j.daftar || [] }; var e = $("#pkBox"); if (e) e.innerHTML = pkBanner(); } }).catch(function () { beranda.pkJalan = 0; }); }
   }
   var DARURAT_AKTIF = true;  // Apps Script Versi 5 (2 Des 2026) sudah memuat status_darurat/kirim_darurat
   var I = {
@@ -724,7 +726,7 @@
       cekLangsung(); return;
     }
     var so = e.target.closest("[data-sop]"); if (so) { try { sopBuka(so.dataset.sop); } catch (x) { galat(x, "membuka form " + so.dataset.sop.replace("FM.08-", "")); } return; }
-    var tb = e.target.closest("[data-tmn]"); if (tb) { ubahTemuan(tb.dataset.tmn, tb.dataset.st); return; }
+    var tb = e.target.closest("[data-tmn]"); if (tb) { tmnAksi(tb.dataset.tmn, tb.dataset.op); return; }
     var a = e.target.closest("[data-act]"); if (!a) return;
     var act = a.dataset.act;
     if (act === "beranda") beranda();
@@ -848,34 +850,119 @@
     return '<div class="card"><h3 style="margin:0 0 4px">' + I.chart + ' Kepatuhan logsheet per shift</h3><p class="muted" style="margin:0 0 8px;font-size:12px">Jam terisi ÷ jam terjadwal, ' + esc(KEP.dari) + " s.d. sekarang</p>" +
       Object.keys(KEP.unit).map(function (u) { var x = KEP.unit[u]; return '<p style="margin:8px 0 2px;font-weight:700">' + esc(NAMA_TIM[u] || u) + "</p>" + bar("Shift pagi", x.P) + bar("Shift siang", x.S) + bar("Shift malam", x.M); }).join("") + "</div>";
   }
+  // ---------- v7.11: temuan menjadi perintah kerja (ditugaskan, prioritas, tenggat, bukti selesai) ----------
+  var PRIO = { Tinggi: 0, Sedang: 1, Rendah: 2 }, PRIO_K = { Tinggi: "no", Sedang: "wr", Rendah: "" };
+  function namaSaya() { return (ambil("ops_akun", {}) || {}).nama || ""; }
+  function telat(x) { return x.status !== "Selesai" && !!x.tenggat && x.tenggat < isoTgl(new Date()); }
+  function untukSaya(x) { return x.status !== "Selesai" && samaNama(x.ditugaskan, namaSaya()); }
+  function urutTemuan(a, b) {
+    var pa = PRIO[a.prioritas] != null ? PRIO[a.prioritas] : 3, pb = PRIO[b.prioritas] != null ? PRIO[b.prioritas] : 3;
+    if (telat(a) !== telat(b)) return telat(a) ? -1 : 1; if (pa !== pb) return pa - pb;
+    var ta = a.tenggat || "9999", tb = b.tenggat || "9999"; return ta < tb ? -1 : ta > tb ? 1 : 0;
+  }
+  function tmnKartu(x, koor) {
+    var saya = samaNama(x.ditugaskan, namaSaya()), tombol = "";
+    if (x.status !== "Selesai") {
+      if (koor) tombol += '<button class="btn sec sm" data-tmn="' + esc(x.id) + '" data-op="tugas">' + (x.ditugaskan ? "Ubah tugas" : "Tugaskan") + "</button>";
+      if (saya && x.status === "Baru") tombol += '<button class="btn sec sm" data-tmn="' + esc(x.id) + '" data-op="mulai">Mulai kerjakan</button>';
+      if (koor || saya) tombol += '<button class="btn sm" data-tmn="' + esc(x.id) + '" data-op="selesai">Selesai</button>';
+    }
+    return '<div class="card tmn' + (telat(x) ? " tlt" : "") + '"><div class="tmh"><b>' + esc(x.jenis) + (x.aset ? " · " + esc(x.aset) : "") + '</b><span class="tmp">' +
+      (x.prioritas ? '<em class="pill ' + PRIO_K[x.prioritas] + '">' + esc(x.prioritas) + "</em>" : "") + '<em class="pill ' + (TST[x.status] || "") + '">' + esc(x.status) + "</em></span></div>" +
+      '<p style="margin:4px 0">' + esc(x.uraian) + '</p><p class="muted" style="margin:0;font-size:12px">' + esc(x.lokasi) + " · " + esc(tglIndo(x.tanggal)) + (x.mulai ? " " + esc(x.mulai) : "") + " · pelapor " + esc(x.pelapor) + "</p>" +
+      (x.ditugaskan ? '<p class="tmpk">Ditugaskan ke <b>' + esc(x.ditugaskan) + "</b>" + (x.tenggat ? " · tenggat " + esc(tglIndo(x.tenggat)) : "") + (telat(x) ? ' · <b class="t-er">terlambat</b>' : "") + "</p>" :
+        (x.status !== "Selesai" ? '<p class="tmpk muted">Belum ditugaskan</p>' : "")) +
+      (x.oleh ? '<p class="muted" style="margin:4px 0 0;font-size:12px">' + esc(x.status) + " oleh " + esc(x.oleh) + (x.waktuStatus ? " (" + esc(x.waktuStatus) + ")" : "") + (x.catatan ? ": " + esc(x.catatan) : "") + (x.foto ? " · foto bukti ✓" : "") + "</p>" : "") +
+      (tombol ? '<div class="row" style="margin-top:8px">' + tombol + "</div>" : "") + "</div>";
+  }
   function temuan() {
-    var koor = bolehVerif(), D = TEMUAN ? TEMUAN.d : null, hit = { Baru: 0, Ditangani: 0, Selesai: 0 };
-    (D || []).forEach(function (x) { hit[x.status] = (hit[x.status] || 0) + 1; });
-    var kartu = function (x) {
-      return '<div class="card tmn"><div class="tmh"><b>' + esc(x.jenis) + (x.aset ? " · " + esc(x.aset) : "") + '</b><em class="pill ' + (TST[x.status] || "") + '">' + esc(x.status) + "</em></div>" +
-        '<p style="margin:4px 0">' + esc(x.uraian) + '</p><p class="muted" style="margin:0;font-size:12px">' + esc(x.lokasi) + " · " + esc(tglIndo(x.tanggal)) + (x.mulai ? " " + esc(x.mulai) : "") + " · " + esc(x.pelapor) +
-        (x.oleh ? "<br>Status oleh " + esc(x.oleh) + (x.catatan ? ": " + esc(x.catatan) : "") : "") + "</p>" +
-        (koor && x.status !== "Selesai" ? '<div class="row" style="margin-top:8px">' + (x.status === "Baru" ? '<button class="btn sec sm" data-tmn="' + esc(x.id) + '" data-st="Ditangani">Ditangani</button>' : "") + '<button class="btn sm" data-tmn="' + esc(x.id) + '" data-st="Selesai">Selesai</button></div>' : "") + "</div>";
-    };
-    var buka = (D || []).filter(function (x) { return x.status !== "Selesai"; }), tutup = (D || []).filter(function (x) { return x.status === "Selesai"; }).slice(0, 10);
-    app.innerHTML = '<button class="back" data-act="beranda">‹ Beranda</button><h2>Temuan</h2>' +
-      '<p class="muted" style="margin:-4px 0 10px">Dari Lapor Kejadian dan angka di luar batas. ' + (koor ? "Ubah status setelah ditindaklanjuti." : "Koordinator memperbarui statusnya.") + "</p>" +
+    var koor = bolehVerif(), D = TEMUAN ? TEMUAN.d : null, hit = { Baru: 0, Ditangani: 0, Selesai: 0 }, nTelat = 0;
+    (D || []).forEach(function (x) { hit[x.status] = (hit[x.status] || 0) + 1; if (telat(x)) nTelat++; });
+    var buka = (D || []).filter(function (x) { return x.status !== "Selesai"; }).sort(urutTemuan), tutup = (D || []).filter(function (x) { return x.status === "Selesai"; }).slice(0, 10);
+    var saya = buka.filter(untukSaya), lain = buka.filter(function (x) { return !untukSaya(x); });
+    var k = function (x) { return tmnKartu(x, koor); };
+    app.innerHTML = '<button class="back" data-act="beranda">‹ Beranda</button><h2>' + (koor ? "Temuan & Perintah Kerja" : "Temuan") + "</h2>" +
+      '<p class="muted" style="margin:-4px 0 10px">Dari Lapor Kejadian dan angka di luar batas. ' + (koor ? "Tugaskan ke petugas dengan prioritas dan tenggat; petugas menutupnya dengan foto bukti." : "Perintah kerja untuk Anda ada di paling atas.") + "</p>" +
       (V6 === false ? V6_CATATAN : !D ? '<div class="card"><p class="muted" style="margin:0">Memuat…</p></div>' :
-        (TEMUAN.gagal ? '<div class="note wr">Gagal memuat temuan. Periksa sinyal lalu buka lagi.</div>' : "") + '<div class="tmk"><div class="note er"><small>Baru</small><b>' + hit.Baru + '</b></div><div class="note wr"><small>Ditangani</small><b>' + hit.Ditangani + '</b></div><div class="note ok"><small>Selesai</small><b>' + hit.Selesai + "</b></div></div>" +
+        (TEMUAN.gagal ? '<div class="note wr">Gagal memuat temuan. Periksa sinyal lalu buka lagi.</div>' : "") +
+        '<div class="tmk"><div class="note er"><small>Baru</small><b>' + hit.Baru + '</b></div><div class="note wr"><small>Ditangani</small><b>' + hit.Ditangani + '</b></div><div class="note ok"><small>Selesai</small><b>' + hit.Selesai + "</b></div></div>" +
+        (nTelat ? '<div class="note er" style="margin-top:8px"><b>' + nTelat + " perintah kerja melewati tenggat.</b></div>" : "") +
         (koor ? kepHtml() : "") +
-        '<h3 class="sec">Terbuka</h3>' + (buka.length ? buka.map(kartu).join("") : '<p class="muted">Tidak ada temuan terbuka.</p>') +
-        (tutup.length ? '<details class="card"><summary><b>Selesai terakhir</b></summary>' + tutup.map(kartu).join("") + "</details>" : "")) +
+        (saya.length ? '<h3 class="sec">Untuk Anda (' + saya.length + ")</h3>" + saya.map(k).join("") : "") +
+        '<h3 class="sec">' + (saya.length ? "Temuan lain yang terbuka" : "Terbuka") + "</h3>" + (lain.length ? lain.map(k).join("") : '<p class="muted">Tidak ada temuan terbuka.</p>') +
+        (tutup.length ? '<details class="card"><summary><b>Selesai terakhir</b></summary>' + tutup.map(k).join("") + "</details>" : "") +
+        (koor ? '<button class="btn sec sm" style="margin-top:10px" id="tesNotif">Uji notifikasi Telegram</button>' : "")) +
       '<button class="btn sec" style="width:100%;margin-top:12px" data-act="kejadian">+ Lapor kejadian / temuan baru</button>';
+    if ($("#tesNotif")) $("#tesNotif").onclick = function () {
+      var b = this; b.disabled = true;
+      panggil({ aksi: "tes_notif" }).then(function (j) { b.disabled = false; toast(j.ok ? "Pesan uji terkirim ke grup Telegram" : (/tidak dikenal/i.test(j.err || "") ? "Server belum diperbarui (Apps Script)" : j.err), 6000); })
+        .catch(function () { b.disabled = false; toast("Tidak ada sinyal"); });
+    };
     if (!D && V6 !== false) muatTemuan(function () { if (/Memuat…/.test(app.textContent)) temuan(); });
   }
-  function ubahTemuan(id, st) {
-    var cat = st === "Selesai" ? prompt("Catatan penyelesaian (opsional):", "") : "";
-    if (cat === null) return;
-    kirim({ aksi: "ubah_temuan", data: { id: id, status: st, catatan: cat || "" } }, "Status temuan").then(function (j) {
+  function cariTemuan(id) { return (TEMUAN ? TEMUAN.d : []).filter(function (x) { return x.id === id; })[0]; }
+  function tmnAksi(id, op) {
+    var x = cariTemuan(id); if (!x) return;
+    if (op === "mulai") return simpanTemuan(x, { status: "Ditangani", catatan: "Mulai dikerjakan" });
+    if (op === "tugas") {
+      var nama = {}; (JAD ? JAD.rows : []).forEach(function (r) { if (r.n && r.k !== "X") nama[r.n] = r.u; }); nama[namaSaya()] = "Koordinator";
+      var opsi = Object.keys(nama).sort().map(function (n) { return '<option value="' + esc(n) + '"' + (samaNama(n, x.ditugaskan) ? " selected" : "") + ">" + esc(n) + " · " + esc(nama[n]) + "</option>"; }).join("");
+      var hari = function (n) { return tglPlus(isoTgl(new Date()), n); };
+      sheet("<h2>Tugaskan perintah kerja</h2><p class='muted'>" + esc(x.jenis) + (x.aset ? " · " + esc(x.aset) : "") + "</p>" +
+        '<label class="f">Petugas<select id="tgN"><option value="">— pilih —</option>' + opsi + "</select></label>" +
+        '<label class="f">Prioritas<select id="tgP"><option>Tinggi</option><option selected>Sedang</option><option>Rendah</option></select></label>' +
+        '<label class="f">Tenggat<input type="date" id="tgT" value="' + esc(x.tenggat || hari(2)) + '"></label>' +
+        '<label class="f">Instruksi untuk petugas<textarea id="tgC" placeholder="mis. cek bearing pompa 2, ganti bila aus"></textarea></label>' +
+        '<div class="row" style="margin-top:12px"><button class="btn sec" id="tgB">Batal</button><button class="btn" id="tgK">Tugaskan</button></div>');
+      if (x.prioritas) $("#tgP").value = x.prioritas;
+      $("#tgP").onchange = function () { if (!x.tenggat) $("#tgT").value = hari({ Tinggi: 1, Sedang: 2, Rendah: 7 }[this.value]); };
+      $("#tgB").onclick = tutupSheet;
+      $("#tgK").onclick = function () {
+        var n = $("#tgN").value; if (!n) return toast("Pilih petugas dulu");
+        if (!$("#tgT").value) return toast("Isi tenggat");
+        tutupSheet(); simpanTemuan(x, { status: x.status === "Baru" ? "Ditangani" : x.status, ditugaskan: n, prioritas: $("#tgP").value, tenggat: $("#tgT").value, catatan: $("#tgC").value.trim() });
+      };
+      return;
+    }
+    if (op === "selesai") {
+      var koor = bolehVerif(), FT = null;
+      sheet("<h2>Tutup perintah kerja</h2><p class='muted'>" + esc(x.jenis) + (x.aset ? " · " + esc(x.aset) : "") + "</p>" +
+        '<label class="f">Apa yang dikerjakan<textarea id="slC" placeholder="mis. bearing pompa 2 diganti, getaran normal kembali"></textarea></label>' +
+        '<label class="f">Foto bukti sesudah perbaikan' + (koor ? " (boleh dilewati koordinator)" : " (wajib)") + '<input type="file" accept="image/*" capture="environment" id="slF"></label><div id="slPv" class="muted" style="font-size:12px"></div>' +
+        '<div class="row" style="margin-top:12px"><button class="btn sec" id="slB">Batal</button><button class="btn" id="slK">Tandai selesai</button></div>');
+      $("#slB").onclick = tutupSheet;
+      $("#slF").onchange = function () {
+        var f = this.files && this.files[0]; if (!f) return; $("#slPv").textContent = "Memproses foto…"; FT = null;
+        olahFoto(f, { k: "TMN-" + x.id, grup: x.lokasi }, "selesai").then(function (r) { FT = r; $("#slPv").innerHTML = '<img src="' + r.url + '" alt="Foto bukti" style="width:100%;border-radius:10px;margin-top:6px">'; })
+          .catch(function (e) { $("#slPv").textContent = (e && e.message) || "Foto tidak terbaca"; });
+      };
+      $("#slK").onclick = function () {
+        var c = $("#slC").value.trim(); if (c.length < 5) return toast("Tulis apa yang dikerjakan");
+        if (!FT && !koor) return toast("Ambil foto bukti dulu");
+        if (FT && !adaSinyal()) return toast("Perlu sinyal untuk mengunggah foto. Coba lagi saat ada sinyal.", 4500);
+        var b = this; b.disabled = true; b.textContent = "Mengirim…";
+        (FT ? panggil({ aksi: "unggah_foto", id: "tmn-" + x.id + "-" + Date.now(), foto: { kode: "TMN-" + x.id, tanggal: isoTgl(new Date()), slot: "selesai", meta: FT.meta, b64: FT.url.split(",")[1] } }) : Promise.resolve({ ok: true }))
+          .then(function (j) { if (!j.ok) throw new Error(j.err); tutupSheet(); simpanTemuan(x, { status: "Selesai", catatan: c, foto: j.id || "" }); })
+          .catch(function (e) { b.disabled = false; b.textContent = "Tandai selesai"; toast("Foto gagal diunggah: " + ((e && e.message) || "coba lagi"), 5000); });
+      };
+    }
+  }
+  function simpanTemuan(x, d) {
+    d.id = x.id;
+    kirim({ aksi: "ubah_temuan", data: d }, "Temuan " + x.jenis).then(function (j) {
       if (!j.ok) { toast("Ditolak: " + j.err, 5000); return; }
-      (TEMUAN ? TEMUAN.d : []).forEach(function (x) { if (x.id === id) { x.status = st; x.oleh = (ambil("ops_akun", {}) || {}).nama; x.catatan = cat || ""; } });
-      toast(j.antre ? "Tersimpan di HP, dikirim saat ada sinyal" : "Status diperbarui", 2500); temuan();
+      x.status = d.status; x.oleh = namaSaya(); x.catatan = d.catatan || ""; x.waktuStatus = "baru saja";
+      ["ditugaskan", "prioritas", "tenggat", "foto"].forEach(function (k) { if (d[k]) x[k] = d[k]; });
+      toast(j.antre ? "Tersimpan di HP, dikirim saat ada sinyal" : d.ditugaskan ? "Perintah kerja dikirim ke " + d.ditugaskan : "Status diperbarui", 3000); temuan();
     });
+  }
+  // beranda operator: perintah kerja yang ditugaskan kepadanya
+  function pkBanner() {
+    if (bolehVerif() || !TEMUAN || !TEMUAN.d) return "";
+    var L = TEMUAN.d.filter(untukSaya).sort(urutTemuan); if (!L.length) return "";
+    var t = L.filter(telat).length, tg = L.some(function (x) { return x.prioritas === "Tinggi"; });
+    return '<button class="note ' + (t || tg ? "er" : "wr") + ' serahb" data-act="temuan">' + I.warn + "<span><b>Perintah kerja untuk Anda (" + L.length + ")</b><small>" +
+      (t ? t + " melewati tenggat · " : "") + esc(L[0].jenis) + (L[0].tenggat ? " · tenggat " + esc(tglIndo(L[0].tenggat)) : "") + '</small></span><span class="sa">›</span></button>';
   }
   // dari peringatan logsheet: buka Lapor Kejadian yang sudah terisi
   var PREF_KEJ = null;
@@ -975,7 +1062,7 @@
         F.catatan = c;
       }
       this.disabled = true;
-      var data = rapikanAngka(JSON.parse(JSON.stringify(F))); data.jam = Number(data.jam);
+      var data = rapikanAngka(JSON.parse(JSON.stringify(F))); data.jam = Number(data.jam); if (r.peringatan.length) data.peringatan = r.peringatan.slice(0, 8);
       if (LIVE && Date.now() - LIVE.t < 90 * 6e4) data.otomatis = { awlr: LIVE.awlr, dn900: LIVE.dn900, pematang: LIVE.pematang, t: LIVE.t };
       var ket = U.pendek + " " + tglIndo(F.tanggal) + " jam " + dua(F.jam) + ".00", Ukirim = U;
       (U.otoPematang ? pematangJam(F.tanggal, F.jam) : U.otoDebit ? debitIntakeJam(F.tanggal, F.jam) : Promise.resolve(null)).then(function (pm) {

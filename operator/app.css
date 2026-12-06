@@ -580,3 +580,7 @@ body.in-buka #app,body.in-buka .hdr{transition:opacity .8s .25s ease,transform 1
 .tmk .note{display:flex;flex-direction:column;margin:0}.tmk small{font-size:12px}.tmk b{font-size:22px}
 .tmn .tmh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
 label.cek{display:flex;gap:10px;align-items:center;font-size:14px}label.cek input{width:22px;height:22px}
+/* v7.11 perintah kerja */
+.tmh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.tmh .tmp{display:flex;gap:4px;flex:0 0 auto}
+.tmpk{margin:6px 0 0;font-size:13px;padding:6px 10px;border-radius:8px;background:color-mix(in srgb,var(--fg) 5%,transparent)}
+.card.tlt{border-color:var(--ert);box-shadow:inset 3px 0 0 var(--ert)}
