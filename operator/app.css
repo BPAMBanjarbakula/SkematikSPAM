@@ -588,3 +588,25 @@ label.cek{display:flex;gap:10px;align-items:center;font-size:14px}label.cek inpu
 .lonceng{position:relative}.lonceng i{position:absolute;top:2px;right:0;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#e03131;color:#fff;font:700 10.5px/17px system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--bg,#07111f)}
 .card.nti{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit}
 .card.nti span{font-size:14px}.card.nti.baru{border-color:var(--acc,#2bb3be);box-shadow:inset 3px 0 0 var(--acc,#2bb3be)}
+/* v7.13 tampilan dari mockup "OPS Bakula — Desain Baru" */
+.hsl{margin:0 0 2px;font-size:11.5px;font-weight:700;letter-spacing:.09em;color:#66d9e8}
+html[data-tema="terang"] .hsl{color:#0b7285}
+.agl li.done{opacity:1;border-color:rgba(64,192,87,.45);background:rgba(64,192,87,.09)}
+.agl li.done .agt b{color:var(--mut)}
+.agl li.late{border-color:#ff8787;background:rgba(255,135,135,.10)}
+html[data-tema="terang"] .agl li.late{background:#fff0f0;border-color:#ffa8a8}html[data-tema="terang"] .agl li.done{background:#ebfbee}
+label.f.warn .bts{display:block;margin-top:4px;font-size:12px;font-weight:600;color:#ff8787}
+html[data-tema="terang"] label.f.warn .bts{color:#c92a2a}
+.cekb{display:flex;flex-direction:column;gap:6px;margin:10px 0}.cekb small{font-size:12.5px;line-height:1.4}.cekb .btn{align-self:flex-start}
+.srk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.srk div{padding:10px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 4%,transparent);display:flex;flex-direction:column;gap:2px}
+.srk small{font-size:11px;color:var(--mut)}.srk b{font-size:17px}.srk i{font-style:normal;font-size:11px;font-weight:600;color:var(--mut)}
+.card.stk{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 -6px 18px rgba(0,0,0,.25)}
+body.pnav{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+#navb{position:fixed;left:0;right:0;bottom:0;z-index:19;display:none;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 4px calc(8px + env(safe-area-inset-bottom));background:var(--sheetbg,#0b1726);border-top:1px solid var(--line);backdrop-filter:blur(12px)}
+body.pnav #navb{display:grid}#navb.sembunyi{display:none!important}
+#navb button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;border:0;background:none;color:var(--mut);font:600 11px/1.1 inherit;cursor:pointer;white-space:nowrap}
+#navb button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#navb button.on{color:#66d9e8;font-weight:700}html[data-tema="terang"] #navb button.on{color:#0b7285}
+#navb button i{position:absolute;top:2px;left:calc(50% + 6px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#e03131;color:#fff;font:700 10px/16px system-ui,sans-serif;font-style:normal}
+body.pnav .bar{bottom:0}
