@@ -518,7 +518,7 @@
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       mulaiCepat(koor) +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.10.0 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.10.1 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -2089,8 +2089,8 @@
   var GEOSPAM = "https://geospambakula.netlify.app/";
   // logo transparan: versi teks putih untuk tema gelap, warna asli untuk tema terang
   function lgTema(n, alt, cls) { cls = cls ? cls + " " : ""; return '<img src="' + n + '-gelap.png" alt="' + alt + '" class="' + cls + 'lt-g"><img src="' + n + '-terang.png" alt="" aria-hidden="true" class="' + cls + 'lt-t">'; }
-  function duoLogo() { // logo OPS Bakula berdampingan dengan RPAM dan GeoSPAM (seperti cover RPAM)
-    return '<div class="duo"><span class="dl">' + lgTema("ops-bakula-logo", "OPS Bakula") + '</span><i></i><span class="dl">' + lgTema("rpam-logo", "RPAM BPAM Banjarbakula") + '</span><i></i><a href="' + GEOSPAM + '" target="_blank" rel="noopener"><img src="geospam-logo-kecil.png" alt="GeoSPAM Bakula"></a></div>'; }
+  function duoLogo() { // logo OPS Bakula berdampingan dengan RPAM, GeoSPAM, dan Bakula Water
+    return '<div class="duo"><span class="dl">' + lgTema("ops-bakula-logo", "OPS Bakula") + '</span><i></i><span class="dl">' + lgTema("rpam-logo", "RPAM BPAM Banjarbakula") + '</span><i></i><a href="' + GEOSPAM + '" target="_blank" rel="noopener"><img src="geospam-logo-kecil.png" alt="GeoSPAM Bakula"></a><i></i><a class="dl" href="/amdk/" title="QC Bakula Water"><img src="bakula-water-logo.png" alt="Bakula Water"></a></div>'; }
   function promoHtml() {
     return '<a class="promo" href="' + GEOSPAM + '" target="_blank" rel="noopener">' +
       '<img class="shot" src="geospam_promo.jpg" alt="Tampilan GeoSPAM Bakula" loading="lazy">' +
