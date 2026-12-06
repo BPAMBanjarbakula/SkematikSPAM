@@ -3,6 +3,10 @@
 WebGIS dan aplikasi pendukung SPAM Regional Banjarbakula (UPTD BPAM Banjarbakula).
 Pemilik/pengembang: Ade Nafis Prawira. Bahasa antarmuka, komentar, dan pesan commit: **Bahasa Indonesia**.
 
+## Tujuan (mengapa repo ini ada)
+Alat kerja harian BPAM: peta jaringan pipa & data hidrologi untuk perencanaan, OPS Bakula untuk operator Intake/BGT/M&E yang mengisi logsheet dari HP di lapangan (sinyal sering lemah), QC Bakula Water untuk mutu AMDK, dan Register PBJ untuk nomor dokumen pengadaan. Penggunanya pegawai lapangan, bukan orang IT — tampilan harus sederhana dan tetap jalan offline.
+**Yang tidak boleh rusak:** pengisian logsheet operator (data operasional harian), data di Google Sheet, dan arsip KTI. Bila ragu, utamakan perubahan kecil yang bisa dibatalkan.
+
 ## Struktur
 | Bagian | Lokasi | Catatan |
 |---|---|---|
