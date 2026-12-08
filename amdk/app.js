@@ -145,9 +145,10 @@
       '<button class="tile" data-act="mikro"><span class="ic">🦠</span><span><b>Uji Mikrobiologi</b><small>ALT, coliform, E. coli, P. aeruginosa</small></span></button>' +
       '<button class="tile" data-act="rekap"><span class="ic">📈</span><span><b>Riwayat & Grafik</b><small>Tren parameter & daftar tidak memenuhi</small></span></button>' +
       (koord() ? '<button class="tile" data-act="verif"><span class="ic">✅</span><span><b>Verifikasi & Rilis Batch</b><small>Setujui hasil uji, putuskan lulus rilis / karantina</small></span><span class="badge" id="bdg">…</span></button>' : "") +
+      '<button class="tile" data-act="terima"><span class="ic">📦</span><span><b>Penerimaan Bahan Kemasan</b><small>Preform, tutup, label, shrink wrap dari surat jalan vendor</small></span></button>' +
       '<button class="tile" data-act="baku"><span class="ic">📋</span><span><b>Baku Mutu</b><small>' + esc(k.produk || "Batas yang dipakai aplikasi") + "</small></span></button>" +
       "</div>" +
-      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">QC Bakula Water · versi 1</span></div>';
+      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">QC Bakula Water · versi 1.1</span></div>';
     kirimAntrean();
     muatRiwayat().then(function () { ringkas(); });
     if (navigator.onLine) panggil({ aksi: "konfig" }).then(function (j) { if (j.ok) simpan("konfig", j.konfig); }).catch(function () {});
@@ -441,6 +442,89 @@
     function confirmBox() { var el = $("#vCat"); if (el.value.trim()) return true; toast("Batch tidak memenuhi tetapi akan dirilis: tulis dasar keputusannya di catatan", 5000); el.focus(); return false; }
   }
 
+  // ---------- penerimaan bahan kemasan (surat jalan vendor) ----------
+  var TR = ambil("terima", []);
+  var KEP = ["Diterima", "Diterima bersyarat", "Karantina", "Ditolak"];
+  function pillTerima(r) {
+    var k = r["Keputusan"] || "Menunggu pemeriksaan", c = k === "Diterima" ? "ok" : k === "Ditolak" ? "er" : k === "Menunggu pemeriksaan" ? "wr" : "bl";
+    return '<span class="pill ' + c + '">' + esc(k) + "</span>" + (r["Status Verifikasi"] === "Diverifikasi" ? ' <span class="pill ok">✓ diverifikasi</span>' : "");
+  }
+  function angkaID(n) { var x = Number(n); return isFinite(x) && String(n) !== "" ? x.toLocaleString("id-ID") : esc(n); }
+  function muatTerima() {
+    if (!navigator.onLine) return Promise.resolve(TR);
+    return panggil({ aksi: "terima_daftar" }).then(function (j) { if (j.ok) { var srv = j.terima || [], ada = {}; srv.forEach(function (r) { ada[r["ID"]] = 1; }); var antre = {}; antrean().forEach(function (q) { if (q.req.aksi === "kirim_terima") antre[q.req.id] = 1; }); TR = srv.concat(TR.filter(function (r) { return !ada[r["ID"]] && antre[r["ID"]]; })); simpan("terima", TR); } return TR; }).catch(function () { return TR; });
+  }
+  function terima(tanpaMuat) {
+    app.innerHTML = '<button class="back" data-act="beranda">‹ Beranda</button><h2>📦 Penerimaan Bahan Kemasan</h2>' +
+      '<div class="note bl">Catat setiap kiriman dari surat jalan vendor, lalu periksa fisik barang (jumlah, kebersihan, kemasan rusak, cetakan label) sebelum dipakai produksi.</div>' +
+      '<button class="btn" data-act="terimaBaru" style="width:100%;margin-bottom:12px">+ Catat penerimaan</button><div id="trl"><p class="muted">Memuat…</p></div>';
+    gambarTerima(); if (!tanpaMuat) muatTerima().then(gambarTerima);
+  }
+  function gambarTerima() {
+    var e = $("#trl"); if (!e) return;
+    var tunggu = TR.filter(function (r) { return (r["Keputusan"] || "Menunggu pemeriksaan") === "Menunggu pemeriksaan"; }).length;
+    var rows = TR.slice().reverse();
+    e.innerHTML = (tunggu ? '<div class="note wr"><b>' + tunggu + " barang menunggu pemeriksaan.</b> Ketuk untuk mencatat hasil periksa.</div>" : "") +
+      (rows.length ? rows.map(function (r) {
+        return '<button class="item ' + (r["Keputusan"] === "Ditolak" ? "tms" : r["Keputusan"] === "Diterima" ? "ms" : "") + '" data-act="terimaDetail" data-id="' + esc(r["ID"]) + '">' +
+          '<div class="r1"><b>' + esc(r["Nama Barang"]) + "</b>" + pillTerima(r) + "</div>" +
+          '<div class="r2">' + angkaID(r["Jumlah"]) + " " + esc(r["Satuan"]) + (r["Koli / Kemasan"] ? " · " + esc(r["Koli / Kemasan"]) : "") + "</div>" +
+          '<div class="r2">' + esc(r["Pemasok"]) + " · " + esc(r["Jenis Dokumen"]) + " " + esc(r["No. Dokumen"]) + " · " + esc(tglIndo(r["Tanggal Dokumen"])) + "</div></button>";
+      }).join("") : '<div class="note">Belum ada catatan penerimaan.</div>');
+  }
+  function terimaDetail(id) {
+    var r = TR.filter(function (x) { return x["ID"] === id; })[0]; if (!r) return;
+    var kv = '<div class="card"><div class="kv">';
+    ["Pemasok", "Jenis Dokumen", "No. Dokumen", "Tanggal Dokumen", "No. PO / Order", "Pengangkut / Nopol", "Kode Barang", "Spesifikasi", "Jumlah", "Koli / Kemasan", "Tanggal Terima", "Kondisi Fisik", "Catatan", "Dicatat Oleh", "Diverifikasi Oleh"].forEach(function (c) {
+      var v = r[c]; if (v === "" || v == null) return;
+      if (c === "Jumlah") v = Number(v).toLocaleString("id-ID") + " " + (r["Satuan"] || "");
+      if (/^Tanggal/.test(c)) v = tglIndo(v);
+      kv += "<span>" + esc(c) + "</span><span>" + esc(v) + "</span>";
+    });
+    kv += "</div></div>";
+    var P = { keputusan: r["Keputusan"] && r["Keputusan"] !== "Menunggu pemeriksaan" ? r["Keputusan"] : "" };
+    sheet("<h2>" + esc(r["Nama Barang"]) + "</h2><div class='r1'>" + pillTerima(r) + "</div>" + kv +
+      "<h3 style='font-size:15px;margin:10px 0 6px'>Hasil pemeriksaan</h3>" +
+      '<label class="f">Tanggal diterima di gudang<input type="date" id="tTgl" value="' + esc(r["Tanggal Terima"] || isoTgl(new Date())) + '"></label>' +
+      '<label class="f" style="margin-top:8px">Kondisi fisik<div class="opsi" id="tKon">' + ["Baik", "Kemasan rusak sebagian", "Kotor / basah", "Jumlah kurang"].map(function (x) { return '<button data-v="' + x + '" class="' + (r["Kondisi Fisik"] === x ? "on" : "") + '">' + x + "</button>"; }).join("") + "</div></label>" +
+      '<label class="f" style="margin-top:8px">Keputusan<div class="opsi" id="tKep">' + KEP.map(function (x) { return '<button data-v="' + x + '" class="' + (P.keputusan === x ? "on" : "") + (x === "Ditolak" ? " bad" : "") + '">' + x + "</button>"; }).join("") + "</div></label>" +
+      '<label class="f" style="margin-top:8px">Catatan<textarea id="tCat" placeholder="mis. jumlah dihitung ulang, label tercetak jelas, 1 roll penyok"></textarea></label>' +
+      (koord() && r["Status Verifikasi"] !== "Diverifikasi" ? '<label class="row muted" style="margin-top:8px"><input type="checkbox" id="tVer"> verifikasi sebagai koordinator</label>' : "") +
+      '<div class="row" style="margin-top:14px"><button class="btn sec" data-act="tutup">Tutup</button><button class="btn" id="tSimpan">Simpan pemeriksaan</button></div>');
+    var pilih = function (g, key) { $(g).onclick = function (e) { var b = e.target.closest("button"); if (!b) return; P[key] = b.getAttribute("data-v"); $(g).querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); }; };
+    pilih("#tKon", "kondisi"); pilih("#tKep", "keputusan");
+    $("#tSimpan").onclick = function () {
+      if (!P.keputusan) return toast("Pilih keputusan");
+      if (P.keputusan === "Ditolak" && !$("#tCat").value.trim()) return toast("Tulis alasan penolakan");
+      var req = { aksi: "periksa_terima", id: id, tglTerima: $("#tTgl").value, kondisi: P.kondisi || "", keputusan: P.keputusan, catatan: $("#tCat").value.trim(), verif: !!($("#tVer") && $("#tVer").checked) };
+      r["Tanggal Terima"] = req.tglTerima; if (req.kondisi) r["Kondisi Fisik"] = req.kondisi; r["Keputusan"] = req.keputusan;
+      if (req.verif) { r["Status Verifikasi"] = "Diverifikasi"; r["Diverifikasi Oleh"] = akun().nama; }
+      simpan("terima", TR); kirim(req, "Pemeriksaan " + r["Nama Barang"]); tutupSheet(); toast("Tersimpan"); gambarTerima();
+    };
+  }
+  function terimaBaru() {
+    var d = ambil("draf_terima", { tglDok: isoTgl(new Date()), tglTerima: isoTgl(new Date()), satuan: "PCS", jenisDok: "Surat Jalan" });
+    var f = function (id, lab, tipe, ph) { return '<label class="f">' + lab + '<input id="n_' + id + '" type="' + (tipe || "text") + '" value="' + esc(d[id] || "") + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : "") + (id === "nama" ? ' list="dlBarang"' : id === "pemasok" ? ' list="dlPemasok"' : "") + "></label>"; };
+    app.innerHTML = '<button class="back" data-act="terima">‹ Penerimaan</button><h2>Catat penerimaan</h2>' +
+      '<datalist id="dlBarang"><option>Preform 10,1 gr Blue 1</option><option>Tutup botol blank blue 19 SN</option><option>Label AMDK Bakula 330 mL</option><option>Shrink wrap polos Bakula 330 mL (roll)</option></datalist>' +
+      '<datalist id="dlPemasok"><option>PT Niaga Sejahtera Plastik Industri (Ngoro, Mojokerto)</option><option>PT Voda Indonesia (Kediri)</option></datalist>' +
+      '<div class="card">' + f("pemasok", "Pemasok / vendor") + '<div class="grid">' + f("jenisDok", "Jenis dokumen") + f("noDok", "No. surat jalan") + "</div>" +
+      '<div class="grid">' + f("tglDok", "Tanggal dokumen", "date") + f("tglTerima", "Tanggal diterima", "date") + "</div>" + f("noPo", "No. PO / order", "", "mis. PO/KO 040/OC/NGR/XI/26") + f("angkut", "Pengangkut / nopol") + "</div>" +
+      '<div class="card">' + f("nama", "Nama barang") + f("spek", "Spesifikasi", "", "ukuran, bahan, warna") + '<div class="grid">' + f("jumlah", "Jumlah", "number") + f("satuan", "Satuan") + "</div>" + f("koli", "Koli / kemasan", "", "mis. 61 koli") + f("kode", "Kode barang vendor") + "</div>" +
+      '<label class="f">Catatan<textarea id="n_catatan">' + esc(d.catatan || "") + "</textarea></label>" +
+      '<div class="bar"><div class="in"><button class="btn" id="nKirim" style="width:100%">Simpan penerimaan</button></div></div>';
+    app.oninput = function () { var o = {}; app.querySelectorAll("[id^=n_]").forEach(function (x) { o[x.id.slice(2)] = x.value; }); d = o; simpan("draf_terima", o); };
+    $("#nKirim").onclick = function () {
+      app.oninput();
+      if (!String(d.nama || "").trim() || !String(d.pemasok || "").trim()) return toast("Isi pemasok dan nama barang");
+      if (!(Number(d.jumlah) > 0)) return toast("Isi jumlah barang");
+      var id = "TRM-" + uid(), row = { "ID": id, "Tanggal Dokumen": d.tglDok, "Tanggal Terima": d.tglTerima, "Pemasok": d.pemasok, "Jenis Dokumen": d.jenisDok, "No. Dokumen": d.noDok, "No. PO / Order": d.noPo,
+        "Pengangkut / Nopol": d.angkut, "Kode Barang": d.kode, "Nama Barang": d.nama, "Spesifikasi": d.spek, "Jumlah": Number(d.jumlah), "Satuan": d.satuan, "Koli / Kemasan": d.koli, "Keputusan": "Menunggu pemeriksaan", "Catatan": d.catatan, "Dicatat Oleh": akun().nama };
+      TR.push(row); simpan("terima", TR); hapus("draf_terima"); app.oninput = null;
+      kirim({ aksi: "kirim_terima", id: id, data: d }, "Penerimaan " + d.nama); toast("Penerimaan dicatat"); terima(true);
+    };
+  }
+
   // ---------- baku mutu ----------
   function bakuMutu() {
     var k = kf(), h = '<button class="back" data-act="beranda">‹ Beranda</button><h2>📋 Baku Mutu</h2>' +
@@ -461,12 +545,15 @@
     if (vf) { var b = vf.split(":"); VF[b[0]] = b[1]; return gambarVerif(); }
     var act = t.getAttribute("data-act");
     switch (act) {
-      case "beranda": tutupSheet(); beranda(); window.scrollTo(0, 0); break;
+      case "beranda": app.oninput = null; tutupSheet(); beranda(); window.scrollTo(0, 0); break;
       case "fisik": bukaForm("fisik"); window.scrollTo(0, 0); break;
       case "mikro": bukaForm("mikro"); window.scrollTo(0, 0); break;
       case "rekap": rekap(); break;
       case "verif": verif(); break;
       case "baku": bakuMutu(); break;
+      case "terima": app.oninput = null; terima(); window.scrollTo(0, 0); break;
+      case "terimaBaru": terimaBaru(); window.scrollTo(0, 0); break;
+      case "terimaDetail": terimaDetail(t.getAttribute("data-id")); break;
       case "kirimUji": kirimUji(); break;
       case "bersihkan": hapus("draf_" + JENIS); F = formBaru(JENIS); gambarForm(); break;
       case "lagi": tutupSheet(); bukaForm(JENIS); window.scrollTo(0, 0); break;

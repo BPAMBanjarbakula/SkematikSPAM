@@ -17,7 +17,11 @@
  * PIN, penilaian baku mutu, dan hak verifikasi diperiksa di sini, bukan di aplikasi.
  */
 
-var TAB = { akun: 'Akun', baku: 'Baku_Mutu', daftar: 'Daftar', fisik: 'Uji_Fisik_Kimia', mikro: 'Uji_Mikrobiologi' };
+var TAB = { akun: 'Akun', baku: 'Baku_Mutu', daftar: 'Daftar', fisik: 'Uji_Fisik_Kimia', mikro: 'Uji_Mikrobiologi', terima: 'Penerimaan_Bahan' };
+// Penerimaan bahan kemasan (preform, tutup, label, shrink wrap) dari surat jalan vendor
+var KOL_TERIMA = ['ID', 'Waktu Catat', 'Tanggal Dokumen', 'Tanggal Terima', 'Pemasok', 'Jenis Dokumen', 'No. Dokumen', 'No. PO / Order',
+  'Pengangkut / Nopol', 'Kode Barang', 'Nama Barang', 'Spesifikasi', 'Jumlah', 'Satuan', 'Koli / Kemasan', 'Kondisi Fisik', 'Keputusan',
+  'Catatan', 'Dicatat Oleh', 'Status Verifikasi', 'Diverifikasi Oleh', 'Waktu Verifikasi'];
 var MAKS_GAGAL = 30;      // PIN salah per 10 menit (seluruh aplikasi)
 var MAKS_BARIS = 400;     // baris terakhir yang dikirim ke aplikasi untuk riwayat
 
@@ -59,6 +63,9 @@ function tangani(p) {
       case 'kirim_fisik': return kirimUji(ss, 'fisik', p, akun);
       case 'kirim_mikro': return kirimUji(ss, 'mikro', p, akun);
       case 'riwayat': return riwayat(ss, p);
+      case 'terima_daftar': return terimaDaftar(ss);
+      case 'kirim_terima': return kirimTerima(ss, p, akun);
+      case 'periksa_terima': return periksaTerima(ss, p, akun);
       case 'verifikasi':
         if (akun.peran !== 'Koordinator') return { ok: false, err: 'Hanya koordinator yang dapat memverifikasi' };
         return verifikasi(ss, p, akun);
@@ -209,6 +216,65 @@ function riwayat(ss, p) {
     out[j] = rows;
   });
   return out;
+}
+
+// ---------- penerimaan bahan kemasan ----------
+function shTerima(ss) {
+  var sh = ss.getSheetByName(TAB.terima);
+  if (!sh) { sh = ss.insertSheet(TAB.terima); sh.getRange(1, 1, 1, KOL_TERIMA.length).setValues([KOL_TERIMA]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function terimaDaftar(ss) {
+  var tz = ss.getSpreadsheetTimeZone() || 'Asia/Makassar', sh = shTerima(ss), last = sh.getLastRow(), rows = [];
+  if (last > 1) {
+    var mulai = Math.max(2, last - MAKS_BARIS + 1);
+    sh.getRange(mulai, 1, last - mulai + 1, KOL_TERIMA.length).getValues().forEach(function (r) {
+      if (!r[0]) return; var o = {};
+      KOL_TERIMA.forEach(function (c, i) { var x = r[i]; o[c] = x instanceof Date ? Utilities.formatDate(x, tz, /^Waktu/.test(c) ? 'yyyy-MM-dd HH:mm' : 'yyyy-MM-dd') : x; });
+      rows.push(o);
+    });
+  }
+  return { ok: true, terima: rows };
+}
+function kirimTerima(ss, p, akun) {
+  var d = p.data || {};
+  if (!String(d.nama || '').trim() || !String(d.pemasok || '').trim()) return { ok: false, err: 'Nama barang dan pemasok wajib diisi' };
+  var jml = Number(String(d.jumlah || '').replace(',', '.'));
+  if (!(jml > 0)) return { ok: false, err: 'Jumlah harus angka lebih dari 0' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, err: 'Server sibuk, coba lagi' };
+  try {
+    var sh = shTerima(ss), last = sh.getLastRow();
+    if (p.id && last > 1 && sh.getRange(2, 1, last - 1, 1).getValues().some(function (r) { return r[0] === p.id; })) return { ok: true, dobel: true };
+    var t = function (x) { return String(x == null ? '' : x).slice(0, 300); };
+    var keputusan = ['Diterima', 'Diterima bersyarat', 'Ditolak', 'Karantina', 'Menunggu pemeriksaan'].indexOf(d.keputusan) >= 0 ? d.keputusan : 'Menunggu pemeriksaan';
+    sh.appendRow([p.id || ('TRM-' + Date.now()), new Date(), t(d.tglDok), t(d.tglTerima), t(d.pemasok), t(d.jenisDok), t(d.noDok), t(d.noPo), t(d.angkut),
+      t(d.kode), t(d.nama), t(d.spek), jml, t(d.satuan), t(d.koli), t(d.kondisi), keputusan, t(d.catatan), akun.nama, 'Belum', '', '']);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+function periksaTerima(ss, p, akun) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, err: 'Server sibuk, coba lagi' };
+  try {
+    var sh = shTerima(ss), last = sh.getLastRow();
+    if (last < 2) return { ok: false, err: 'Data tidak ditemukan' };
+    var ids = sh.getRange(2, 1, last - 1, 1).getValues();
+    for (var i = 0; i < ids.length; i++) {
+      if (ids[i][0] !== p.id) continue;
+      var r = i + 2, col = function (c) { return KOL_TERIMA.indexOf(c) + 1; };
+      if (p.tglTerima) sh.getRange(r, col('Tanggal Terima')).setValue(String(p.tglTerima).slice(0, 10));
+      if (p.kondisi) sh.getRange(r, col('Kondisi Fisik')).setValue(String(p.kondisi).slice(0, 100));
+      if (['Diterima', 'Diterima bersyarat', 'Ditolak', 'Karantina'].indexOf(p.keputusan) >= 0) sh.getRange(r, col('Keputusan')).setValue(p.keputusan);
+      if (String(p.catatan || '').trim()) {
+        var c0 = sh.getRange(r, col('Catatan')).getValue();
+        sh.getRange(r, col('Catatan')).setValue((c0 ? c0 + ' | ' : '') + akun.nama + ': ' + String(p.catatan).slice(0, 300));
+      }
+      if (p.verif && akun.peran === 'Koordinator') sh.getRange(r, col('Status Verifikasi'), 1, 3).setValues([['Diverifikasi', akun.nama, new Date()]]);
+      return { ok: true };
+    }
+    return { ok: false, err: 'Data tidak ditemukan (mungkin sudah dihapus dari sheet)' };
+  } finally { lock.releaseLock(); }
 }
 
 // ---------- verifikasi koordinator ----------
