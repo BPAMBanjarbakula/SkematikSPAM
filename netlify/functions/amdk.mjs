@@ -2,7 +2,7 @@
 // PIN, validasi, dan penulisan ke sheet dikerjakan di Apps Script (tools/apps-script/amdk-qc.gs).
 // URL Apps Script: env AMDK_SCRIPT_URL di Netlify (bila diisi), selain itu konstanta SCRIPT_URL di bawah.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxZpGklV8_XEtY7NRmA9h6Z6rpol5t3Wyq-t_RaNypKauFmFYDmIYK3YUyr0IyxWye6/exec";
-const AKSI = new Set(["masuk", "konfig", "kirim_fisik", "kirim_mikro", "riwayat", "verifikasi"]);
+const AKSI = new Set(["masuk", "konfig", "kirim_fisik", "kirim_mikro", "riwayat", "verifikasi", "terima_daftar", "kirim_terima", "periksa_terima"]);
 
 const json = (status, obj) => new Response(JSON.stringify(obj), {
   status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }
