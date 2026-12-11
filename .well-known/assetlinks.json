@@ -34,5 +34,17 @@
         "1F:F2:39:B9:60:F6:9A:82:21:A7:80:32:12:9F:3C:FB:BE:DD:3F:6C:9B:B9:3F:3F:67:2C:60:C0:F3:C5:AA:69"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "id.bpambanjarbakula.qcbakula",
+      "sha256_cert_fingerprints": [
+        "2C:9A:05:D2:C6:C6:EC:79:BD:7B:27:D1:89:76:55:78:58:55:75:DD:03:FC:3A:53:5D:90:10:03:1B:4E:4C:44"
+      ]
+    }
   }
 ]
