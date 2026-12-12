@@ -60,6 +60,7 @@ function tangani(p) {
     if (/pengawas/i.test(akun.jabatan) && ['kirim_fisik', 'kirim_mikro', 'verifikasi', 'kirim_terima', 'periksa_terima'].indexOf(p.aksi) >= 0)
       return { ok: false, err: 'Akun Pengawas hanya dapat melihat data' };
     if (/^g_/.test(String(p.aksi))) return gudang(ss, p, akun);
+    if (/^t_/.test(String(p.aksi))) return tugas(ss, p, akun);
     switch (p.aksi) {
       case 'masuk': return { ok: true, nama: akun.nama, peran: akun.peran, jabatan: akun.jabatan, konfig: konfig(ss) };
       case 'konfig': return { ok: true, peran: akun.peran, konfig: konfig(ss) };
@@ -794,4 +795,79 @@ function gNonJualPutus(ss, p, akun) {
   });
   gUbah(ss, 'nj', 'No', p.no, { 'Status': 'Dikeluarkan', 'Disetujui Oleh': akun.nama, 'Rincian': JSON.stringify(out) });
   return { ok: true, rincian: out };
+}
+
+// =====================================================================
+// ---------- TUGAS HARIAN (checklist CPPOB per peran, pola OPS Bakula) ----------
+// Daftar form & jadwal ada di amdk/tugas.js. Di sini: simpan isian, temuan (butir tidak sesuai), verifikasi harian koordinator.
+var TG = {
+  isi: ['Tugas_Harian', ['ID', 'Waktu', 'Tanggal', 'Slot', 'Kode', 'Judul', 'Peran', 'Petugas', 'Ringkasan', 'Tidak Sesuai', 'Isi', 'Catatan', 'Status Verifikasi', 'Diverifikasi Oleh', 'Waktu Verifikasi']],
+  tmn: ['Tugas_Temuan', ['ID', 'Waktu', 'Tanggal', 'Kode', 'Judul', 'Uraian', 'Petugas', 'Status', 'Tindak Lanjut', 'Ditangani Oleh', 'Waktu Tutup']]
+};
+function tSh(ss, k) {
+  var d = TG[k], sh = ss.getSheetByName(d[0]);
+  if (!sh) { sh = ss.insertSheet(d[0]); sh.getRange(1, 1, 1, d[1].length).setValues([d[1]]).setFontWeight('bold').setFontColor('#ffffff').setBackground('#0b3a63').setWrap(true); sh.setFrozenRows(1); sh.getRange('D:D').setNumberFormat('@'); }
+  return sh;
+}
+function tRows(ss, k, maks) {
+  var sh = tSh(ss, k), last = sh.getLastRow(), H = TG[k][1], tz = ss.getSpreadsheetTimeZone() || 'Asia/Makassar';
+  if (last < 2) return [];
+  var mulai = Math.max(2, last - (maks || 1500) + 1);
+  return sh.getRange(mulai, 1, last - mulai + 1, H.length).getValues().filter(function (r) { return r[0] !== ''; }).map(function (r) {
+    var o = {}; H.forEach(function (c, i) { var x = r[i]; o[c] = x instanceof Date ? Utilities.formatDate(x, tz, /^Waktu/.test(c) ? 'yyyy-MM-dd HH:mm' : 'yyyy-MM-dd') : x; }); return o;
+  });
+}
+function tKoord(akun) { var j = String(akun.jabatan || akun.peran || '').toLowerCase(); return /koord|kepala|admin produksi|admin operasional/.test(j) && !/pengawas/.test(j); }
+function tugas(ss, p, akun) {
+  var a = p.aksi;
+  if (a === 't_data') {
+    var batas = Utilities.formatDate(new Date(Date.now() - 35 * 864e5), 'Asia/Makassar', 'yyyy-MM-dd');
+    return { ok: true, isi: tRows(ss, 'isi').filter(function (r) { return r['Tanggal'] >= batas; }).map(function (r) { delete r['Isi']; return r; }),
+      temuan: tRows(ss, 'tmn', 600).filter(function (r) { return r['Status'] !== 'Selesai' || r['Tanggal'] >= batas; }) };
+  }
+  if (a === 't_detail') { var r0 = tRows(ss, 'isi').filter(function (r) { return r['ID'] === p.id; })[0]; return r0 ? { ok: true, isi: r0 } : { ok: false, err: 'Data tidak ditemukan' }; }
+  if (/pengawas/i.test(akun.jabatan)) return { ok: false, err: 'Akun Pengawas hanya dapat melihat data' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, err: 'Server sibuk, coba lagi' };
+  try {
+    if (a === 't_kirim') {
+      var d = p.data || {};
+      if (!/^FM\.AMDK-[A-Z]{3}-\d{2}$/.test(String(d.kode || ''))) return { ok: false, err: 'Kode form tidak dikenal' };
+      if (!gTgl(d.tanggal)) return { ok: false, err: 'Tanggal tidak valid' };
+      var semua = tRows(ss, 'isi');
+      if (semua.some(function (r) { return r['ID'] === p.id; })) return { ok: true, dobel: true };
+      var slot = gTeks(d.slot, 10);
+      if (semua.some(function (r) { return r['Kode'] === d.kode && r['Tanggal'] === d.tanggal && String(r['Slot']) === slot; }))
+        return { ok: false, err: 'Form ini sudah diisi untuk ' + d.tanggal + (slot ? ' jam ' + slot : ''), kode: 'DUPLIKAT' };
+      var ts = (d.tidakSesuai || []).map(function (x) { return gTeks(x, 160); }).slice(0, 30);
+      tSh(ss, 'isi').appendRow([p.id, new Date(), d.tanggal, slot, d.kode, gTeks(d.judul, 120), gTeks(d.peran, 40), akun.nama, gTeks(d.ringkas, 400), ts.join('; '),
+        JSON.stringify(d.isi || {}).slice(0, 20000), gTeks(d.catatan, 500), 'Menunggu', '', '']);
+      ts.forEach(function (u, i) { tSh(ss, 'tmn').appendRow([p.id + '-' + (i + 1), new Date(), d.tanggal, d.kode, gTeks(d.judul, 120), u + (d.catatan ? ' — ' + gTeks(d.catatan, 200) : ''), akun.nama, 'Terbuka', '', '', '']); });
+      return { ok: true, temuan: ts.length };
+    }
+    if (a === 't_verif') {
+      if (!tKoord(akun)) return gTolak('memverifikasi tugas harian');
+      var sh = tSh(ss, 'isi'), H = TG.isi[1], last = sh.getLastRow(), n = 0; if (last < 2) return { ok: false, err: 'Belum ada isian' };
+      var v = sh.getRange(2, 1, last - 1, H.length).getValues(), tz = ss.getSpreadsheetTimeZone() || 'Asia/Makassar', c = function (x) { return H.indexOf(x); };
+      v.forEach(function (r, i) {
+        var tg = r[c('Tanggal')] instanceof Date ? Utilities.formatDate(r[c('Tanggal')], tz, 'yyyy-MM-dd') : String(r[c('Tanggal')]);
+        if (tg === p.tanggal && r[c('Status Verifikasi')] === 'Menunggu') { sh.getRange(i + 2, c('Status Verifikasi') + 1, 1, 3).setValues([['Diverifikasi', akun.nama, new Date()]]); n++; }
+      });
+      return { ok: true, baris: n };
+    }
+    if (a === 't_temuan') {
+      var st = p.status; if (['Ditindaklanjuti', 'Selesai'].indexOf(st) < 0) return { ok: false, err: 'Status tidak dikenal' };
+      if (st === 'Selesai' && !tKoord(akun)) return gTolak('menutup temuan');
+      if (!gTeks(p.tindak)) return { ok: false, err: 'Tindak lanjut wajib diisi' };
+      var s2 = tSh(ss, 'tmn'), H2 = TG.tmn[1], l2 = s2.getLastRow(); if (l2 < 2) return { ok: false, err: 'Temuan tidak ditemukan' };
+      var ids = s2.getRange(2, 1, l2 - 1, 1).getValues();
+      for (var i = 0; i < ids.length; i++) if (ids[i][0] === p.id) {
+        var lama = s2.getRange(i + 2, H2.indexOf('Tindak Lanjut') + 1).getValue();
+        s2.getRange(i + 2, H2.indexOf('Status') + 1, 1, 4).setValues([[st, (lama ? lama + ' | ' : '') + gTeks(p.tindak, 300), akun.nama, st === 'Selesai' ? new Date() : '']]);
+        return { ok: true };
+      }
+      return { ok: false, err: 'Temuan tidak ditemukan' };
+    }
+    return { ok: false, err: 'Aksi tugas tidak dikenal' };
+  } finally { lock.releaseLock(); }
 }

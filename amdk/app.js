@@ -140,9 +140,10 @@
     $("#sub").textContent = a.nama + " · " + (a.jabatan || a.peran);
     var k = kf();
     app.innerHTML = '<h2>QC Mutu Air AMDK</h2><div id="infoAntrean">' + infoAntreanHtml() + "</div>" +
-      '<div id="ringkas"></div>' +
+      '<div id="ringkas"></div><div id="ringkasTugas"></div>' +
       '<div class="tiles">' +
       (pengawas() ? '<div class="note bl">Akun Pengawas: hanya melihat data dan laporan.</div>' : "") +
+      '<button class="tile" data-act="tugas"><span class="ic">✅</span><span><b>Tugas Harian</b><small>Checklist CPPOB per peran: higiene, sanitasi, RO, ozon/UV, kemasan, gudang, distribusi</small></span></button>' +
       (pengawas() ? "" : '<button class="tile" data-act="fisik"><span class="ic">🧪</span><span><b>Uji Fisik-Kimia</b><small>pH, TDS, kekeruhan, sisa ozon, warna, bau, rasa</small></span></button>' +
       '<button class="tile" data-act="mikro"><span class="ic">🦠</span><span><b>Uji Mikrobiologi</b><small>ALT, coliform, E. coli, P. aeruginosa</small></span></button>') +
       '<button class="tile" data-act="rekap"><span class="ic">📈</span><span><b>Riwayat & Grafik</b><small>Tren parameter & daftar tidak memenuhi</small></span></button>' +
@@ -151,8 +152,9 @@
       '<button class="tile" data-act="terima"><span class="ic">📦</span><span><b>Penerimaan Bahan Kemasan</b><small>Preform, tutup, label, shrink wrap dari surat jalan vendor</small></span></button>' +
       '<button class="tile" data-act="baku"><span class="ic">📋</span><span><b>Baku Mutu</b><small>' + esc(k.produk || "Batas yang dipakai aplikasi") + "</small></span></button>" +
       "</div>" +
-      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">QC Bakula Water · versi 1.2</span></div>';
+      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">QC Bakula Water · versi 1.3</span></div>';
     kirimAntrean();
+    if (window.Tugas) window.Tugas.ringkas($("#ringkasTugas"));
     muatRiwayat().then(function () { ringkas(); });
     if (navigator.onLine) panggil({ aksi: "konfig" }).then(function (j) { if (j.ok) simpan("konfig", j.konfig); }).catch(function () {});
   }
@@ -565,6 +567,7 @@
       case "tutup": tutupSheet(); break;
       case "keluar": keluar(); break;
       case "lihatGagal": lihatGagal(); break;
+      case "tugas": app.oninput = null; tutupSheet(); if (window.Tugas) window.Tugas.buka(); window.scrollTo(0, 0); break;
       case "gudang": app.oninput = null; tutupSheet(); if (window.Gudang) window.Gudang.buka(); window.scrollTo(0, 0); break;
       case "hapusGagal": hapus("gagal"); tutupSheet(); infoAntrean(); break;
     }
@@ -572,7 +575,8 @@
 
   // dipakai modul gudang.js
   window.QC = { app: app, $: $, simpan: simpan, ambil: ambil, hapus: hapus, esc: esc, uid: uid, isoTgl: isoTgl, tglIndo: tglIndo, toast: toast, sheet: sheet,
-    tutupSheet: tutupSheet, panggil: panggil, kirim: kirim, akun: akun, beranda: beranda, antrean: antrean };
+    tutupSheet: tutupSheet, panggil: panggil, kirim: kirim, akun: akun, beranda: beranda, antrean: antrean,
+    riwayat: function () { return RW; }, muatRiwayat: function (p) { return muatRiwayat(p); }, konfig: kf };
   net();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
   akun() ? beranda() : layarMasuk();

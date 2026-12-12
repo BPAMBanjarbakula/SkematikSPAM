@@ -1,8 +1,8 @@
 // Service worker QC Bakula Water: aplikasi tetap terbuka walau sinyal hilang.
 // File aplikasi: jaringan dulu (agar pembaruan langsung masuk), cadangan dari cache.
 // Panggilan /api/ tidak pernah disimpan; kiriman saat offline disimpan di antrean aplikasi.
-const C = "qc-bakula-v7";
-const INTI = ["./", "index.html", "app.css?v=7", "app.js?v=7", "gudang.js?v=7", "kop.png", "manifest.webmanifest", "icon-192.png", "icon-512.png", "logo-bpam-light.png"];
+const C = "qc-bakula-v8";
+const INTI = ["./", "index.html", "app.css?v=8", "app.js?v=8", "gudang.js?v=8", "tugas.js?v=8", "kop.png", "manifest.webmanifest", "icon-192.png", "icon-512.png", "logo-bpam-light.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(C).then(c => c.addAll(INTI)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("qc-bakula-") && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));

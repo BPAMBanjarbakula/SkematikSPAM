@@ -4,7 +4,8 @@
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxZpGklV8_XEtY7NRmA9h6Z6rpol5t3Wyq-t_RaNypKauFmFYDmIYK3YUyr0IyxWye6/exec";
 const AKSI = new Set(["masuk", "konfig", "kirim_fisik", "kirim_mikro", "riwayat", "verifikasi", "terima_daftar", "kirim_terima", "periksa_terima",
   "g_data", "g_lacak", "g_mutasi", "g_pesanan", "g_pesanan_status", "g_sj", "g_sj_terima", "g_tagihan", "g_bayar",
-  "g_opname", "g_opname_setuju", "g_master", "g_nonjual", "g_nonjual_putus"]);
+  "g_opname", "g_opname_setuju", "g_master", "g_nonjual", "g_nonjual_putus",
+  "t_data", "t_detail", "t_kirim", "t_verif", "t_temuan"]);
 
 const json = (status, obj) => new Response(JSON.stringify(obj), {
   status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }

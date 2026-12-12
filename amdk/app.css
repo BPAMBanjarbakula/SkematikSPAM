@@ -155,3 +155,6 @@ table.kv td:first-child{color:var(--mut);white-space:nowrap;width:1%}
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 a,button,input,select,textarea,label,[role=button],.btn,.tile,.item{touch-action:manipulation}
 .pad,.pad button,.opsi button,.tile,.btn{-webkit-user-select:none;user-select:none}
+/* tugas harian */
+.tugasbox h3{margin-bottom:6px}.bts{display:block;font-size:12.5px;font-weight:600;margin-top:4px}
+table.patuh td{font-size:13px;text-align:left}table.patuh td.c{text-align:center}
