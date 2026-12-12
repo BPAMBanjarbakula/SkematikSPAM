@@ -151,3 +151,7 @@ table.kv td:first-child{color:var(--mut);white-space:nowrap;width:1%}
   #cetak .cbar{display:none}
   #cetak .kertas{box-shadow:none;width:auto;margin:0;transform:none!important}
 }
+/* ketuk dua kali tidak memperbesar layar (pad PIN, tombol, form) */
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+a,button,input,select,textarea,label,[role=button],.btn,.tile,.item{touch-action:manipulation}
+.pad,.pad button,.opsi button,.tile,.btn{-webkit-user-select:none;user-select:none}
