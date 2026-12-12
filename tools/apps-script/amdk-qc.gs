@@ -57,8 +57,9 @@ function tangani(p) {
     if (gagal >= MAKS_GAGAL) return { ok: false, err: 'Terlalu banyak PIN salah. Coba lagi 10 menit lagi.' };
     var akun = cariAkun(ss, p.pin);
     if (!akun) { cache.put('pin_gagal', String(gagal + 1), 600); return { ok: false, err: 'PIN salah atau akun tidak aktif', kode: 'PIN' }; }
+    if (/^g_/.test(String(p.aksi))) return gudang(ss, p, akun);
     switch (p.aksi) {
-      case 'masuk': return { ok: true, nama: akun.nama, peran: akun.peran, konfig: konfig(ss) };
+      case 'masuk': return { ok: true, nama: akun.nama, peran: akun.peran, jabatan: akun.jabatan, konfig: konfig(ss) };
       case 'konfig': return { ok: true, peran: akun.peran, konfig: konfig(ss) };
       case 'kirim_fisik': return kirimUji(ss, 'fisik', p, akun);
       case 'kirim_mikro': return kirimUji(ss, 'mikro', p, akun);
@@ -86,8 +87,8 @@ function cariAkun(ss, pin) {
   for (var i = 0; i < v.length; i++) {
     var a = m[i][3], aktif = a === true || ['TRUE', 'YA', 'BENAR'].indexOf(String(a).toUpperCase()) >= 0;
     if (String(v[i][1]).trim() === pin && aktif) {
-      var peran = /koord/i.test(v[i][2]) ? 'Koordinator' : 'Operator';
-      return { nama: v[i][0], peran: peran };
+      var peran = /koord|kepala/i.test(v[i][2]) ? 'Koordinator' : 'Operator';
+      return { nama: v[i][0], peran: peran, jabatan: String(v[i][2] || '').trim() || peran };
     }
   }
   return null;
@@ -266,6 +267,7 @@ function periksaTerima(ss, p, akun) {
       if (p.tglTerima) sh.getRange(r, col('Tanggal Terima')).setValue(String(p.tglTerima).slice(0, 10));
       if (p.kondisi) sh.getRange(r, col('Kondisi Fisik')).setValue(String(p.kondisi).slice(0, 100));
       if (['Diterima', 'Diterima bersyarat', 'Ditolak', 'Karantina'].indexOf(p.keputusan) >= 0) sh.getRange(r, col('Keputusan')).setValue(p.keputusan);
+      if (['Diterima', 'Diterima bersyarat'].indexOf(p.keputusan) >= 0) { SpreadsheetApp.flush(); gMasukDariTerima(ss, p.id, akun); }
       if (String(p.catatan || '').trim()) {
         var c0 = sh.getRange(r, col('Catatan')).getValue();
         sh.getRange(r, col('Catatan')).setValue((c0 ? c0 + ' | ' : '') + akun.nama + ': ' + String(p.catatan).slice(0, 300));
@@ -314,7 +316,7 @@ function siapkanSheet() {
   }
   var akun = tab(TAB.akun, ['Nama', 'PIN', 'Peran', 'Aktif'], [220, 90, 120, 70]);
   akun.getRange('B:B').setNumberFormat('@');
-  akun.getRange('C2:C200').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Operator', 'Koordinator'], true).build());
+  akun.getRange('C2:C200').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(GD_PERAN.split(', '), true).build());
   if (!akun.getRange('A2').getValue()) akun.getRange(2, 1, 2, 3).setValues([['Contoh Operator AMDK', '111111', 'Operator'], ['Contoh Koordinator AMDK', '222222', 'Koordinator']]);
   akun.getRange('D2:D200').insertCheckboxes();
 
@@ -370,4 +372,424 @@ function siapkanSheet() {
 function onEdit(e) {
   var n = e && e.range && e.range.getSheet().getName();
   if (n === TAB.baku || n === TAB.daftar) CacheService.getScriptCache().remove('konfig');
+}
+
+// =====================================================================
+// ---------- GUDANG & DISTRIBUSI (stok bahan & produk, pesanan, surat jalan, tagihan, stok opname) ----------
+// Tab dibuat otomatis pada pemakaian pertama. Semua jumlah dalam satuan dasar barang (kolom Satuan di Gd_Barang).
+// Alur: penerimaan bahan → pakai bahan & hasil produksi (per batch/kode produksi) → QC lulus rilis →
+//       pesanan → surat jalan (alokasi FEFO dari batch yang sudah lulus rilis) → tagihan (PPN) → pembayaran → stok opname.
+var GD = {
+  barang: ['Gd_Barang', ['Kode', 'Nama', 'Jenis', 'Satuan', 'Isi per Karton', 'Harga Satuan (Rp, belum PPN)', 'Stok Minimum', 'Aktif']],
+  pel: ['Gd_Pelanggan', ['Kode', 'Nama', 'Jenis', 'Alamat', 'Kontak', 'NPWP', 'Termin (hari)', 'Aktif']],
+  mut: ['Gd_Mutasi', ['ID', 'Waktu', 'Tanggal', 'Jenis', 'Kode Barang', 'Nama Barang', 'Batch / Lot', 'Kedaluwarsa', 'Masuk', 'Keluar', 'Satuan', 'No. Dokumen', 'Pihak', 'Catatan', 'Oleh']],
+  pes: ['Gd_Pesanan', ['No', 'Waktu', 'Tanggal', 'Pelanggan', 'Alamat Kirim', 'Rincian', 'Ringkas', 'Tgl Kirim Diminta', 'Status', 'Catatan', 'Dicatat Oleh', 'Disetujui Oleh', 'ID']],
+  sj: ['Gd_SuratJalan', ['No', 'Waktu', 'Tanggal', 'No. Pesanan', 'Pelanggan', 'Alamat', 'Kendaraan / Nopol', 'Pengemudi', 'Rincian', 'Ringkas', 'Status', 'Diterima Oleh', 'Tgl Diterima', 'Catatan', 'Dibuat Oleh', 'ID']],
+  tag: ['Gd_Tagihan', ['No', 'Waktu', 'Tanggal', 'Jatuh Tempo', 'Pelanggan', 'No. Surat Jalan', 'Rincian', 'Harga Jual', 'DPP Nilai Lain', 'PPN', 'Total', 'Dibayar', 'Status', 'Tgl Bayar', 'Catatan', 'Dibuat Oleh', 'ID']],
+  opn: ['Gd_Opname', ['No', 'Waktu', 'Tanggal', 'Kode Barang', 'Nama Barang', 'Batch / Lot', 'Stok Sistem', 'Stok Fisik', 'Selisih', 'Keterangan', 'Status', 'Dicatat Oleh', 'Disetujui Oleh', 'ID']],
+  nj: ['Gd_NonJual', ['No', 'Waktu', 'Tanggal', 'Keperluan', 'Penerima', 'Instansi / Lokasi', 'Rincian', 'Ringkas', 'Status', 'Diajukan Oleh', 'Disetujui Oleh', 'Catatan', 'ID']],
+  kf: ['Gd_Konfig', ['Kunci', 'Nilai', 'Keterangan']]
+};
+var GD_MASUK = ['Masuk Bahan', 'Hasil Produksi', 'Retur dari Pelanggan'];
+var GD_KELUAR = ['Pakai Bahan (Produksi)', 'Rusak / Afkir', 'Retur ke Pemasok'];
+var GD_KEPERLUAN = ['Promosi / sampel pemasaran', 'Rapat / kegiatan dinas', 'Bantuan sosial / bencana', 'Sampel uji laboratorium', 'Lainnya'];
+var GD_PERAN = 'Operator, Operator Produksi, Operator Material, Operator Lab, Operator Distribusi, Admin Produksi, Admin Operasional, ' +
+  'Admin Penjualan & Pemasaran, Bendahara Penerimaan, Koordinator, Kepala Balai, Pengawas';
+
+function gSh(ss, k) {
+  var d = GD[k], sh = ss.getSheetByName(d[0]);
+  if (!sh) { sh = ss.insertSheet(d[0]); sh.getRange(1, 1, 1, d[1].length).setValues([d[1]]).setFontWeight('bold').setFontColor('#ffffff').setBackground('#0b3a63').setWrap(true); sh.setFrozenRows(1); gIsiAwal(ss, k, sh); }
+  return sh;
+}
+function gIsiAwal(ss, k, sh) {
+  var isi = {
+    barang: [
+      ['PRD-220', 'Bakula Water cup 220 mL', 'Produk', 'Pcs', 48, 0, 0, true],
+      ['PRD-330', 'Bakula Water botol 330 mL', 'Produk', 'Pcs', 24, 0, 0, true],
+      ['PRD-600', 'Bakula Water botol 600 mL', 'Produk', 'Pcs', 24, 0, 0, true],
+      ['PRD-1500', 'Bakula Water botol 1.500 mL', 'Produk', 'Pcs', 12, 0, 0, true],
+      ['PRD-19L', 'Bakula Water galon 19 L', 'Produk', 'Galon', 1, 0, 0, true],
+      ['BHN-PRF10', 'Preform 10,1 gr Blue 1', 'Bahan', 'Pcs', '', 0, 0, true],
+      ['BHN-TTP19', 'Tutup botol blank blue 19 SN', 'Bahan', 'Pcs', '', 0, 0, true],
+      ['BHN-LBL330', 'Label AMDK Bakula 330 mL', 'Bahan', 'Pcs', '', 0, 0, true],
+      ['BHN-SHR330', 'Shrink wrap polos Bakula 330 mL', 'Bahan', 'Roll', '', 0, 0, true]],
+    pel: [
+      ['PLG-001', 'PTAM Intan Banjar', 'Instansi / BUMD', '', '', '', 30, true],
+      ['PLG-002', 'PTAM Berkah Banua', 'Instansi / BUMD', '', '', '', 30, true],
+      ['PLG-003', 'Penjualan langsung (umum)', 'Umum', 'Jl. Pinus II, Banjarbaru', '', '', 0, true]],
+    kf: [
+      ['PPN_TARIF', 12, 'Tarif PPN (%) — PMK 131/2024: PPN 12% x DPP nilai lain. Isi 0 bila tidak memungut PPN.'],
+      ['DPP_NILAI_LAIN', '11/12', 'DPP nilai lain untuk barang tidak mewah (PMK 131/2024 Ps 3; PMK 11/2025) — efektif 11% dari harga jual.'],
+      ['DASAR_TARIF', 'Perda Prov. Kalsel No. 1 Tahun 2024 (Lampiran II) / Pergub tarif retribusi', 'Dasar harga jual; dicetak di tagihan. PERIKSA nomor Pergub yang berlaku.'],
+      ['WAJIB_RILIS_QC', 'Ya', 'Ya = surat jalan & pengeluaran hanya mengambil batch "Lulus Rilis" di menu Verifikasi QC.'],
+      ['JABATAN_TTD_SJ', 'Admin Produksi', 'Penanda tangan surat jalan & berita acara gudang.'],
+      ['NAMA_TTD_SJ', '', 'Nama penanda tangan surat jalan (menyusul).'],
+      ['NIP_TTD_SJ', '', 'NIP penanda tangan surat jalan.'],
+      ['JABATAN_TTD_TAGIHAN', 'Kepala Sub Bagian Tata Usaha', 'Penanda tangan tagihan.'],
+      ['NAMA_TTD_TAGIHAN', '', 'Nama penanda tangan tagihan.'],
+      ['NIP_TTD_TAGIHAN', '', 'NIP penanda tangan tagihan.'],
+      ['REKENING', '', 'Rekening pembayaran BLUD (bank, nomor, atas nama) — dicetak di tagihan.'],
+      ['NPWP_BPAM', '', 'NPWP BPAM/BLUD (PKP) — dicetak di tagihan.'],
+      ['KOTA', 'Banjarbaru', 'Tempat pada tanggal tanda tangan.']]
+  }[k];
+  if (isi) sh.getRange(2, 1, isi.length, isi[0].length).setValues(isi);
+  if (k === 'barang') { sh.getRange('H2:H300').insertCheckboxes(); sh.getRange('C2:C300').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Produk', 'Bahan'], true).build()); }
+  if (k === 'pel') sh.getRange('H2:H500').insertCheckboxes();
+  if (k === 'mut') sh.getRange('L:L').setNumberFormat('@');
+}
+function gRows(ss, k, maks) {
+  var sh = gSh(ss, k), last = sh.getLastRow(), H = GD[k][1], tz = ss.getSpreadsheetTimeZone() || 'Asia/Makassar';
+  if (last < 2) return [];
+  var mulai = maks ? Math.max(2, last - maks + 1) : 2;
+  return sh.getRange(mulai, 1, last - mulai + 1, H.length).getValues().filter(function (r) { return r[0] !== ''; }).map(function (r) {
+    var o = {}; H.forEach(function (c, i) { var x = r[i]; o[c] = x instanceof Date ? Utilities.formatDate(x, tz, c === 'Waktu' ? 'yyyy-MM-dd HH:mm' : 'yyyy-MM-dd') : x; }); return o;
+  });
+}
+function gTambah(ss, k, o) { var sh = gSh(ss, k); sh.appendRow(GD[k][1].map(function (c) { return o[c] === undefined ? '' : o[c]; })); }
+function gUbah(ss, k, kolKunci, nilai, ubah) {
+  var sh = gSh(ss, k), H = GD[k][1], last = sh.getLastRow(); if (last < 2) return false;
+  var ci = H.indexOf(kolKunci), v = sh.getRange(2, ci + 1, last - 1, 1).getValues();
+  for (var i = 0; i < v.length; i++) if (String(v[i][0]) === String(nilai)) {
+    Object.keys(ubah).forEach(function (c) { sh.getRange(i + 2, H.indexOf(c) + 1).setValue(ubah[c]); }); return true;
+  }
+  return false;
+}
+function gKonfig(ss) { var o = {}; gRows(ss, 'kf').forEach(function (r) { o[r['Kunci']] = r['Nilai']; }); return o; }
+function gAda(ss, k, id) { if (!id) return false; return gRows(ss, k, 2000).some(function (r) { return r['ID'] === id; }); }
+function gNomor(ss, k, kode, tgl) {
+  var d = tgl ? new Date(tgl + 'T00:00:00') : new Date(), R = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+  var akhir = '/' + kode + '/' + R[d.getMonth()] + '/' + d.getFullYear(), n = 0;
+  gRows(ss, k).forEach(function (r) { var s = String(r['No']); if (s.slice(-akhir.length) === akhir) n = Math.max(n, parseInt(s, 10) || 0); });
+  return ('00' + (n + 1)).slice(-3) + akhir;
+}
+function gTeks(x, n) { return String(x == null ? '' : x).trim().slice(0, n || 200); }
+function gTgl(s) { s = String(s || ''); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; }
+function gHari() { return Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy-MM-dd'); }
+
+// hak per kelompok tugas, dibaca dari kolom Peran/jabatan di tab Akun
+function gBoleh(akun, grup) {
+  var j = String(akun.jabatan || akun.peran || '').toLowerCase();
+  if (/pengawas/.test(j)) return false;                        // pengawas: hanya melihat
+  if (/koord|kepala|admin operasional|admin produksi/.test(j)) return true;
+  var g = {
+    material: /material|bahan|gudang|^operator$/, produksi: /produksi|^operator$/, distribusi: /distribusi|gudang/,
+    pesanan: /penjualan|pemasaran/, tagihan: /penjualan|pemasaran|bendahara|keuangan/, bayar: /bendahara|keuangan/,
+    master: /penjualan|pemasaran/, opname: /operator|admin|gudang|material|distribusi/, setuju: /^$/,
+    nonjual: /penjualan|pemasaran|distribusi|gudang/
+  }[grup];
+  return !!(g && g.test(j));
+}
+function gKepala(akun) { var j = String(akun.jabatan || akun.peran || '').toLowerCase(); return /koord|kepala/.test(j) && !/pengawas/.test(j); }
+function gTolak(grup) { return { ok: false, err: 'Peran Anda tidak berwenang untuk ' + grup + '. Hubungi koordinator.' }; }
+
+// status rilis QC per kode batch, keputusan terakhir dari tab uji
+function gRilis(ss) {
+  var m = {};
+  ['fisik', 'mikro'].forEach(function (j) {
+    var sh = ss.getSheetByName(TAB[j]); if (!sh || sh.getLastRow() < 2) return;
+    var H = KOL[j], v = sh.getRange(2, 1, sh.getLastRow() - 1, H.length).getValues(), cb = H.indexOf('Kode Batch'), cr = H.indexOf('Keputusan Rilis'), cw = H.indexOf('Waktu Verifikasi');
+    v.forEach(function (r) {
+      var b = String(r[cb] || '').trim(), k = String(r[cr] || ''); if (!b || !k) return;
+      var w = r[cw] instanceof Date ? r[cw].getTime() : 0;
+      if (!m[b] || w >= m[b].w) m[b] = { k: /lulus/i.test(k) ? 'Lulus' : 'Karantina', w: w };
+    });
+  });
+  var o = {}; Object.keys(m).forEach(function (b) { o[b] = m[b].k; }); return o;
+}
+// saldo per barang + batch
+function gStok(ss) {
+  var brg = {}; gRows(ss, 'barang').forEach(function (b) { brg[b['Kode']] = b; });
+  var s = {}, rilis = gRilis(ss);
+  gRows(ss, 'mut').forEach(function (r) {
+    var k = r['Kode Barang'] + '|' + r['Batch / Lot'];
+    if (!s[k]) s[k] = { kode: r['Kode Barang'], nama: r['Nama Barang'], batch: String(r['Batch / Lot'] || ''), exp: '', masuk: '', saldo: 0, satuan: r['Satuan'] };
+    s[k].saldo += Number(r['Masuk'] || 0) - Number(r['Keluar'] || 0);
+    if (r['Kedaluwarsa']) s[k].exp = r['Kedaluwarsa'];
+    if (Number(r['Masuk'] || 0) > 0 && (!s[k].masuk || r['Tanggal'] < s[k].masuk)) s[k].masuk = r['Tanggal'];
+  });
+  return Object.keys(s).map(function (k) {
+    var x = s[k], b = brg[x.kode] || {}; x.saldo = Math.round(x.saldo * 1000) / 1000; x.jenis = b['Jenis'] || ''; x.nama = b['Nama'] || x.nama;
+    x.rilis = x.jenis === 'Produk' ? (rilis[x.batch] || 'Belum diuji') : ''; return x;
+  });
+}
+// ambil dari batch: FEFO (kedaluwarsa terdekat), lalu FIFO (masuk paling awal)
+function gAlokasi(stok, kode, qty, hanyaRilis) {
+  var c = stok.filter(function (x) { return x.kode === kode && x.saldo > 0 && (!hanyaRilis || x.rilis === 'Lulus'); });
+  c.sort(function (a, b) { return String(a.exp || '9999') < String(b.exp || '9999') ? -1 : String(a.exp || '9999') > String(b.exp || '9999') ? 1 : String(a.masuk) < String(b.masuk) ? -1 : 1; });
+  var sisa = qty, out = [];
+  for (var i = 0; i < c.length && sisa > 0; i++) { var a = Math.min(c[i].saldo, sisa); out.push({ batch: c[i].batch, exp: c[i].exp, qty: a }); c[i].saldo -= a; sisa -= a; }
+  return { out: out, kurang: Math.round(sisa * 1000) / 1000 };
+}
+
+function gudang(ss, p, akun) {
+  var a = p.aksi, d = p.data || {};
+  if (a === 'g_data') return gData(ss);
+  if (a === 'g_lacak') return gLacak(ss, gTeks(p.batch, 60));
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) return { ok: false, err: 'Server sibuk, coba lagi' };
+  try {
+    switch (a) {
+      case 'g_mutasi': return gMutasi(ss, p, d, akun);
+      case 'g_pesanan': return gPesanan(ss, p, d, akun);
+      case 'g_pesanan_status': return gPesananStatus(ss, p, akun);
+      case 'g_sj': return gSJ(ss, p, d, akun);
+      case 'g_sj_terima': return gSJTerima(ss, p, akun);
+      case 'g_tagihan': return gTagihan(ss, p, d, akun);
+      case 'g_bayar': return gBayar(ss, p, akun);
+      case 'g_opname': return gOpname(ss, p, d, akun);
+      case 'g_opname_setuju': return gOpnameSetuju(ss, p, akun);
+      case 'g_master': return gMaster(ss, p, d, akun);
+      case 'g_nonjual': return gNonJual(ss, p, d, akun);
+      case 'g_nonjual_putus': return gNonJualPutus(ss, p, akun);
+    }
+    return { ok: false, err: 'Aksi gudang tidak dikenal' };
+  } finally { lock.releaseLock(); }
+}
+function gData(ss) {
+  var pr = PropertiesService.getScriptProperties();
+  if (pr.getProperty('gd_akun_v') !== '1') {   // sekali: daftar pilihan Peran di tab Akun diperluas
+    var ak = ss.getSheetByName(TAB.akun);
+    if (ak) ak.getRange('C2:C200').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(GD_PERAN.split(', '), true).setAllowInvalid(true).build());
+    pr.setProperty('gd_akun_v', '1');
+  }
+  var k = gKonfig(ss);
+  return { ok: true, barang: gRows(ss, 'barang'), pelanggan: gRows(ss, 'pel'), stok: gStok(ss), mutasi: gRows(ss, 'mut', 400),
+    pesanan: gRows(ss, 'pes', 300), sj: gRows(ss, 'sj', 300), tagihan: gRows(ss, 'tag', 300), opname: gRows(ss, 'opn', 400),
+    nonjual: gRows(ss, 'nj', 300),
+    konfig: { ppn: Number(k.PPN_TARIF || 0), dppNL: String(k.DPP_NILAI_LAIN || '11/12'), dasarTarif: k.DASAR_TARIF || '', wajibRilis: !/^tidak/i.test(String(k.WAJIB_RILIS_QC || 'Ya')),
+      jabSJ: k.JABATAN_TTD_SJ || 'Admin Produksi', namaSJ: k.NAMA_TTD_SJ || '', nipSJ: k.NIP_TTD_SJ || '',
+      jabTag: k.JABATAN_TTD_TAGIHAN || 'Kepala Sub Bagian Tata Usaha', namaTag: k.NAMA_TTD_TAGIHAN || '', nipTag: k.NIP_TTD_TAGIHAN || '',
+      rekening: k.REKENING || '', npwp: k.NPWP_BPAM || '', kota: k.KOTA || 'Banjarbaru', keperluan: GD_KEPERLUAN }, peran: GD_PERAN };
+}
+function gBarang(ss, kode) { return gRows(ss, 'barang').filter(function (b) { return b['Kode'] === kode; })[0]; }
+
+function gMutasi(ss, p, d, akun) {
+  var jenis = d.jenis, masuk = GD_MASUK.indexOf(jenis) >= 0;
+  if (!masuk && GD_KELUAR.indexOf(jenis) < 0) return { ok: false, err: 'Jenis mutasi tidak dikenal' };
+  var grup = /Bahan/.test(jenis) ? 'material' : jenis === 'Hasil Produksi' ? 'produksi' : 'material';
+  if (jenis === 'Pakai Bahan (Produksi)' && gBoleh(akun, 'produksi')) grup = 'produksi';
+  if (!gBoleh(akun, grup)) return gTolak('mencatat ' + jenis.toLowerCase());
+  if (gAda(ss, 'mut', p.id + '-1')) return { ok: true, dobel: true };
+  var tgl = gTgl(d.tanggal) || gHari(), items = (d.items || []).filter(function (x) { return x && x.kode && Number(x.qty) > 0; });
+  if (!items.length) return { ok: false, err: 'Isi minimal satu barang dengan jumlah > 0' };
+  var stok = gStok(ss), baris = [];
+  for (var i = 0; i < items.length; i++) {
+    var it = items[i], b = gBarang(ss, it.kode); if (!b) return { ok: false, err: 'Kode barang ' + it.kode + ' tidak ada di Gd_Barang' };
+    var q = Number(it.qty), batch = gTeks(it.batch, 60);
+    if (jenis === 'Hasil Produksi') {
+      if (b['Jenis'] !== 'Produk') return { ok: false, err: b['Nama'] + ' bukan produk jadi' };
+      if (!batch) return { ok: false, err: 'Kode produksi/batch wajib diisi untuk hasil produksi' };
+      if (!gTgl(it.exp)) return { ok: false, err: 'Tanggal kedaluwarsa wajib diisi untuk ' + batch };
+    }
+    if (masuk) baris.push({ b: b, batch: batch || '-', exp: gTgl(it.exp), masuk: q, keluar: 0 });
+    else if (batch) {
+      var sx = stok.filter(function (x) { return x.kode === it.kode && x.batch === batch; })[0];
+      if (!sx || sx.saldo < q) return { ok: false, err: 'Stok ' + b['Nama'] + ' batch ' + batch + ' tidak cukup (ada ' + (sx ? sx.saldo : 0) + ')' };
+      sx.saldo -= q; baris.push({ b: b, batch: batch, exp: sx.exp, masuk: 0, keluar: q });
+    } else {
+      var al = gAlokasi(stok, it.kode, q, false);
+      if (al.kurang > 0) return { ok: false, err: 'Stok ' + b['Nama'] + ' kurang ' + al.kurang + ' ' + b['Satuan'] };
+      al.out.forEach(function (x) { baris.push({ b: b, batch: x.batch, exp: x.exp, masuk: 0, keluar: x.qty }); });
+    }
+  }
+  baris.forEach(function (x, n) {
+    gTambah(ss, 'mut', { 'ID': (p.id || Utilities.getUuid()) + '-' + (n + 1), 'Waktu': new Date(), 'Tanggal': tgl, 'Jenis': jenis, 'Kode Barang': x.b['Kode'], 'Nama Barang': x.b['Nama'],
+      'Batch / Lot': x.batch, 'Kedaluwarsa': x.exp, 'Masuk': x.masuk || '', 'Keluar': x.keluar || '', 'Satuan': x.b['Satuan'], 'No. Dokumen': gTeks(d.dok, 80),
+      'Pihak': gTeks(d.pihak, 120), 'Catatan': gTeks(d.catatan, 300), 'Oleh': akun.nama });
+  });
+  return { ok: true, baris: baris.length };
+}
+// bahan yang diterima di menu Penerimaan Bahan langsung menambah stok (sekali per penerimaan)
+function gMasukDariTerima(ss, id, akun) {
+  var t = gRows(ss, 'mut', 3000).some(function (r) { return r['No. Dokumen'] === id && r['Jenis'] === 'Masuk Bahan'; });
+  if (t) return;
+  var sh = ss.getSheetByName(TAB.terima); if (!sh) return;
+  var v = sh.getRange(2, 1, Math.max(sh.getLastRow() - 1, 1), KOL_TERIMA.length).getValues(), c = function (n) { return KOL_TERIMA.indexOf(n); };
+  var r = v.filter(function (x) { return x[0] === id; })[0]; if (!r || !(Number(r[c('Jumlah')]) > 0)) return;
+  var nm = String(r[c('Nama Barang')]).toLowerCase(), b = gRows(ss, 'barang').filter(function (x) { var n = String(x['Nama']).toLowerCase(); return x['Jenis'] === 'Bahan' && (n === nm || nm.indexOf(n) >= 0 || n.indexOf(nm) >= 0); })[0];
+  var tz = ss.getSpreadsheetTimeZone() || 'Asia/Makassar', tg = r[c('Tanggal Terima')] || r[c('Tanggal Dokumen')];
+  tg = tg instanceof Date ? Utilities.formatDate(tg, tz, 'yyyy-MM-dd') : (gTgl(String(tg).slice(0, 10)) || gHari());
+  gTambah(ss, 'mut', { 'ID': id + '-masuk', 'Waktu': new Date(), 'Tanggal': tg, 'Jenis': 'Masuk Bahan', 'Kode Barang': b ? b['Kode'] : String(r[c('Nama Barang')]).slice(0, 40),
+    'Nama Barang': b ? b['Nama'] : r[c('Nama Barang')], 'Batch / Lot': String(r[c('No. Dokumen')] || '-'), 'Kedaluwarsa': '', 'Masuk': Number(r[c('Jumlah')]), 'Keluar': '',
+    'Satuan': b ? b['Satuan'] : r[c('Satuan')], 'No. Dokumen': id, 'Pihak': r[c('Pemasok')], 'Catatan': 'Dari Penerimaan Bahan (' + r[c('Keputusan')] + ')' + (b ? '' : ' — nama barang belum ada di Gd_Barang'), 'Oleh': akun.nama });
+}
+
+function gItemPesanan(ss, items) {
+  var out = [], brg = {}; gRows(ss, 'barang').forEach(function (b) { brg[b['Kode']] = b; });
+  for (var i = 0; i < items.length; i++) {
+    var it = items[i], b = brg[it.kode], q = Number(it.qty);
+    if (!b || b['Jenis'] !== 'Produk') return { err: 'Produk ' + it.kode + ' tidak dikenal' };
+    if (!(q > 0) || q !== Math.floor(q)) return { err: 'Jumlah ' + b['Nama'] + ' harus bilangan bulat > 0' };
+    out.push({ kode: b['Kode'], nama: b['Nama'], qty: q, satuan: b['Satuan'] });
+  }
+  return { items: out };
+}
+function gRingkas(items) { return items.map(function (x) { return x.nama.replace(/^Bakula Water /, '') + ' ' + x.qty + ' ' + x.satuan; }).join('; '); }
+function gPesanan(ss, p, d, akun) {
+  if (!gBoleh(akun, 'pesanan')) return gTolak('mencatat permintaan');
+  if (gAda(ss, 'pes', p.id)) return { ok: true, dobel: true };
+  var pl = gRows(ss, 'pel').filter(function (x) { return x['Kode'] === d.pelanggan; })[0]; if (!pl) return { ok: false, err: 'Pelanggan belum dipilih' };
+  var r = gItemPesanan(ss, (d.items || []).filter(function (x) { return x && x.kode && x.qty; })); if (r.err) return { ok: false, err: r.err };
+  if (!r.items.length) return { ok: false, err: 'Isi minimal satu produk' };
+  var tgl = gTgl(d.tanggal) || gHari(), no = gNomor(ss, 'pes', 'PSN/AMDK', tgl);
+  gTambah(ss, 'pes', { 'No': no, 'Waktu': new Date(), 'Tanggal': tgl, 'Pelanggan': pl['Kode'] + ' · ' + pl['Nama'], 'Alamat Kirim': gTeks(d.alamat, 200) || pl['Alamat'],
+    'Rincian': JSON.stringify(r.items), 'Ringkas': gRingkas(r.items), 'Tgl Kirim Diminta': gTgl(d.tglKirim), 'Status': 'Baru', 'Catatan': gTeks(d.catatan, 300), 'Dicatat Oleh': akun.nama, 'ID': p.id });
+  return { ok: true, no: no };
+}
+function gPesananStatus(ss, p, akun) {
+  var st = p.status; if (['Disetujui', 'Batal'].indexOf(st) < 0) return { ok: false, err: 'Status tidak dikenal' };
+  if (!gBoleh(akun, 'setuju') && !(st === 'Batal' && gBoleh(akun, 'pesanan'))) return gTolak('menyetujui permintaan');
+  var r = gRows(ss, 'pes').filter(function (x) { return x['No'] === p.no; })[0]; if (!r) return { ok: false, err: 'Permintaan tidak ditemukan' };
+  if (['Baru', 'Disetujui'].indexOf(r['Status']) < 0) return { ok: false, err: 'Permintaan sudah ' + r['Status'] };
+  gUbah(ss, 'pes', 'No', p.no, { 'Status': st, 'Disetujui Oleh': akun.nama + (p.catatan ? ' — ' + gTeks(p.catatan, 200) : '') });
+  return { ok: true };
+}
+function gSJ(ss, p, d, akun) {
+  if (!gBoleh(akun, 'distribusi')) return gTolak('membuat surat jalan');
+  if (gAda(ss, 'sj', p.id)) return { ok: true, dobel: true };
+  var ps = gRows(ss, 'pes').filter(function (x) { return x['No'] === d.pesanan; })[0]; if (!ps) return { ok: false, err: 'Pilih permintaan yang sudah disetujui' };
+  if (ps['Status'] !== 'Disetujui') return { ok: false, err: 'Permintaan berstatus ' + ps['Status'] + '; surat jalan hanya untuk permintaan Disetujui' };
+  var items = JSON.parse(ps['Rincian'] || '[]'), stok = gStok(ss), kf = gKonfig(ss), wajib = !/^tidak/i.test(String(kf.WAJIB_RILIS_QC || 'Ya')), out = [];
+  if (d.qty) items.forEach(function (x) { if (d.qty[x.kode] != null && Number(d.qty[x.kode]) >= 0) x.qty = Math.min(x.qty, Math.floor(Number(d.qty[x.kode]))); });
+  items = items.filter(function (x) { return x.qty > 0; }); if (!items.length) return { ok: false, err: 'Tidak ada jumlah yang dikirim' };
+  for (var i = 0; i < items.length; i++) {
+    var al = gAlokasi(stok, items[i].kode, items[i].qty, wajib);
+    if (al.kurang > 0) return { ok: false, err: 'Stok ' + (wajib ? 'lulus rilis QC ' : '') + items[i].nama + ' kurang ' + al.kurang + ' ' + items[i].satuan };
+    al.out.forEach(function (x) { out.push({ kode: items[i].kode, nama: items[i].nama, satuan: items[i].satuan, batch: x.batch, exp: x.exp, qty: x.qty }); });
+  }
+  var tgl = gTgl(d.tanggal) || gHari(), no = gNomor(ss, 'sj', 'SJ/AMDK', tgl);
+  out.forEach(function (x, n) {
+    gTambah(ss, 'mut', { 'ID': p.id + '-' + (n + 1), 'Waktu': new Date(), 'Tanggal': tgl, 'Jenis': 'Keluar Distribusi', 'Kode Barang': x.kode, 'Nama Barang': x.nama, 'Batch / Lot': x.batch,
+      'Kedaluwarsa': x.exp, 'Masuk': '', 'Keluar': x.qty, 'Satuan': x.satuan, 'No. Dokumen': no, 'Pihak': ps['Pelanggan'], 'Catatan': 'Permintaan ' + ps['No'], 'Oleh': akun.nama });
+  });
+  gTambah(ss, 'sj', { 'No': no, 'Waktu': new Date(), 'Tanggal': tgl, 'No. Pesanan': ps['No'], 'Pelanggan': ps['Pelanggan'], 'Alamat': ps['Alamat Kirim'], 'Kendaraan / Nopol': gTeks(d.kendaraan, 60),
+    'Pengemudi': gTeks(d.pengemudi, 80), 'Rincian': JSON.stringify(out), 'Ringkas': gRingkas(items), 'Status': 'Dikirim', 'Catatan': gTeks(d.catatan, 300), 'Dibuat Oleh': akun.nama, 'ID': p.id });
+  gUbah(ss, 'pes', 'No', ps['No'], { 'Status': 'Dikirim' });
+  return { ok: true, no: no, rincian: out };
+}
+function gSJTerima(ss, p, akun) {
+  if (!gBoleh(akun, 'distribusi')) return gTolak('mengonfirmasi penerimaan');
+  var r = gRows(ss, 'sj').filter(function (x) { return x['No'] === p.no; })[0]; if (!r) return { ok: false, err: 'Surat jalan tidak ditemukan' };
+  if (!gTeks(p.penerima)) return { ok: false, err: 'Nama penerima wajib diisi' };
+  gUbah(ss, 'sj', 'No', p.no, { 'Status': 'Diterima', 'Diterima Oleh': gTeks(p.penerima, 80), 'Tgl Diterima': gTgl(p.tgl) || gHari(), 'Catatan': (r['Catatan'] ? r['Catatan'] + ' | ' : '') + gTeks(p.catatan, 200) });
+  return { ok: true };
+}
+function gTagihan(ss, p, d, akun) {
+  if (!gBoleh(akun, 'tagihan')) return gTolak('membuat tagihan');
+  if (gAda(ss, 'tag', p.id)) return { ok: true, dobel: true };
+  var nos = (d.sj || []).map(String); if (!nos.length) return { ok: false, err: 'Pilih minimal satu surat jalan' };
+  var semua = gRows(ss, 'sj'), sjs = semua.filter(function (x) { return nos.indexOf(x['No']) >= 0; });
+  if (sjs.length !== nos.length) return { ok: false, err: 'Ada surat jalan yang tidak ditemukan' };
+  var pel = sjs[0]['Pelanggan']; if (sjs.some(function (x) { return x['Pelanggan'] !== pel; })) return { ok: false, err: 'Satu tagihan hanya untuk satu pelanggan' };
+  var sudah = {}; gRows(ss, 'tag').forEach(function (t) { if (t['Status'] !== 'Batal') String(t['No. Surat Jalan']).split(', ').forEach(function (n) { sudah[n] = t['No']; }); });
+  for (var i = 0; i < nos.length; i++) if (sudah[nos[i]]) return { ok: false, err: nos[i] + ' sudah ditagih di ' + sudah[nos[i]] };
+  var brg = {}; gRows(ss, 'barang').forEach(function (b) { brg[b['Kode']] = b; });
+  var agr = {};
+  sjs.forEach(function (s) { JSON.parse(s['Rincian'] || '[]').forEach(function (x) { if (!agr[x.kode]) agr[x.kode] = { kode: x.kode, nama: x.nama, satuan: x.satuan, qty: 0 }; agr[x.kode].qty += Number(x.qty); }); });
+  var baris = [], dpp = 0;
+  for (var k in agr) {
+    var h = Number((brg[k] || {})['Harga Satuan (Rp, belum PPN)'] || 0);
+    if (!(h > 0)) return { ok: false, err: 'Harga ' + agr[k].nama + ' belum diisi di tab Gd_Barang' };
+    var j = Math.round(h * agr[k].qty); baris.push({ kode: k, nama: agr[k].nama, satuan: agr[k].satuan, qty: agr[k].qty, harga: h, jumlah: j }); dpp += j;
+  }
+  var kf = gKonfig(ss), tarif = Number(kf.PPN_TARIF || 0), fr = String(kf.DPP_NILAI_LAIN || '11/12').split('/'), fn = Number(fr[0]) || 1, fd = Number(fr[1]) || 1;
+  var dppNL = tarif ? Math.round(dpp * fn / fd) : 0, ppn = Math.round(dppNL * tarif / 100), tgl = gTgl(d.tanggal) || gHari();
+  var plk = String(pel).split(' · ')[0], pl = gRows(ss, 'pel').filter(function (x) { return x['Kode'] === plk; })[0], termin = Number((pl || {})['Termin (hari)'] || 0);
+  var jt = new Date(tgl + 'T00:00:00'); jt.setDate(jt.getDate() + termin);
+  var no = gNomor(ss, 'tag', 'INV/AMDK', tgl);
+  gTambah(ss, 'tag', { 'No': no, 'Waktu': new Date(), 'Tanggal': tgl, 'Jatuh Tempo': Utilities.formatDate(jt, 'Asia/Makassar', 'yyyy-MM-dd'), 'Pelanggan': pel, 'No. Surat Jalan': nos.join(', '),
+    'Rincian': JSON.stringify({ baris: baris, tarif: tarif, dppNL: fn + '/' + fd }), 'Harga Jual': dpp, 'DPP Nilai Lain': dppNL, 'PPN': ppn, 'Total': dpp + ppn, 'Dibayar': 0, 'Status': 'Belum Dibayar', 'Catatan': gTeks(d.catatan, 300), 'Dibuat Oleh': akun.nama, 'ID': p.id });
+  sjs.forEach(function (s) { gUbah(ss, 'pes', 'No', s['No. Pesanan'], { 'Status': 'Ditagih' }); });
+  return { ok: true, no: no, total: dpp + ppn };
+}
+function gBayar(ss, p, akun) {
+  if (!gBoleh(akun, 'bayar')) return gTolak('mencatat pembayaran');
+  var t = gRows(ss, 'tag').filter(function (x) { return x['No'] === p.no; })[0]; if (!t) return { ok: false, err: 'Tagihan tidak ditemukan' };
+  var j = Number(p.jumlah); if (!(j > 0)) return { ok: false, err: 'Jumlah bayar harus > 0' };
+  var dib = Number(t['Dibayar'] || 0) + j, tot = Number(t['Total']);
+  if (dib > tot + 0.5) return { ok: false, err: 'Pembayaran melebihi sisa tagihan (sisa Rp' + (tot - Number(t['Dibayar'] || 0)) + ')' };
+  gUbah(ss, 'tag', 'No', p.no, { 'Dibayar': dib, 'Status': dib >= tot - 0.5 ? 'Lunas' : 'Dibayar Sebagian', 'Tgl Bayar': gTgl(p.tgl) || gHari(),
+    'Catatan': (t['Catatan'] ? t['Catatan'] + ' | ' : '') + 'Bayar Rp' + j + ' ' + gTeks(p.cara, 60) + ' (' + akun.nama + ')' });
+  return { ok: true };
+}
+function gOpname(ss, p, d, akun) {
+  if (!gBoleh(akun, 'opname')) return gTolak('mencatat stok opname');
+  if (gAda(ss, 'opn', p.id + '-1')) return { ok: true, dobel: true };
+  var items = (d.items || []).filter(function (x) { return x && x.kode && x.fisik !== '' && x.fisik != null && isFinite(Number(x.fisik)) && Number(x.fisik) >= 0; });
+  if (!items.length) return { ok: false, err: 'Isi minimal satu hasil hitung fisik' };
+  var stok = gStok(ss), tgl = gTgl(d.tanggal) || gHari(), no = gNomor(ss, 'opn', 'SO/AMDK', tgl);
+  items.forEach(function (it, n) {
+    var sx = stok.filter(function (x) { return x.kode === it.kode && x.batch === String(it.batch || ''); })[0], sis = sx ? sx.saldo : 0, b = gBarang(ss, it.kode) || {};
+    gTambah(ss, 'opn', { 'No': no, 'Waktu': new Date(), 'Tanggal': tgl, 'Kode Barang': it.kode, 'Nama Barang': b['Nama'] || it.kode, 'Batch / Lot': String(it.batch || ''), 'Stok Sistem': sis,
+      'Stok Fisik': Number(it.fisik), 'Selisih': Math.round((Number(it.fisik) - sis) * 1000) / 1000, 'Keterangan': gTeks(it.ket, 200), 'Status': 'Menunggu Persetujuan', 'Dicatat Oleh': akun.nama, 'ID': p.id + '-' + (n + 1) });
+  });
+  return { ok: true, no: no };
+}
+function gOpnameSetuju(ss, p, akun) {
+  if (!gBoleh(akun, 'setuju')) return gTolak('menyetujui stok opname');
+  var sh = gSh(ss, 'opn'), H = GD.opn[1], last = sh.getLastRow(); if (last < 2) return { ok: false, err: 'Data tidak ditemukan' };
+  var v = sh.getRange(2, 1, last - 1, H.length).getValues(), c = function (n) { return H.indexOf(n); }, n = 0, tgl = gHari();
+  v.forEach(function (r, i) {
+    if (r[0] !== p.no || r[c('Status')] !== 'Menunggu Persetujuan') return;
+    var s = Number(r[c('Selisih')]), b = gBarang(ss, r[c('Kode Barang')]) || {};
+    if (s) gTambah(ss, 'mut', { 'ID': r[c('ID')] + '-adj', 'Waktu': new Date(), 'Tanggal': tgl, 'Jenis': 'Penyesuaian Opname', 'Kode Barang': r[c('Kode Barang')], 'Nama Barang': r[c('Nama Barang')],
+      'Batch / Lot': r[c('Batch / Lot')], 'Kedaluwarsa': '', 'Masuk': s > 0 ? s : '', 'Keluar': s < 0 ? -s : '', 'Satuan': b['Satuan'] || '', 'No. Dokumen': p.no, 'Pihak': '', 'Catatan': String(r[c('Keterangan')] || ''), 'Oleh': akun.nama });
+    sh.getRange(i + 2, c('Status') + 1).setValue('Disetujui'); sh.getRange(i + 2, c('Disetujui Oleh') + 1).setValue(akun.nama); n++;
+  });
+  return n ? { ok: true, baris: n } : { ok: false, err: 'Tidak ada baris yang menunggu persetujuan untuk ' + p.no };
+}
+function gMaster(ss, p, d, akun) {
+  if (!gBoleh(akun, 'master')) return gTolak('mengubah daftar barang/pelanggan');
+  var k = p.jenis === 'pelanggan' ? 'pel' : 'barang', H = GD[k][1], kode = gTeks(d['Kode'], 20).toUpperCase();
+  if (!kode || !gTeks(d['Nama'])) return { ok: false, err: 'Kode dan nama wajib diisi' };
+  var o = {}; H.forEach(function (c) { if (d[c] !== undefined) o[c] = typeof d[c] === 'string' ? gTeks(d[c], 200) : d[c]; }); o['Kode'] = kode;
+  ['Isi per Karton', 'Harga Satuan (Rp, belum PPN)', 'Stok Minimum', 'Termin (hari)'].forEach(function (c) { if (o[c] !== undefined && o[c] !== '') o[c] = Number(o[c]) || 0; });
+  if (o['Aktif'] === undefined) o['Aktif'] = true;
+  if (k === 'barang' && o['Harga Satuan (Rp, belum PPN)'] !== undefined) {
+    var lama = gBarang(ss, kode);
+    if (Number((lama || {})['Harga Satuan (Rp, belum PPN)'] || 0) !== Number(o['Harga Satuan (Rp, belum PPN)']) && !gKepala(akun))
+      return { ok: false, err: 'Harga mengikuti tarif Perda/Pergub; hanya Kepala Balai/Koordinator yang dapat mengubahnya.' };
+  }
+  if (!gUbah(ss, k, 'Kode', kode, o)) gTambah(ss, k, o);
+  return { ok: true };
+}
+// penelusuran batch: dari mana bahan & ke pelanggan mana produk dikirim (untuk penarikan produk)
+function gLacak(ss, batch) {
+  if (!batch) return { ok: false, err: 'Isi kode batch' };
+  var b = batch.toLowerCase();
+  return { ok: true, mutasi: gRows(ss, 'mut').filter(function (r) { return String(r['Batch / Lot']).toLowerCase() === b; }),
+    rilis: gRilis(ss)[batch] || 'Belum diuji' };
+}
+// pengeluaran non-penjualan (promosi, rapat dinas, bantuan, sampel uji): diajukan, disetujui Kepala/Koordinator, lalu stok keluar (FEFO)
+function gNonJual(ss, p, d, akun) {
+  if (!gBoleh(akun, 'nonjual')) return gTolak('mengajukan pengeluaran non-penjualan');
+  if (gAda(ss, 'nj', p.id)) return { ok: true, dobel: true };
+  if (GD_KEPERLUAN.indexOf(d.keperluan) < 0) return { ok: false, err: 'Pilih keperluan' };
+  if (!gTeks(d.penerima)) return { ok: false, err: 'Nama penerima wajib diisi' };
+  if (gTeks(d.catatan).length < 5) return { ok: false, err: 'Dasar pengeluaran wajib diisi (nomor nota dinas/undangan/surat permohonan)' };
+  var r = gItemPesanan(ss, (d.items || []).filter(function (x) { return x && x.kode && x.qty; })); if (r.err) return { ok: false, err: r.err };
+  if (!r.items.length) return { ok: false, err: 'Isi minimal satu produk' };
+  var tgl = gTgl(d.tanggal) || gHari(), no = gNomor(ss, 'nj', 'BAST/AMDK', tgl);
+  gTambah(ss, 'nj', { 'No': no, 'Waktu': new Date(), 'Tanggal': tgl, 'Keperluan': d.keperluan, 'Penerima': gTeks(d.penerima, 100), 'Instansi / Lokasi': gTeks(d.instansi, 160),
+    'Rincian': JSON.stringify(r.items), 'Ringkas': gRingkas(r.items), 'Status': 'Diajukan', 'Diajukan Oleh': akun.nama, 'Catatan': gTeks(d.catatan, 300), 'ID': p.id });
+  return { ok: true, no: no };
+}
+function gNonJualPutus(ss, p, akun) {
+  if (!gKepala(akun)) return gTolak('menyetujui pengeluaran non-penjualan (Kepala Balai/Koordinator)');
+  var r = gRows(ss, 'nj').filter(function (x) { return x['No'] === p.no; })[0]; if (!r) return { ok: false, err: 'Pengajuan tidak ditemukan' };
+  if (r['Status'] !== 'Diajukan') return { ok: false, err: 'Pengajuan sudah ' + r['Status'] };
+  if (p.status === 'Ditolak') { gUbah(ss, 'nj', 'No', p.no, { 'Status': 'Ditolak', 'Disetujui Oleh': akun.nama + (p.catatan ? ' — ' + gTeks(p.catatan, 200) : '') }); return { ok: true }; }
+  var items = JSON.parse(r['Rincian'] || '[]'), stok = gStok(ss), kf = gKonfig(ss), wajib = !/^tidak/i.test(String(kf.WAJIB_RILIS_QC || 'Ya')), out = [];
+  for (var i = 0; i < items.length; i++) {
+    var al = gAlokasi(stok, items[i].kode, items[i].qty, wajib);
+    if (al.kurang > 0) return { ok: false, err: 'Stok ' + (wajib ? 'lulus rilis QC ' : '') + items[i].nama + ' kurang ' + al.kurang + ' ' + items[i].satuan };
+    al.out.forEach(function (x) { out.push({ kode: items[i].kode, nama: items[i].nama, satuan: items[i].satuan, batch: x.batch, exp: x.exp, qty: x.qty }); });
+  }
+  var tgl = gHari();
+  out.forEach(function (x, n) {
+    gTambah(ss, 'mut', { 'ID': r['ID'] + '-' + (n + 1), 'Waktu': new Date(), 'Tanggal': tgl, 'Jenis': 'Keluar Non-Penjualan', 'Kode Barang': x.kode, 'Nama Barang': x.nama, 'Batch / Lot': x.batch,
+      'Kedaluwarsa': x.exp, 'Masuk': '', 'Keluar': x.qty, 'Satuan': x.satuan, 'No. Dokumen': p.no, 'Pihak': r['Penerima'] + (r['Instansi / Lokasi'] ? ' · ' + r['Instansi / Lokasi'] : ''), 'Catatan': r['Keperluan'], 'Oleh': akun.nama });
+  });
+  gUbah(ss, 'nj', 'No', p.no, { 'Status': 'Dikeluarkan', 'Disetujui Oleh': akun.nama, 'Rincian': JSON.stringify(out) });
+  return { ok: true, rincian: out };
 }

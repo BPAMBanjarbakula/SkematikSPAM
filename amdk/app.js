@@ -107,7 +107,7 @@
       $("#pesan").textContent = "Memeriksa…";
       panggil({ aksi: "masuk", pin: pin }).then(function (j) {
         if (!j.ok) { $("#pesan").textContent = j.err || "Gagal masuk"; pin = ""; gambar(); return; }
-        simpan("akun", { pin: pin, nama: j.nama, peran: j.peran }); simpan("konfig", j.konfig);
+        simpan("akun", { pin: pin, nama: j.nama, peran: j.peran, jabatan: j.jabatan || j.peran }); simpan("konfig", j.konfig);
         toast("Selamat bertugas, " + j.nama); beranda();
       }).catch(function () { $("#pesan").textContent = "Tidak ada sinyal. Masuk pertama kali perlu internet."; pin = ""; gambar(); });
     }
@@ -136,7 +136,7 @@
   // ---------- beranda ----------
   function beranda() {
     var a = akun(); if (!a) return layarMasuk();
-    $("#sub").textContent = a.nama + " · " + a.peran;
+    $("#sub").textContent = a.nama + " · " + (a.jabatan || a.peran);
     var k = kf();
     app.innerHTML = '<h2>QC Mutu Air AMDK</h2><div id="infoAntrean">' + infoAntreanHtml() + "</div>" +
       '<div id="ringkas"></div>' +
@@ -145,10 +145,11 @@
       '<button class="tile" data-act="mikro"><span class="ic">🦠</span><span><b>Uji Mikrobiologi</b><small>ALT, coliform, E. coli, P. aeruginosa</small></span></button>' +
       '<button class="tile" data-act="rekap"><span class="ic">📈</span><span><b>Riwayat & Grafik</b><small>Tren parameter & daftar tidak memenuhi</small></span></button>' +
       (koord() ? '<button class="tile" data-act="verif"><span class="ic">✅</span><span><b>Verifikasi & Rilis Batch</b><small>Setujui hasil uji, putuskan lulus rilis / karantina</small></span><span class="badge" id="bdg">…</span></button>' : "") +
+      '<button class="tile" data-act="gudang"><span class="ic">🏭</span><span><b>Gudang & Distribusi</b><small>Stok bahan & produk, permintaan, surat jalan, tagihan, stok opname, laporan</small></span></button>' +
       '<button class="tile" data-act="terima"><span class="ic">📦</span><span><b>Penerimaan Bahan Kemasan</b><small>Preform, tutup, label, shrink wrap dari surat jalan vendor</small></span></button>' +
       '<button class="tile" data-act="baku"><span class="ic">📋</span><span><b>Baku Mutu</b><small>' + esc(k.produk || "Batas yang dipakai aplikasi") + "</small></span></button>" +
       "</div>" +
-      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">QC Bakula Water · versi 1.1</span></div>';
+      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">QC Bakula Water · versi 1.2</span></div>';
     kirimAntrean();
     muatRiwayat().then(function () { ringkas(); });
     if (navigator.onLine) panggil({ aksi: "konfig" }).then(function (j) { if (j.ok) simpan("konfig", j.konfig); }).catch(function () {});
@@ -562,10 +563,14 @@
       case "tutup": tutupSheet(); break;
       case "keluar": keluar(); break;
       case "lihatGagal": lihatGagal(); break;
+      case "gudang": app.oninput = null; tutupSheet(); if (window.Gudang) window.Gudang.buka(); window.scrollTo(0, 0); break;
       case "hapusGagal": hapus("gagal"); tutupSheet(); infoAntrean(); break;
     }
   });
 
+  // dipakai modul gudang.js
+  window.QC = { app: app, $: $, simpan: simpan, ambil: ambil, hapus: hapus, esc: esc, uid: uid, isoTgl: isoTgl, tglIndo: tglIndo, toast: toast, sheet: sheet,
+    tutupSheet: tutupSheet, panggil: panggil, kirim: kirim, akun: akun, beranda: beranda, antrean: antrean };
   net();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
   akun() ? beranda() : layarMasuk();
