@@ -57,6 +57,8 @@ function tangani(p) {
     if (gagal >= MAKS_GAGAL) return { ok: false, err: 'Terlalu banyak PIN salah. Coba lagi 10 menit lagi.' };
     var akun = cariAkun(ss, p.pin);
     if (!akun) { cache.put('pin_gagal', String(gagal + 1), 600); return { ok: false, err: 'PIN salah atau akun tidak aktif', kode: 'PIN' }; }
+    if (/pengawas/i.test(akun.jabatan) && ['kirim_fisik', 'kirim_mikro', 'verifikasi', 'kirim_terima', 'periksa_terima'].indexOf(p.aksi) >= 0)
+      return { ok: false, err: 'Akun Pengawas hanya dapat melihat data' };
     if (/^g_/.test(String(p.aksi))) return gudang(ss, p, akun);
     switch (p.aksi) {
       case 'masuk': return { ok: true, nama: akun.nama, peran: akun.peran, jabatan: akun.jabatan, konfig: konfig(ss) };

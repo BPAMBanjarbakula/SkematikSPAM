@@ -33,6 +33,7 @@
   function akun() { return ambil("akun", null); }
   function kf() { return ambil("konfig", { baku: {}, titik: [], kemasan: [], produk: "" }); }
   function koord() { var a = akun(); return a && a.peran === "Koordinator"; }
+  function pengawas() { var a = akun(); return !!(a && /pengawas/i.test(a.jabatan || "")); }
 
   // ---------- umum ----------
   function toast(t, ms) { var e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove("on"); }, ms || 2800); }
@@ -141,8 +142,9 @@
     app.innerHTML = '<h2>QC Mutu Air AMDK</h2><div id="infoAntrean">' + infoAntreanHtml() + "</div>" +
       '<div id="ringkas"></div>' +
       '<div class="tiles">' +
-      '<button class="tile" data-act="fisik"><span class="ic">🧪</span><span><b>Uji Fisik-Kimia</b><small>pH, TDS, kekeruhan, sisa ozon, warna, bau, rasa</small></span></button>' +
-      '<button class="tile" data-act="mikro"><span class="ic">🦠</span><span><b>Uji Mikrobiologi</b><small>ALT, coliform, E. coli, P. aeruginosa</small></span></button>' +
+      (pengawas() ? '<div class="note bl">Akun Pengawas: hanya melihat data dan laporan.</div>' : "") +
+      (pengawas() ? "" : '<button class="tile" data-act="fisik"><span class="ic">🧪</span><span><b>Uji Fisik-Kimia</b><small>pH, TDS, kekeruhan, sisa ozon, warna, bau, rasa</small></span></button>' +
+      '<button class="tile" data-act="mikro"><span class="ic">🦠</span><span><b>Uji Mikrobiologi</b><small>ALT, coliform, E. coli, P. aeruginosa</small></span></button>') +
       '<button class="tile" data-act="rekap"><span class="ic">📈</span><span><b>Riwayat & Grafik</b><small>Tren parameter & daftar tidak memenuhi</small></span></button>' +
       (koord() ? '<button class="tile" data-act="verif"><span class="ic">✅</span><span><b>Verifikasi & Rilis Batch</b><small>Setujui hasil uji, putuskan lulus rilis / karantina</small></span><span class="badge" id="bdg">…</span></button>' : "") +
       '<button class="tile" data-act="gudang"><span class="ic">🏭</span><span><b>Gudang & Distribusi</b><small>Stok bahan & produk, permintaan, surat jalan, tagihan, stok opname, laporan</small></span></button>' +
@@ -458,7 +460,7 @@
   function terima(tanpaMuat) {
     app.innerHTML = '<button class="back" data-act="beranda">‹ Beranda</button><h2>📦 Penerimaan Bahan Kemasan</h2>' +
       '<div class="note bl">Catat setiap kiriman dari surat jalan vendor, lalu periksa fisik barang (jumlah, kebersihan, kemasan rusak, cetakan label) sebelum dipakai produksi.</div>' +
-      '<button class="btn" data-act="terimaBaru" style="width:100%;margin-bottom:12px">+ Catat penerimaan</button><div id="trl"><p class="muted">Memuat…</p></div>';
+      (pengawas() ? "" : '<button class="btn" data-act="terimaBaru" style="width:100%;margin-bottom:12px">+ Catat penerimaan</button>') + '<div id="trl"><p class="muted">Memuat…</p></div>';
     gambarTerima(); if (!tanpaMuat) muatTerima().then(gambarTerima);
   }
   function gambarTerima() {
