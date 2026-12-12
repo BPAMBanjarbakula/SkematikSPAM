@@ -6,7 +6,7 @@
   "use strict";
   var Q = window.QC; if (!Q) return;
   var $ = Q.$, esc = Q.esc, app = Q.app;
-  var D = Q.ambil("gd", null), MUAT = 0;
+  var D = Q.ambil("gd", null), MUAT = 0, GALAT = "";
   var rp = function (n) { return "Rp" + Math.round(Number(n) || 0).toLocaleString("id-ID"); };
   var angka = function (n) { return (Number(n) || 0).toLocaleString("id-ID"); };
   var hari = function () { return Q.isoTgl(new Date()); };
@@ -27,7 +27,7 @@
 
   function muat(paksa) {
     if (!navigator.onLine || (!paksa && D && Date.now() - MUAT < 30000)) return Promise.resolve(D);
-    return Q.panggil({ aksi: "g_data" }).then(function (j) { if (j.ok) { D = j; MUAT = Date.now(); Q.simpan("gd", j); } else Q.toast(j.err || "Gagal memuat data gudang"); return D; })
+    return Q.panggil({ aksi: "g_data" }).then(function (j) { if (j.ok) { D = j; MUAT = Date.now(); Q.simpan("gd", j); GALAT = ""; } else { GALAT = /tidak dikenal/i.test(j.err || "") ? "Server gudang belum diaktifkan (Apps Script belum diperbarui). Hubungi admin." : (j.err || "Gagal memuat data gudang"); Q.toast(GALAT, 5000); } return D; })
       .catch(function () { return D; });
   }
   function kirimLangsung(req, sukses) {
@@ -74,7 +74,7 @@
   function tile(g, ic, b, s) { return '<button class="tile" data-g="' + g + '"><span class="ic">' + ic + "</span><span><b>" + b + "</b><small>" + s + "</small></span></button>"; }
   function ringkas() {
     var e = $("#gRing"); if (!e) return;
-    if (!D) { e.innerHTML = '<div class="note wr">Belum ada data. Butuh sinyal untuk memuat pertama kali.</div>'; return; }
+    if (!D) { e.innerHTML = '<div class="note wr">' + esc(GALAT || "Belum ada data. Butuh sinyal untuk memuat pertama kali.") + "</div>"; return; }
     var siap = produk().map(function (p) { return "<b>" + angka(saldo(p["Kode"], D.konfig.wajibRilis)) + "</b> " + esc(p["Nama"].replace(/^Bakula Water /, "")); }).join(" · ");
     var baru = D.pesanan.filter(function (x) { return x["Status"] === "Baru"; }).length, jalan = D.sj.filter(function (x) { return x["Status"] === "Dikirim"; }).length;
     var piut = D.tagihan.filter(function (t) { return /Belum|Sebagian/.test(t["Status"]); }), sisa = piut.reduce(function (s, t) { return s + Number(t["Total"]) - Number(t["Dibayar"] || 0); }, 0);
@@ -547,7 +547,7 @@
     var fj = e.target.closest("[data-fsj]"); if (fj) { FSJ = fj.getAttribute("data-fsj"); return sj(); }
     var t = e.target.closest("[data-g]"); if (!t) return;
     var g = t.getAttribute("data-g"), no = t.getAttribute("data-no"), k = t.getAttribute("data-k");
-    if (!D && g !== "home") return Q.toast("Data gudang belum termuat. Butuh sinyal.");
+    if (!D && g !== "home") return Q.toast(GALAT || (navigator.onLine ? "Data gudang sedang dimuat, coba lagi sebentar." : "Data gudang belum termuat. Butuh sinyal."), 5000);
     var layar = { home: home, stok: stok, produksi: produksi, mutasi: mutasi, pesanan: pesanan, pesananBaru: pesananBaru, sj: sj, tagihan: tagihan, tagihanBaru: tagihanBaru,
       nonjual: nonjual, nonjualBaru: nonjualBaru, opname: opname, opnameBaru: opnameBaru, laporan: laporan, lacak: lacak, master: master };
     if (layar[g]) { app.oninput = null; Q.tutupSheet(); layar[g](); window.scrollTo(0, 0); return; }

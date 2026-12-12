@@ -124,7 +124,7 @@
 
   function muat(paksa) {
     if (!navigator.onLine || (!paksa && T && Date.now() - MUAT < 30000)) return Promise.resolve(T);
-    return Promise.all([Q.panggil({ aksi: "t_data" }), Q.muatRiwayat(true)]).then(function (a) { var j = a[0]; if (j.ok) { T = j; MUAT = Date.now(); Q.simpan("tugas", j); } return T; }).catch(function () { return T; });
+    return Promise.all([Q.panggil({ aksi: "t_data" }), Q.muatRiwayat(true)]).then(function (a) { var j = a[0]; if (j.ok) { T = j; MUAT = Date.now(); Q.simpan("tugas", j); } else if (/tidak dikenal/i.test(j.err || "")) Q.toast("Server tugas harian belum diaktifkan (Apps Script belum diperbarui). Hubungi admin.", 5000); return T; }).catch(function () { return T; });
   }
 
   // ---------- ringkasan untuk beranda ----------
