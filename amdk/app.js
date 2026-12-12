@@ -152,7 +152,7 @@
       '<button class="tile" data-act="terima"><span class="ic">📦</span><span><b>Penerimaan Bahan Kemasan</b><small>Preform, tutup, label, shrink wrap dari surat jalan vendor</small></span></button>' +
       '<button class="tile" data-act="baku"><span class="ic">📋</span><span><b>Baku Mutu</b><small>' + esc(k.produk || "Batas yang dipakai aplikasi") + "</small></span></button>" +
       "</div>" +
-      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">QC Bakula Water · versi 1.3</span></div>';
+      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.3</span></div>';
     kirimAntrean();
     if (window.Tugas) window.Tugas.ringkas($("#ringkasTugas"));
     muatRiwayat().then(function () { ringkas(); });
@@ -568,11 +568,33 @@
       case "keluar": keluar(); break;
       case "lihatGagal": lihatGagal(); break;
       case "tugas": app.oninput = null; tutupSheet(); if (window.Tugas) window.Tugas.buka(); window.scrollTo(0, 0); break;
+      case "gantiPin": gantiPin(); break;
       case "gudang": app.oninput = null; tutupSheet(); if (window.Gudang) window.Gudang.buka(); window.scrollTo(0, 0); break;
       case "hapusGagal": hapus("gagal"); tutupSheet(); infoAntrean(); break;
     }
   });
 
+  // ---------- ganti PIN ----------
+  function gantiPin() {
+    sheet('<h2>Ganti PIN</h2><p class="muted">PIN baru 6 angka, tidak berulang/berurutan (mis. bukan 111111 atau 123456), dan tidak sama dengan PIN orang lain. Jangan beri tahu PIN Anda ke siapa pun.</p>' +
+      '<label class="f">PIN lama<input id="pL" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password"></label>' +
+      '<label class="f">PIN baru (6 angka)<input id="pB" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>' +
+      '<label class="f">Ulangi PIN baru<input id="pU" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>' +
+      '<div class="row" style="margin-top:12px"><button class="btn sec" data-act="tutup">Batal</button><button class="btn" id="pS">Simpan PIN</button></div>');
+    $("#pS").onclick = function () {
+      var a = akun(), l = $("#pL").value.trim(), b = $("#pB").value.trim(), u = $("#pU").value.trim();
+      if (!a || l !== String(a.pin)) return toast("PIN lama salah");
+      if (!/^\d{6}$/.test(b)) return toast("PIN baru harus 6 angka");
+      if (b !== u) return toast("Ulangan PIN baru tidak sama");
+      if (!navigator.onLine) return toast("Perlu sinyal untuk ganti PIN");
+      $("#pS").disabled = true;
+      panggil({ aksi: "ganti_pin", pinBaru: b }).then(function (j) {
+        $("#pS").disabled = false;
+        if (!j.ok) return toast(j.err || "Gagal", 5000);
+        a.pin = b; simpan("akun", a); tutupSheet(); toast("PIN berhasil diganti. Gunakan PIN baru saat masuk berikutnya.", 4500);
+      }).catch(function () { $("#pS").disabled = false; toast("Gagal terhubung"); });
+    };
+  }
   // dipakai modul gudang.js
   window.QC = { app: app, $: $, simpan: simpan, ambil: ambil, hapus: hapus, esc: esc, uid: uid, isoTgl: isoTgl, tglIndo: tglIndo, toast: toast, sheet: sheet,
     tutupSheet: tutupSheet, panggil: panggil, kirim: kirim, akun: akun, beranda: beranda, antrean: antrean,

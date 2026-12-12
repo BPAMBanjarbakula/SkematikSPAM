@@ -67,6 +67,7 @@ function tangani(p) {
       case 'kirim_fisik': return kirimUji(ss, 'fisik', p, akun);
       case 'kirim_mikro': return kirimUji(ss, 'mikro', p, akun);
       case 'riwayat': return riwayat(ss, p);
+      case 'ganti_pin': return gantiPin(ss, p, akun);
       case 'terima_daftar': return terimaDaftar(ss);
       case 'kirim_terima': return kirimTerima(ss, p, akun);
       case 'periksa_terima': return periksaTerima(ss, p, akun);
@@ -869,5 +870,33 @@ function tugas(ss, p, akun) {
       return { ok: false, err: 'Temuan tidak ditemukan' };
     }
     return { ok: false, err: 'Aksi tugas tidak dikenal' };
+  } finally { lock.releaseLock(); }
+}
+
+// ---------- ganti PIN sendiri ----------
+function pinLemah(p) {
+  if (/^(\d)\1+$/.test(p)) return true;                                   // 111111
+  var naik = '0123456789012345', turun = '9876543210987654';
+  if (naik.indexOf(p) >= 0 || turun.indexOf(p) >= 0) return true;          // 123456, 654321
+  if (/^(\d\d)\1\1$/.test(p) || /^(\d\d\d)\1$/.test(p)) return true;          // 121212, 123123
+  return false;
+}
+function gantiPin(ss, p, akun) {
+  var lama = String(p.pin || '').trim(), baru = String(p.pinBaru || '').trim();
+  if (!/^\d{6}$/.test(baru)) return { ok: false, err: 'PIN baru harus 6 angka' };
+  if (baru === lama) return { ok: false, err: 'PIN baru sama dengan PIN lama' };
+  if (pinLemah(baru)) return { ok: false, err: 'PIN terlalu mudah ditebak (angka berulang/berurutan). Pilih kombinasi lain.' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, err: 'Server sibuk, coba lagi' };
+  try {
+    var sh = ss.getSheetByName(TAB.akun), n = sh.getLastRow() - 1; if (n < 1) return { ok: false, err: 'Akun tidak ditemukan' };
+    var v = sh.getRange(2, 1, n, 4).getDisplayValues(), baris = -1;
+    for (var i = 0; i < v.length; i++) {
+      if (String(v[i][1]).trim() === baru) return { ok: false, err: 'PIN ini sudah dipakai akun lain. Pilih PIN lain.' };
+      if (baris < 0 && String(v[i][1]).trim() === lama && v[i][0] === akun.nama) baris = i;
+    }
+    if (baris < 0) return { ok: false, err: 'Akun tidak ditemukan' };
+    sh.getRange(baris + 2, 2).setNumberFormat('@').setValue(baru);
+    return { ok: true };
   } finally { lock.releaseLock(); }
 }
