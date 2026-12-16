@@ -101,7 +101,7 @@
   function layarMasuk() {
     $("#sub").textContent = "Mutu air AMDK · BPAM Banjarbakula";
     var pin = "";
-    app.innerHTML = '<div class="brand"><svg class="bemb" viewBox="-40 -104 80 202" aria-hidden="true"><defs><clipPath id="bembC"><path d="M-11 -80V-70C-11 -62 -34 -58 -34 -40V80Q-34 94 -20 94H20Q34 94 34 80V-40C34 -58 11 -62 11 -70V-80Z"/></clipPath></defs><path d="M-11 -80V-70C-11 -62 -34 -58 -34 -40V80Q-34 94 -20 94H20Q34 94 34 80V-40C34 -58 11 -62 11 -70V-80Z" fill="rgba(255,255,255,.07)"/><g clip-path="url(#bembC)"><path class="bgel" d="M-100 -30q10 -7 20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0V100H-100Z" fill="#4dabf7" opacity=".85"/></g><path d="M-11 -80V-70C-11 -62 -34 -58 -34 -40V80Q-34 94 -20 94H20Q34 94 34 80V-40C34 -58 11 -62 11 -70V-80Z" fill="none" stroke="#99e9f2" stroke-width="3"/><rect x="-15" y="-98" width="30" height="16" rx="3" fill="#1c7ed6" stroke="#99e9f2" stroke-width="2"/></svg><div class="eyebrow">BPAM BANJARBAKULA // AIR MINUM DALAM KEMASAN</div><div class="bw">Bakula Water</div><div class="bw2">QC · GUDANG · DISTRIBUSI</div></div>' +
+    app.innerHTML = '<div class="brand"><img class="bemb2" src="ikon-bulat.png" alt="QC Bakula Water"><div class="eyebrow">BPAM BANJARBAKULA // AIR MINUM DALAM KEMASAN</div><div class="bw">Bakula Water</div><div class="bw2">QC · GUDANG · DISTRIBUSI</div></div>' +
       '<div class="card masuk" style="text-align:center"><h2>Masuk</h2><p class="muted">Masukkan PIN QC Anda</p>' +
       '<div class="pin" id="dots"></div><div class="pad" id="pad"></div><p class="muted" id="pesan" style="margin-top:14px"></p></div>' +
       '<p class="muted" style="text-align:center">PIN diberikan oleh koordinator QC AMDK.</p>';

@@ -457,3 +457,9 @@ details.lain summary:after{content:"";flex:1;height:1px;background:linear-gradie
   .hero{padding:16px 14px 24px}.hero h2{font-size:20px}
   .hero .stat div{padding:9px 10px}.hero .stat b{font-size:24px}
 }
+/* ikon aplikasi baru */
+.emb2{width:30px;height:30px;border-radius:8px;flex:none;box-shadow:0 0 0 1px rgba(153,233,242,.4),0 0 12px rgba(102,217,232,.45)}
+.bemb2{width:118px;height:118px;display:block;margin:0 auto 12px;border-radius:28px;box-shadow:0 0 0 1px rgba(153,233,242,.35),0 14px 40px rgba(77,171,247,.45);animation:ikonMasuk .9s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes ikonMasuk{from{opacity:0;transform:scale(.6) rotate(-8deg)}to{opacity:1;transform:none}}
+@media (min-width:1024px){.emb2{width:34px;height:34px}.bemb2{width:140px;height:140px;border-radius:32px}}
+@media (max-width:420px){.emb2{width:26px;height:26px;border-radius:7px}}

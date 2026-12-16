@@ -18,7 +18,7 @@ body{font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI"
   background:radial-gradient(900px 520px at 15% 0%,rgba(28,126,214,.35),transparent 60%),radial-gradient(800px 500px at 95% 100%,rgba(21,170,191,.25),transparent 60%),var(--bg) fixed}
 main{max-width:560px;margin:0 auto}
 .hd{text-align:center;padding:14px 0 8px}
-.hd svg{width:52px;height:128px;filter:drop-shadow(0 0 18px rgba(77,171,247,.5))}
+.hd .ikon{width:112px;height:112px;display:block;margin:4px auto 0;filter:drop-shadow(0 10px 26px rgba(77,171,247,.45));animation:ap .9s cubic-bezier(.34,1.56,.64,1) both}@keyframes ap{from{opacity:0;transform:scale(.6) rotate(-8deg)}to{opacity:1;transform:none}}
 .ew{font:700 11px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.16em;color:#74c0fc;margin-top:10px}
 .hd h1{font-size:38px;font-weight:800;letter-spacing:-1.2px;line-height:1.05;margin-top:6px;color:#fff}
 .gr{background:linear-gradient(90deg,#99e9f2,#4dabf7 60%,#9775fa);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -59,11 +59,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin-top:24px;line-he
 </head><body><main>
 
 <div class="hd">
-  <svg viewBox="-40 -104 80 202" aria-hidden="true"><defs><clipPath id="c"><path d="M-11 -80V-70C-11 -62 -34 -58 -34 -40V80Q-34 94 -20 94H20Q34 94 34 80V-40C34 -58 11 -62 11 -70V-80Z"/></clipPath></defs>
-    <path d="M-11 -80V-70C-11 -62 -34 -58 -34 -40V80Q-34 94 -20 94H20Q34 94 34 80V-40C34 -58 11 -62 11 -70V-80Z" fill="rgba(255,255,255,.07)"/>
-    <g clip-path="url(#c)"><path d="M-100 -30q10 -7 20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0V100H-100Z" fill="#4dabf7"><animateTransform attributeName="transform" type="translate" from="0 0" to="-40 0" dur="1.6s" repeatCount="indefinite"/></path></g>
-    <path d="M-11 -80V-70C-11 -62 -34 -58 -34 -40V80Q-34 94 -20 94H20Q34 94 34 80V-40C34 -58 11 -62 11 -70V-80Z" fill="none" stroke="#99e9f2" stroke-width="3"/>
-    <rect x="-15" y="-98" width="30" height="16" rx="3" fill="#1c7ed6" stroke="#99e9f2" stroke-width="2"/></svg>
+  <img class="ikon" src="ikon-bulat.png" alt="Ikon QC Bakula Water">
   <div class="ew">BPAM BANJARBAKULA // AMDK BAKULA WATER</div>
   <h1>QC <span class="gr">Bakula Water</span></h1>
   <div class="sb">QC · GUDANG · DISTRIBUSI</div>
@@ -72,7 +68,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin-top:24px;line-he
 </div>
 
 <div class="card" id="kA"><h2>🤖 Android <span class="tg" id="tA" hidden>HP Anda</span></h2>
-  <a class="btn" href="QC-Bakula-Water.apk" download>Unduh aplikasi Android<small>APK · 2,1 MB</small></a>
+  <a class="btn" href="QC-Bakula-Water.apk" download>Unduh aplikasi Android<small>APK · 2,2 MB</small></a>
   <ol><li>Ketuk tombol di atas, lalu buka file <b>QC-Bakula-Water.apk</b> setelah selesai diunduh.</li>
     <li>Bila muncul peringatan, izinkan <b>Instal aplikasi tidak dikenal</b> untuk Chrome/File Manager, lalu ketuk <b>Instal</b>.</li>
     <li>Buka <b>QC Bakula Water</b> dan masuk dengan PIN dari Koordinator AMDK.</li></ol>
