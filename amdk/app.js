@@ -104,7 +104,7 @@
     app.innerHTML = '<div class="brand"><img class="bemb2" src="ikon-bulat.png" alt="QC Bakula Water"><div class="eyebrow">BPAM BANJARBAKULA // AIR MINUM DALAM KEMASAN</div><div class="bw">Bakula Water</div><div class="bw2">QC · GUDANG · DISTRIBUSI</div></div>' +
       '<div class="card masuk" style="text-align:center"><h2>Masuk</h2><p class="muted">Masukkan PIN QC Anda</p>' +
       '<div class="pin" id="dots"></div><div class="pad" id="pad"></div><p class="muted" id="pesan" style="margin-top:14px"></p></div>' +
-      '<p class="muted" style="text-align:center">PIN diberikan oleh koordinator QC AMDK.</p>';
+      '<p class="muted" style="text-align:center">PIN diberikan oleh koordinator QC AMDK.</p>' + produkBpam(1);
     $("#pad").innerHTML = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "OK"].map(function (t) { return "<button>" + t + "</button>"; }).join("");
     var gambar = function () { var s = ""; for (var i = 0; i < 6; i++) s += '<span class="' + (i < pin.length ? "f" : "") + '"></span>'; $("#dots").innerHTML = s; };
     gambar();
@@ -163,6 +163,20 @@
   }
 
   // ---------- beranda ----------
+  // ---------- produk teknis BPAM (logo) ----------
+  function produkBpam(ringkas) {
+    var L = [
+      { lt: "pl-geospam.png", dk: "pl-geospam.png", n: "WebGIS GeoSPAM", d: "Peta jaringan & telemetri", u: "https://geospambakula.netlify.app/" },
+      { lt: "pl-rpam-terang.png", dk: "pl-rpam-gelap.png", n: "RPAM", d: "Rencana Pengamanan Air Minum" },
+      { lt: "pl-ops-bakula-terang.png", dk: "pl-ops-bakula-gelap.png", n: "OPS Bakula", d: "Operasi & pemeliharaan SPAM" },
+      { qc: 1, n: "QC Bakula Water", d: "Mutu, gudang & distribusi AMDK" }];
+    var logo = function (x) { return x.qc ? '<span class="qcwm"><img src="ikon-bulat.png" alt=""><b>QC <i>Bakula Water</i></b></span>'
+      : '<img class="lt" src="' + x.lt + '" alt="' + x.n + '"><img class="dk" src="' + x.dk + '" alt="' + x.n + '">'; };
+    if (ringkas) return '<div class="pbr">' + L.map(function (x) { return '<span class="pbl">' + logo(x) + "</span>"; }).join("") + "</div>";
+    return '<section class="pbpam"><div class="eyebrow">PRODUK TEKNIS · BPAM BANJARBAKULA</div><h3>Ekosistem digital <span>SPAM Regional Banjarbakula</span></h3><div class="pbg">' +
+      L.map(function (x) { var isi = '<div class="pbk-logo">' + logo(x) + '</div><small>' + esc(x.d) + "</small>" + (x.qc ? '<span class="sini">● Anda di sini</span>' : x.u ? '<span class="buka">Buka ›</span>' : "");
+        return x.u ? '<a class="pbk" href="' + x.u + '" target="_blank" rel="noopener">' + isi + "</a>" : '<div class="pbk' + (x.qc ? " aktif" : "") + '">' + isi + "</div>"; }).join("") + "</div></section>";
+  }
   // ---------- menu kerja sesuai posisi staf ----------
   var MENU = {
     pantau: ["pantau", "📡", "Pantau Petugas", "Aktivitas admin, analis lab/QC & operator hari ini"],
@@ -217,6 +231,7 @@
       '<div id="ringkasTugas"></div><div class="sek">Menu kerja</div>' +
       '<div class="tiles">' + (pengawas() ? '<div class="note bl">Akun Pengawas: hanya melihat data dan laporan.</div>' : "") + menuPeran(k).utama + "</div>" +
       (menuPeran(k).lain ? '<details class="lain"><summary>Menu lainnya</summary><div class="tiles kecil">' + menuPeran(k).lain + "</div></details>" : "") +
+      produkBpam() +
       '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.7.1</span></div>';
     kirimAntrean();
     if (window.Tugas) window.Tugas.ringkas($("#ringkasTugas"));
