@@ -154,7 +154,7 @@
       '<button class="tile" data-act="terima"><span class="ic">📦</span><span><b>Penerimaan Bahan Kemasan</b><small>Preform, tutup, label, shrink wrap dari surat jalan vendor</small></span></button>' +
       '<button class="tile" data-act="baku"><span class="ic">📋</span><span><b>Baku Mutu</b><small>' + esc(k.produk || "Batas yang dipakai aplikasi") + "</small></span></button>" +
       "</div>" +
-      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.3</span></div>';
+      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.5</span></div>';
     kirimAntrean();
     if (window.Tugas) window.Tugas.ringkas($("#ringkasTugas"));
     muatRiwayat().then(function () { ringkas(); });
@@ -602,19 +602,33 @@
   // ---------- menu bawah (pola OPS Bakula) ----------
   var NAVI = { home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', pantau: '<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/>',
     ver: '<path d="M9 12l2 2 4-4"/><path d="M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6z"/>', tmn: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
-    tugas: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', gudang: '<path d="M3 9l9-6 9 6v11H3z"/><path d="M8 20v-6h8v6"/>' };
+    tugas: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', gudang: '<path d="M3 9l9-6 9 6v11H3z"/><path d="M8 20v-6h8v6"/>',
+    fisik: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/>', mikro: '<circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.5 2.5M16.5 16.5L19 19M5 19l2.5-2.5M16.5 7.5L19 5"/>',
+    rekap: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', terima: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+    baku: '<path d="M9 4h6v3H9z"/><path d="M15 5h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h3"/><path d="M9 12h6M9 16h4"/>',
+    pin: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>', keluar: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10"/>' };
   function navGambar(aktif) {
     var n = $("#navb"), a = akun(); if (!n) return; if (!a) { n.innerHTML = ""; document.body.classList.remove("pnav"); return; }
     var pantau = bolehPantau();
-    var it = pantau ? [["beranda", "home", "Beranda"], ["pantau", "pantau", "Pantau"], [koord() ? "verif" : "gudang", koord() ? "ver" : "gudang", koord() ? "Verifikasi" : "Gudang"], ["temuanTugas", "tmn", "Temuan"]]
-      : [["beranda", "home", "Beranda"], ["tugas", "tugas", "Tugas"], ["gudang", "gudang", "Gudang"], ["temuanTugas", "tmn", "Temuan"]];
-    n.innerHTML = it.map(function (x) { return '<button type="button" data-act="' + x[0] + '"' + (x[0] === aktif ? ' class="on"' : "") + '><svg viewBox="0 0 24 24">' + NAVI[x[1]] + "</svg><span>" + x[2] + "</span></button>"; }).join("");
+    // x[3] = tampil juga di menu bawah HP (4 butir); sisanya hanya di menu samping layar lebar
+    var k = koord(), it = [["beranda", "home", "Beranda", 1]];
+    if (pantau) it.push(["pantau", "pantau", "Pantau Petugas", 1]);
+    it.push(["tugas", "tugas", "Tugas Harian", !pantau]);
+    if (!pengawas()) it.push(["fisik", "fisik", "Uji Fisik-Kimia"], ["mikro", "mikro", "Uji Mikrobiologi"]);
+    it.push(["rekap", "rekap", "Riwayat & Grafik"]);
+    if (k) it.push(["verif", "ver", "Verifikasi & Rilis", pantau]);
+    it.push(["gudang", "gudang", "Gudang & Distribusi", !pantau || !k], ["terima", "terima", "Penerimaan Bahan"], ["temuanTugas", "tmn", "Temuan", 1], ["baku", "baku", "Baku Mutu"],
+      ["gantiPin", "pin", "Ganti PIN", 0, "sep"], ["keluar", "keluar", "Keluar"]);
+    var pendek = { "Pantau Petugas": "Pantau", "Tugas Harian": "Tugas", "Verifikasi & Rilis": "Verifikasi", "Gudang & Distribusi": "Gudang" };
+    n.innerHTML = '<div class="nvh">' + esc(a.nama) + "<small>" + esc(a.jabatan || a.peran || "") + "</small></div>" + it.map(function (x) {
+      var c = [x[3] ? "" : "dk", x[4] || "", x[0] === aktif ? "on" : ""].join(" ").trim();
+      return '<button type="button" data-act="' + x[0] + '"' + (c ? ' class="' + c + '"' : "") + ' title="' + x[2] + '"><svg viewBox="0 0 24 24">' + NAVI[x[1]] + '</svg><span class="lp">' + x[2] + '</span><span class="lm">' + (pendek[x[2]] || x[2]) + "</span></button>"; }).join("");
     document.body.classList.add("pnav");
   }
   (function () {
     var n = document.createElement("nav"); n.id = "navb"; n.setAttribute("aria-label", "Menu utama"); document.body.appendChild(n);
-    n.addEventListener("click", function (e) { var b = e.target.closest("[data-act]"); if (b) navGambar(b.getAttribute("data-act")); });
-    new MutationObserver(function () { n.classList.toggle("sembunyi", !!app.querySelector(".bar") || !akun()); if (!n.innerHTML && akun()) navGambar("beranda"); }).observe(app, { childList: true });
+    n.addEventListener("click", function (e) { var b = e.target.closest("[data-act]"); if (b && !/^(gantiPin|keluar)$/.test(b.getAttribute("data-act"))) navGambar(b.getAttribute("data-act")); });
+    new MutationObserver(function () { n.classList.toggle("sembunyi", !!app.querySelector(".bar") || !akun()); n.classList.toggle("anon", !akun()); if (!akun() && n.innerHTML) { n.innerHTML = ""; document.body.classList.remove("pnav"); } if (!n.innerHTML && akun()) navGambar("beranda"); }).observe(app, { childList: true });
   })();
 
   // dipakai modul gudang.js
