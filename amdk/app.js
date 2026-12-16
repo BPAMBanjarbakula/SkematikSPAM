@@ -171,6 +171,48 @@
   }
 
   // ---------- beranda ----------
+  // ---------- ikon menu (garis putih di atas lencana bergradasi, warna per bidang) ----------
+  var WARNA = { qc: ["#15aabf", "#1c7ed6"], tugas: ["#40c057", "#0ca678"], pantau: ["#5c7cfa", "#15aabf"], gudang: ["#845ef7", "#4c6ef5"],
+    dist: ["#22b8cf", "#7048e8"], uang: ["#fab005", "#f76707"], lapor: ["#748ffc", "#5f3dc4"], temuan: ["#fa5252", "#f76707"] };
+  var IKON = {
+    pantau: ["pantau", '<circle cx="12" cy="12" r="2.2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/>'],
+    verif: ["qc", '<path d="M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6z"/><path d="M9 12l2 2 4-4"/>'],
+    tugas: ["tugas", '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5"/><path d="M8.5 11l1.6 1.6L13 9.7M8.5 16.5h7"/>'],
+    fisik: ["qc", '<path d="M9.5 3h5M10 3v6.2L5.3 17.4A2.4 2.4 0 0 0 7.4 21h9.2a2.4 2.4 0 0 0 2.1-3.6L14 9.2V3"/><path d="M7.6 15h8.8"/><circle cx="10.5" cy="17.8" r=".6"/><circle cx="13.6" cy="17" r=".6"/>'],
+    mikro: ["qc", '<circle cx="12" cy="12" r="8.5"/><circle cx="9" cy="10" r="1.6"/><circle cx="14.5" cy="9" r="1"/><circle cx="14" cy="14.5" r="2"/><circle cx="8.8" cy="15" r=".8"/>'],
+    rekap: ["qc", '<path d="M4 20h16"/><path d="M5 16l4.5-5 3.5 3 6-7"/><path d="M15.5 7H19v3.5"/>'],
+    gudang: ["gudang", '<path d="M3 10l9-6 9 6v10H3z"/><path d="M7 20v-6h10v6M7 17h10"/>'],
+    terima: ["gudang", '<path d="M20.5 8.2L12 3.5 3.5 8.2v7.6L12 20.5l8.5-4.7z"/><path d="M3.8 8.4L12 13l8.2-4.6M12 13v7.3"/><path d="M12 6.5v4M10.3 9l1.7 1.7L13.7 9"/>'],
+    baku: ["qc", '<path d="M8 4h8l-1 3H9z"/><rect x="5" y="5.5" width="14" height="15.5" rx="2.5"/><path d="M8.5 11h7M8.5 14.5h7M8.5 18h4"/>'],
+    temuan: ["temuan", '<path d="M10.3 3.9L2.2 18a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4.5M12 17.2v.1"/>'],
+    pesanan: ["dist", '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>'],
+    sj: ["dist", '<path d="M2.5 6.5h11v9h-11zM13.5 9.5h4l3 3.2v2.8h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>'],
+    tagihan: ["uang", '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 14.5h4"/>'],
+    produksi: ["gudang", '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M4.6 4.6l1.7 1.7M17.7 17.7l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.6 19.4l1.7-1.7M17.7 6.3l1.7-1.7"/>'],
+    mutasi: ["gudang", '<path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/>'],
+    stok: ["gudang", '<rect x="4" y="12" width="7" height="7" rx="1.2"/><rect x="13" y="12" width="7" height="7" rx="1.2"/><rect x="8.5" y="4.5" width="7" height="7" rx="1.2"/>'],
+    opname: ["gudang", '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M8.5 9h1M8.5 13h1M8.5 17h1M12 9h3.5M12 13h3.5M12 17h3.5"/>'],
+    nonjual: ["dist", '<rect x="3.5" y="9" width="17" height="4" rx="1"/><path d="M5 13v7.5h14V13M12 9v11.5"/><path d="M12 9C10.5 5 7 5.5 7.5 7.5S12 9 12 9zM12 9c1.5-4 5-3.5 4.5-1.5S12 9 12 9z"/>'],
+    laporan: ["lapor", '<path d="M7 8V3.5h10V8"/><rect x="3.5" y="8" width="17" height="8.5" rx="2"/><path d="M7 13.5h10v7H7z"/>'],
+    lacak: ["lapor", '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5M8 10.5h5M10.5 8v5"/>'],
+    register: ["lapor", '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19M9 7.5h6M9 11h4"/>'],
+    master: ["lapor", '<ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>']
+  };
+  IKON.lapStok = IKON.stok; IKON.lapMutasi = IKON.mutasi; IKON.lapJual = IKON.tagihan; IKON.lapNJ = IKON.nonjual;
+  function ikon(k, kelas) { var x = IKON[k]; if (!x) return ""; var w = WARNA[x[0]];
+    return '<span class="' + (kelas || "ic") + ' ikn" style="--g1:' + w[0] + ";--g2:" + w[1] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + x[1] + "</svg></span>"; }
+  // judul layar: ganti emoji di depan judul dengan ikon yang sama
+  var EMO = { "🏭": "gudang", "📡": "pantau", "📈": "rekap", "🧪": "fisik", "🦠": "mikro", "✅": "tugas", "📋": "baku", "🧾": "pesanan", "🚚": "sj", "💳": "tagihan", "🎁": "nonjual",
+    "🖨️": "laporan", "🔍": "lacak", "📒": "register", "🗂️": "master", "⚙️": "produksi", "🔁": "mutasi", "⚠️": "temuan", "🛡️": "verif", "📦": "stok" };
+  function hiasJudul() {
+    [].forEach.call(app.querySelectorAll("h2:not([data-ik])"), function (h) {
+      h.setAttribute("data-ik", "1"); var n = h.firstChild; if (!n || n.nodeType !== 3) return;
+      var m = n.textContent.match(/^\s*(\S+)\s+/); if (!m || !EMO[m[1]]) return;
+      var k = EMO[m[1]]; if (k === "stok" && /Penerimaan/.test(h.textContent)) k = "terima"; if (k === "baku" && /Opname/.test(h.textContent)) k = "opname";
+      n.textContent = n.textContent.slice(m[0].length); h.insertAdjacentHTML("afterbegin", ikon(k, "hik")); h.classList.add("hjd");
+    });
+  }
+  new MutationObserver(hiasJudul).observe(app, { childList: true, subtree: true });
   // ---------- produk teknis BPAM (logo) ----------
   function produkBpam(ringkas) {
     var L = [
@@ -225,7 +267,7 @@
     var semua = ["pantau", "verif", "tugas", "fisik", "mikro", "rekap", "gudang", "terima", "temuan", "baku"].filter(function (x) {
       if (u.indexOf(x) >= 0) return false; if (x === "verif") return koord(); if (x === "pantau") return bolehPantau(); if (pengawas() && (x === "fisik" || x === "mikro")) return false; return true; });
     var tile = function (x, kecil) { var m = MENU[x], gd = m[0].indexOf("gd:") === 0, ds = x === "baku" ? (k.produk || m[3]) : m[3];
-      return '<button class="tile" ' + (gd ? 'data-act="gd" data-gk="' + m[0].slice(3) + '"' : 'data-act="' + m[0] + '"') + '><span class="ic">' + m[1] + "</span><span><b>" + m[2] + "</b>" + (kecil ? "" : "<small>" + esc(ds) + "</small>") + "</span>" + (x === "verif" ? '<span class="badge" id="bdg">…</span>' : "") + "</button>"; };
+      return '<button class="tile" ' + (gd ? 'data-act="gd" data-gk="' + m[0].slice(3) + '"' : 'data-act="' + m[0] + '"') + ">" + (ikon(x) || '<span class="ic">' + m[1] + "</span>") + "<span><b>" + m[2] + "</b>" + (kecil ? "" : "<small>" + esc(ds) + "</small>") + "</span>" + (x === "verif" ? '<span class="badge" id="bdg">…</span>' : "") + "</button>"; };
     return { utama: u.map(function (x) { return tile(x); }).join(""), lain: semua.map(function (x) { return tile(x, 1); }).join("") };
   }
   function beranda() {
@@ -240,7 +282,7 @@
       '<div class="tiles">' + (pengawas() ? '<div class="note bl">Akun Pengawas: hanya melihat data dan laporan.</div>' : "") + menuPeran(k).utama + "</div>" +
       (menuPeran(k).lain ? '<details class="lain"><summary>Menu lainnya</summary><div class="tiles kecil">' + menuPeran(k).lain + "</div></details>" : "") +
       produkBpam() +
-      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.8</span></div>';
+      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.9</span></div>';
     kirimAntrean();
     if (window.Tugas) window.Tugas.ringkas($("#ringkasTugas"));
     if (window.Gudang && app.querySelector('[data-act="gd"]') && navigator.onLine) window.Gudang.muat();   // siapkan data agar menu gudang langsung terbuka
@@ -728,7 +770,7 @@
   })();
 
   // dipakai modul gudang.js
-  window.QC = { app: app, $: $, simpan: simpan, ambil: ambil, hapus: hapus, esc: esc, uid: uid, isoTgl: isoTgl, tglIndo: tglIndo, toast: toast, sheet: sheet,
+  window.QC = { ikon: ikon, app: app, $: $, simpan: simpan, ambil: ambil, hapus: hapus, esc: esc, uid: uid, isoTgl: isoTgl, tglIndo: tglIndo, toast: toast, sheet: sheet,
     tutupSheet: tutupSheet, panggil: panggil, kirim: kirim, akun: akun, beranda: beranda, antrean: antrean,
     riwayat: function () { return RW; }, navAktif: function (x) { navGambar(x); }, muatRiwayat: function (p) { return muatRiwayat(p); }, konfig: kf };
   net();

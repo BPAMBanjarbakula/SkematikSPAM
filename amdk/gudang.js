@@ -72,7 +72,7 @@
       "</div>";
     muat().then(ringkas);
   }
-  function tile(g, ic, b, s) { return '<button class="tile" data-g="' + g + '"><span class="ic">' + ic + "</span><span><b>" + b + "</b><small>" + s + "</small></span></button>"; }
+  function tile(g, ic, b, s) { return '<button class="tile" data-g="' + g + '">' + ((Q.ikon && Q.ikon(g)) || '<span class="ic">' + ic + "</span>") + "<span><b>" + b + "</b><small>" + s + "</small></span></button>"; }
   function ringkas() {
     var e = $("#gRing"); if (!e) return;
     if (!D) { e.innerHTML = '<div class="note wr">' + esc(GALAT || "Belum ada data. Butuh sinyal untuk memuat pertama kali.") + "</div>"; return; }
