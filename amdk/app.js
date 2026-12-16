@@ -57,9 +57,17 @@
   function panggil(data) {
     var a = akun();
     data.pin = data.pin || (a && a.pin);
-    return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) })
-      .then(function (r) { return r.json(); })
-      .then(function (j) { if (!j.ok && j.kode === "PIN" && data.aksi !== "masuk") keluar(true); return j; });
+    // permintaan baca dicoba ulang sekali bila server sibuk (mis. banyak pengguna masuk bersamaan)
+    var baca = /^(masuk|konfig|riwayat|pantau|terima_daftar|g_data|g_lacak|t_data|t_detail)$/.test(data.aksi);
+    var sekali = function () {
+      var ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort(); }, 25000) : 0;
+      return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data), signal: ac ? ac.signal : undefined })
+        .then(function (r) { clearTimeout(tm); if (r.status >= 500) throw new Error("server " + r.status); return r.json(); }, function (e) { clearTimeout(tm); throw e; });
+    };
+    return sekali().catch(function (e) {
+      if (!baca || !navigator.onLine) throw e;
+      return new Promise(function (ok) { setTimeout(ok, 1500); }).then(sekali);
+    }).then(function (j) { if (!j.ok && j.kode === "PIN" && data.aksi !== "masuk") keluar(true); return j; });
   }
 
   // ---------- antrean offline ----------
@@ -232,7 +240,7 @@
       '<div class="tiles">' + (pengawas() ? '<div class="note bl">Akun Pengawas: hanya melihat data dan laporan.</div>' : "") + menuPeran(k).utama + "</div>" +
       (menuPeran(k).lain ? '<details class="lain"><summary>Menu lainnya</summary><div class="tiles kecil">' + menuPeran(k).lain + "</div></details>" : "") +
       produkBpam() +
-      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.7.1</span></div>';
+      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.8</span></div>';
     kirimAntrean();
     if (window.Tugas) window.Tugas.ringkas($("#ringkasTugas"));
     if (window.Gudang && app.querySelector('[data-act="gd"]') && navigator.onLine) window.Gudang.muat();   // siapkan data agar menu gudang langsung terbuka
