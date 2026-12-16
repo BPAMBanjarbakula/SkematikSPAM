@@ -76,14 +76,14 @@
   function ringkas() {
     var e = $("#gRing"); if (!e) return;
     if (!D) { e.innerHTML = '<div class="note wr">' + esc(GALAT || "Belum ada data. Butuh sinyal untuk memuat pertama kali.") + "</div>"; return; }
-    var siap = produk().map(function (p) { return "<b>" + angka(saldo(p["Kode"], D.konfig.wajibRilis)) + "</b> " + esc(p["Nama"].replace(/^Bakula Water /, "")); }).join(" · ");
+    var siap = produk().map(function (p) { var n = saldo(p["Kode"], D.konfig.wajibRilis); return '<div class="sk' + (n > 0 ? " ada" : "") + '"><b>' + angka(n) + "</b><span>" + esc(p["Nama"].replace(/^Bakula Water /, "").replace(/^AMDK isi /, "")) + " <i>" + esc(p["Satuan"] || "") + "</i></span></div>"; }).join("");
     var baru = D.pesanan.filter(function (x) { return x["Status"] === "Baru"; }).length, jalan = D.sj.filter(function (x) { return x["Status"] === "Dikirim"; }).length;
     var piut = D.tagihan.filter(function (t) { return /Belum|Sebagian/.test(t["Status"]); }), sisa = piut.reduce(function (s, t) { return s + Number(t["Total"]) - Number(t["Dibayar"] || 0); }, 0);
     var lewat = piut.filter(function (t) { return t["Jatuh Tempo"] && t["Jatuh Tempo"] < hari(); }).length;
     var minim = D.barang.filter(function (b) { return Number(b["Stok Minimum"]) > 0 && saldo(b["Kode"]) < Number(b["Stok Minimum"]); });
     var nj = (D.nonjual || []).filter(function (x) { return x["Status"] === "Diajukan"; }).length, op = D.opname.filter(function (x) { return x["Status"] === "Menunggu Persetujuan"; });
     var opNo = {}; op.forEach(function (x) { opNo[x["No"]] = 1; });
-    e.innerHTML = '<div class="card"><h3>Siap kirim' + (D.konfig.wajibRilis ? " (lulus rilis QC)" : "") + '</h3><p style="font-size:14px">' + (siap || "–") + "</p></div>" +
+    e.innerHTML = '<div class="card"><h3>Siap kirim' + (D.konfig.wajibRilis ? " (lulus rilis QC)" : "") + '</h3><div class="siap">' + (siap || "–") + "</div></div>" +
       '<div class="kpi"><div><b>' + baru + "</b><small>permintaan baru</small></div><div><b>" + jalan + "</b><small>SJ dalam perjalanan</small></div><div><b>" + piut.length + "</b><small>tagihan belum lunas</small></div></div>" +
       (sisa ? '<div class="note ' + (lewat ? "er" : "bl") + '">Piutang ' + rp(sisa) + (lewat ? " · <b>" + lewat + " lewat jatuh tempo</b>" : "") + "</div>" : "") +
       (minim.length ? '<div class="note wr">Di bawah stok minimum: ' + minim.map(function (b) { return esc(b["Nama"]); }).join(", ") + "</div>" : "") +
@@ -648,5 +648,10 @@
       case "cetakReg": cetakReg(); break;
     }
   });
-  window.Gudang = { data: function () { return D; }, muat: function (p) { return muat(p); }, buka: function () { home(); muat(true).then(function () { if ($("#gRing")) ringkas(); }); } };
+  // buka langsung satu layar gudang dari beranda (menu per posisi staf)
+  function ke(g) {
+    var go = function () { var b = document.createElement("button"); b.setAttribute("data-g", g); b.style.display = "none"; document.body.appendChild(b); b.click(); b.remove(); window.scrollTo(0, 0); };
+    if (D) { go(); muat(true); } else { home(); muat(true).then(function () { if (D) go(); }); }
+  }
+  window.Gudang = { data: function () { return D; }, muat: function (p) { return muat(p); }, ke: ke, buka: function () { home(); muat(true).then(function () { if ($("#gRing")) ringkas(); }); } };
 })();

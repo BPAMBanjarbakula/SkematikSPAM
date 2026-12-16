@@ -118,7 +118,7 @@
       if (pin.length < 4) return;
       var lama = akunTersimpan();
       // PIN sama dengan akun yang tersimpan di HP ini: langsung masuk (tetap bisa saat offline)
-      if (lama && lama.pin === pin) { sesiSet(true); toast("Selamat bertugas, " + lama.nama); return beranda(); }
+      if (lama && lama.pin === pin && lama.jabatan) { sesiSet(true); toast("Selamat bertugas, " + lama.nama); beranda(); return segarkanAkun(); }
       $("#pesan").textContent = "Memeriksa…";
       panggil({ aksi: "masuk", pin: pin }).then(function (j) {
         if (!j.ok) { $("#pesan").textContent = j.err || "Gagal masuk"; pin = ""; gambar(); return; }
@@ -127,6 +127,19 @@
         toast("Selamat bertugas, " + j.nama); beranda();
       }).catch(function () { $("#pesan").textContent = lama ? "PIN salah, atau tidak ada sinyal untuk memeriksa PIN akun lain." : "Tidak ada sinyal. Masuk pertama kali perlu internet."; pin = ""; gambar(); });
     }
+  }
+  // perbarui nama/jabatan dari server tanpa menunggu (data akun di HP bisa kedaluwarsa)
+  function segarkanAkun() {
+    var a = akun(); if (!a || !navigator.onLine) return;
+    panggil({ aksi: "masuk", pin: a.pin }).then(function (j) {
+      if (!j || j.ok === undefined) return;
+      if (!j.ok) { if (/pin|akun/i.test(j.err || "")) keluar(true); return; }
+      var b = { pin: a.pin, nama: j.nama, peran: j.peran, jabatan: j.jabatan || j.peran }; simpan("konfig", j.konfig);
+      if (b.nama !== a.nama || b.jabatan !== a.jabatan || b.peran !== a.peran) {
+        simpan("akun", b); var n = $("#navb"); if (n) n.innerHTML = "";
+        beranda(); toast("Data akun diperbarui: " + b.nama + " · " + b.jabatan, 3500);
+      }
+    }).catch(function () {});
   }
   function keluar(paksa) {
     hapus("akun"); hapus("riwayat"); hapus("riwayat_t"); sesiSet(false);
@@ -150,6 +163,49 @@
   }
 
   // ---------- beranda ----------
+  // ---------- menu kerja sesuai posisi staf ----------
+  var MENU = {
+    pantau: ["pantau", "📡", "Pantau Petugas", "Aktivitas admin, analis lab/QC & operator hari ini"],
+    verif: ["verif", "🛡️", "Verifikasi & Rilis Batch", "Setujui hasil uji, putuskan lulus rilis / karantina"],
+    tugas: ["tugas", "✅", "Tugas Harian", "Checklist CPPOB sesuai peran Anda"],
+    fisik: ["fisik", "🧪", "Uji Fisik-Kimia", "pH, TDS, kekeruhan, sisa ozon, warna, bau, rasa"],
+    mikro: ["mikro", "🦠", "Uji Mikrobiologi", "ALT, coliform, E. coli, P. aeruginosa"],
+    rekap: ["rekap", "📈", "Riwayat & Grafik", "Tren parameter & daftar tidak memenuhi"],
+    gudang: ["gudang", "🏭", "Gudang & Distribusi", "Semua menu stok, order, surat jalan, tagihan, laporan"],
+    terima: ["terima", "📦", "Penerimaan Bahan Kemasan", "Preform, tutup, label, shrink wrap dari vendor"],
+    baku: ["baku", "📋", "Baku Mutu", "Batas mutu yang dipakai aplikasi"],
+    temuan: ["temuanTugas", "⚠️", "Temuan", "Ketidaksesuaian & tindak lanjut"],
+    pesanan: ["gd:pesanan", "🧾", "Permintaan / Order", "Catat order pelanggan & persetujuan"],
+    sj: ["gd:sj", "🚚", "Surat Jalan", "Kirim ke pelanggan · konfirmasi diterima"],
+    tagihan: ["gd:tagihan", "💳", "Tagihan & Kwitansi", "Kwitansi PDF otomatis, pembayaran, piutang"],
+    produksi: ["gd:produksi", "⚙️", "Hasil Produksi", "Catat batch, jumlah & kedaluwarsa"],
+    mutasi: ["gd:mutasi", "🔁", "Bahan Baku Masuk / Keluar", "Pakai bahan produksi, rusak, retur"],
+    stok: ["gd:stok", "📦", "Stok & Kartu Stok", "Posisi stok per batch & status rilis QC"],
+    opname: ["gd:opname", "📋", "Stok Opname", "Hitung fisik, selisih, berita acara"],
+    nonjual: ["gd:nonjual", "🎁", "Pengeluaran Non-Penjualan", "Promosi, rapat, bantuan, sampel"],
+    laporan: ["gd:laporan", "🖨️", "Laporan", "Stok, mutasi, penjualan & piutang"]
+  };
+  function menuPeran(k) {
+    var a = akun() || {}, j = String(a.jabatan || a.peran || "").toLowerCase(), u;
+    if (pengawas()) u = ["pantau", "rekap", "tugas", "laporan", "gudang", "temuan", "baku"];
+    else if (koord()) u = ["verif", "pantau", "tugas", "rekap", "gudang", "terima", "temuan", "fisik", "mikro", "baku"];
+    else if (/admin operasional/.test(j)) u = ["pesanan", "sj", "tagihan", "terima", "pantau", "tugas", "gudang", "laporan"];
+    else if (/admin produksi/.test(j)) u = ["produksi", "mutasi", "stok", "pantau", "tugas", "fisik", "opname", "gudang"];
+    else if (/penjualan|pemasaran/.test(j)) u = ["pesanan", "tagihan", "nonjual", "stok", "tugas", "laporan", "gudang"];
+    else if (/bendahara|keuangan/.test(j)) u = ["tagihan", "laporan", "gudang"];
+    else if (/lab|analis|qc/.test(j)) u = ["fisik", "mikro", "tugas", "terima", "rekap", "temuan", "baku"];
+    else if (/distribusi|gudang/.test(j)) u = ["sj", "stok", "tugas", "opname", "gudang", "temuan"];
+    else if (/material|bahan/.test(j)) u = ["terima", "mutasi", "stok", "tugas", "opname", "temuan"];
+    else if (/produksi|^operator$/.test(j)) u = ["tugas", "fisik", "produksi", "mutasi", "rekap", "temuan", "baku"];
+    else u = ["tugas", "fisik", "mikro", "rekap", "gudang", "terima", "baku"];
+    if (pengawas()) u = u.filter(function (x) { return ["fisik", "mikro"].indexOf(x) < 0; });
+    if (!bolehPantau()) u = u.filter(function (x) { return x !== "pantau"; });
+    var semua = ["pantau", "verif", "tugas", "fisik", "mikro", "rekap", "gudang", "terima", "temuan", "baku"].filter(function (x) {
+      if (u.indexOf(x) >= 0) return false; if (x === "verif") return koord(); if (x === "pantau") return bolehPantau(); if (pengawas() && (x === "fisik" || x === "mikro")) return false; return true; });
+    var tile = function (x, kecil) { var m = MENU[x], gd = m[0].indexOf("gd:") === 0, ds = x === "baku" ? (k.produk || m[3]) : m[3];
+      return '<button class="tile" ' + (gd ? 'data-act="gd" data-gk="' + m[0].slice(3) + '"' : 'data-act="' + m[0] + '"') + '><span class="ic">' + m[1] + "</span><span><b>" + m[2] + "</b>" + (kecil ? "" : "<small>" + esc(ds) + "</small>") + "</span>" + (x === "verif" ? '<span class="badge" id="bdg">…</span>' : "") + "</button>"; };
+    return { utama: u.map(function (x) { return tile(x); }).join(""), lain: semua.map(function (x) { return tile(x, 1); }).join("") };
+  }
   function beranda() {
     var a = akun(); if (!a) return layarMasuk();
     $("#sub").textContent = a.nama + " · " + (a.jabatan || a.peran);
@@ -159,21 +215,12 @@
       '<h2>' + sapa + ", " + esc(String(a.nama).split(",")[0]) + '</h2><p class="hsub">' + tglIndo(isoTgl(new Date())) + " · " + esc(a.jabatan || a.peran || "") + "</p>" +
       '<div id="ringkas"></div><svg class="ombak" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path class="o1" d="M0 30Q75 10 150 30T300 30T450 30T600 30T750 30T900 30T1050 30T1200 30T1350 30T1500 30V60H0Z"/><path class="o2" d="M0 36Q75 18 150 36T300 36T450 36T600 36T750 36T900 36T1050 36T1200 36T1350 36T1500 36V60H0Z"/></svg></section><div id="infoAntrean">' + infoAntreanHtml() + "</div>" +
       '<div id="ringkasTugas"></div><div class="sek">Menu kerja</div>' +
-      '<div class="tiles">' +
-      (pengawas() ? '<div class="note bl">Akun Pengawas: hanya melihat data dan laporan.</div>' : "") +
-      (bolehPantau() ? '<button class="tile" data-act="pantau"><span class="ic">📡</span><span><b>Pantau Petugas</b><small>Aktivitas admin, analis lab/QC & operator hari ini, yang butuh tindakan</small></span></button>' : "") +
-      '<button class="tile" data-act="tugas"><span class="ic">✅</span><span><b>Tugas Harian</b><small>Checklist CPPOB per peran: higiene, sanitasi, RO, ozon/UV, kemasan, gudang, distribusi</small></span></button>' +
-      (pengawas() ? "" : '<button class="tile" data-act="fisik"><span class="ic">🧪</span><span><b>Uji Fisik-Kimia</b><small>pH, TDS, kekeruhan, sisa ozon, warna, bau, rasa</small></span></button>' +
-      '<button class="tile" data-act="mikro"><span class="ic">🦠</span><span><b>Uji Mikrobiologi</b><small>ALT, coliform, E. coli, P. aeruginosa</small></span></button>') +
-      '<button class="tile" data-act="rekap"><span class="ic">📈</span><span><b>Riwayat & Grafik</b><small>Tren parameter & daftar tidak memenuhi</small></span></button>' +
-      (koord() ? '<button class="tile" data-act="verif"><span class="ic">✅</span><span><b>Verifikasi & Rilis Batch</b><small>Setujui hasil uji, putuskan lulus rilis / karantina</small></span><span class="badge" id="bdg">…</span></button>' : "") +
-      '<button class="tile" data-act="gudang"><span class="ic">🏭</span><span><b>Gudang & Distribusi</b><small>Stok bahan & produk, permintaan, surat jalan, tagihan, stok opname, laporan</small></span></button>' +
-      '<button class="tile" data-act="terima"><span class="ic">📦</span><span><b>Penerimaan Bahan Kemasan</b><small>Preform, tutup, label, shrink wrap dari surat jalan vendor</small></span></button>' +
-      '<button class="tile" data-act="baku"><span class="ic">📋</span><span><b>Baku Mutu</b><small>' + esc(k.produk || "Batas yang dipakai aplikasi") + "</small></span></button>" +
-      "</div>" +
-      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.6</span></div>';
+      '<div class="tiles">' + (pengawas() ? '<div class="note bl">Akun Pengawas: hanya melihat data dan laporan.</div>' : "") + menuPeran(k).utama + "</div>" +
+      (menuPeran(k).lain ? '<details class="lain"><summary>Menu lainnya</summary><div class="tiles kecil">' + menuPeran(k).lain + "</div></details>" : "") +
+      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.7</span></div>';
     kirimAntrean();
     if (window.Tugas) window.Tugas.ringkas($("#ringkasTugas"));
+    if (window.Gudang && app.querySelector('[data-act="gd"]') && navigator.onLine) window.Gudang.muat();   // siapkan data agar menu gudang langsung terbuka
     muatRiwayat().then(function () { ringkas(); });
     if (navigator.onLine) panggil({ aksi: "konfig" }).then(function (j) { if (j.ok) simpan("konfig", j.konfig); }).catch(function () {});
   }
@@ -183,9 +230,9 @@
     var hr = RW.fisik.filter(function (r) { return r["Tanggal"] === hari; });
     var tms = hr.filter(function (r) { return r["Hasil"] === "Tidak Memenuhi"; }).length;
     var tunggu = menunggu();
-    e.innerHTML = '<div class="stat"><div><b>' + hr.length + '</b><small>uji fisik-kimia hari ini</small></div>' +
-      '<div><b style="color:' + (tms ? "var(--er)" : "var(--ok)") + '">' + tms + '</b><small>tidak memenuhi hari ini</small></div>' +
-      '<div><b>' + tunggu + "</b><small>menunggu verifikasi</small></div></div>";
+    e.innerHTML = '<div class="stat"><div><b>' + hr.length + '</b><small>uji hari ini</small></div>' +
+      '<div><b style="color:' + (tms ? "var(--er)" : "var(--ok)") + '">' + tms + '</b><small>tidak memenuhi</small></div>' +
+      '<div><b>' + tunggu + "</b><small>perlu verifikasi</small></div></div>";
     var b = $("#bdg"); if (b) { b.textContent = tunggu ? tunggu + " baru" : "0"; b.classList.toggle("on", !!tunggu); }
   }
 
@@ -568,6 +615,7 @@
     if (rk) { var a = rk.split(":"); RK[a[0]] = a[1]; return gambarRekap(); }
     if (vf) { var b = vf.split(":"); VF[b[0]] = b[1]; return gambarVerif(); }
     var act = t.getAttribute("data-act");
+    if (act === "gd") { app.oninput = null; tutupSheet(); if (window.Gudang) window.Gudang.ke(t.getAttribute("data-gk")); return; }
     switch (act) {
       case "beranda": app.oninput = null; tutupSheet(); beranda(); window.scrollTo(0, 0); break;
       case "fisik": bukaForm("fisik"); window.scrollTo(0, 0); break;
@@ -679,5 +727,5 @@
     so.observe($("#sheet"), { attributes: true, attributeFilter: ["class"] });
     pasang();
   })();
-  akun() ? beranda() : layarMasuk();
+  if (akun()) { beranda(); segarkanAkun(); } else layarMasuk();
 })();
