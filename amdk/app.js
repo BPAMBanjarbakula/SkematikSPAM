@@ -171,7 +171,7 @@
       '<button class="tile" data-act="terima"><span class="ic">📦</span><span><b>Penerimaan Bahan Kemasan</b><small>Preform, tutup, label, shrink wrap dari surat jalan vendor</small></span></button>' +
       '<button class="tile" data-act="baku"><span class="ic">📋</span><span><b>Baku Mutu</b><small>' + esc(k.produk || "Batas yang dipakai aplikasi") + "</small></span></button>" +
       "</div>" +
-      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.5.1</span></div>';
+      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.5.2</span></div>';
     kirimAntrean();
     if (window.Tugas) window.Tugas.ringkas($("#ringkasTugas"));
     muatRiwayat().then(function () { ringkas(); });
@@ -601,19 +601,25 @@
       '<label class="f">PIN lama<input id="pL" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password"></label>' +
       '<label class="f">PIN baru (6 angka)<input id="pB" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>' +
       '<label class="f">Ulangi PIN baru<input id="pU" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>' +
+      '<div id="pM" class="note er" style="display:none;margin-top:10px"></div>' +
       '<div class="row" style="margin-top:12px"><button class="btn sec" data-act="tutup">Batal</button><button class="btn" id="pS">Simpan PIN</button></div>');
+    // pesan tampil di dalam jendela (toast di bawah layar tertutup keyboard HP)
+    var msg = function (t, ok) { var m = $("#pM"); m.className = "note " + (ok ? "ok" : "er"); m.style.display = "block"; m.textContent = t; m.scrollIntoView({ block: "nearest" }); };
+    var lemah = function (p) { return /^(\d)\1+$/.test(p) || "0123456789012345".indexOf(p) >= 0 || "9876543210987654".indexOf(p) >= 0 || /^(\d\d)\1\1$/.test(p) || /^(\d\d\d)\1$/.test(p); };
     $("#pS").onclick = function () {
-      var a = akun(), l = $("#pL").value.trim(), b = $("#pB").value.trim(), u = $("#pU").value.trim();
-      if (!a || l !== String(a.pin)) return toast("PIN lama salah");
-      if (!/^\d{6}$/.test(b)) return toast("PIN baru harus 6 angka");
-      if (b !== u) return toast("Ulangan PIN baru tidak sama");
-      if (!navigator.onLine) return toast("Perlu sinyal untuk ganti PIN");
-      $("#pS").disabled = true;
+      var a = akun(), l = $("#pL").value.replace(/\D/g, ""), b = $("#pB").value.replace(/\D/g, ""), u = $("#pU").value.replace(/\D/g, "");
+      if (!a || l !== String(a.pin)) return msg("PIN lama salah. Isi PIN yang Anda pakai untuk masuk sekarang.");
+      if (!/^\d{6}$/.test(b)) return msg("PIN baru harus tepat 6 angka (sekarang " + b.length + " angka).");
+      if (lemah(b)) return msg("PIN baru terlalu mudah ditebak (angka sama/berurutan/berulang seperti 888888, 123456, 121212). Pilih kombinasi lain, mis. tanggal yang Anda ingat.");
+      if (b !== u) return msg("Ulangan PIN baru tidak sama. Ketik ulang dengan teliti.");
+      if (b === l) return msg("PIN baru sama dengan PIN lama.");
+      if (!navigator.onLine) return msg("Perlu sinyal internet untuk ganti PIN.");
+      $("#pS").disabled = true; msg("Menyimpan…", true);
       panggil({ aksi: "ganti_pin", pinBaru: b }).then(function (j) {
         $("#pS").disabled = false;
-        if (!j.ok) return toast(j.err || "Gagal", 5000);
-        a.pin = b; simpan("akun", a); tutupSheet(); toast("PIN berhasil diganti. Gunakan PIN baru saat masuk berikutnya.", 4500);
-      }).catch(function () { $("#pS").disabled = false; toast("Gagal terhubung"); });
+        if (!j.ok) return msg(j.err || "Gagal menyimpan PIN.");
+        a.pin = b; simpan("akun", a); msg("PIN berhasil diganti. Gunakan PIN baru setiap masuk.", true); toast("PIN berhasil diganti", 3500); setTimeout(tutupSheet, 1800);
+      }).catch(function () { $("#pS").disabled = false; msg("Gagal terhubung ke server. Coba lagi saat sinyal bagus."); });
     };
   }
   // ---------- menu bawah (pola OPS Bakula) ----------
@@ -656,5 +662,22 @@
     riwayat: function () { return RW; }, navAktif: function (x) { navGambar(x); }, muatRiwayat: function (p) { return muatRiwayat(p); }, konfig: kf };
   net();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+  // ---------- tombol/gestur kembali HP: kembali ke layar sebelumnya, bukan keluar aplikasi ----------
+  (function () {
+    function pasang() { try { if (!history.state || !history.state.qc) history.pushState({ qc: 1 }, ""); } catch (e) {} }
+    window.addEventListener("popstate", function () {
+      var c = $("#cetak"), b;
+      if ($("#sheet").classList.contains("on")) { tutupSheet(); return pasang(); }
+      if (c && c.classList.contains("on")) { var t = $("#cT"); t ? t.click() : c.classList.remove("on"); return pasang(); }
+      if ((b = app.querySelector(".back"))) { b.click(); window.scrollTo(0, 0); return pasang(); }
+      if (akun() && !app.querySelector(".hero")) { beranda(); return pasang(); }
+      // di beranda / layar PIN: tidak dipasang lagi, jadi kembali sekali lagi = keluar aplikasi
+      toast("Geser/tekan kembali sekali lagi untuk keluar");
+    });
+    new MutationObserver(pasang).observe(app, { childList: true });
+    var so = new MutationObserver(function () { if ($("#sheet").classList.contains("on")) pasang(); });
+    so.observe($("#sheet"), { attributes: true, attributeFilter: ["class"] });
+    pasang();
+  })();
   akun() ? beranda() : layarMasuk();
 })();
