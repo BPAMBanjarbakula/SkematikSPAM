@@ -30,7 +30,11 @@
   var BLN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
   var tglIndo = function (s) { if (!s) return "–"; var p = String(s).slice(0, 10).split("-"); return Number(p[2]) + " " + BLN[Number(p[1]) - 1] + " " + p[0]; };
 
-  function akun() { return ambil("akun", null); }
+  // sesi: setiap kali aplikasi dibuka (tab/aplikasi baru) wajib masukkan PIN dulu; data akun tetap tersimpan agar bisa masuk saat offline
+  function sesiAktif() { try { return sessionStorage.getItem("qc_sesi") === "1"; } catch (e) { return false; } }
+  function sesiSet(on) { try { on ? sessionStorage.setItem("qc_sesi", "1") : sessionStorage.removeItem("qc_sesi"); } catch (e) {} }
+  function akunTersimpan() { return ambil("akun", null); }
+  function akun() { return sesiAktif() ? akunTersimpan() : null; }
   function kf() { return ambil("konfig", { baku: {}, titik: [], kemasan: [], produk: "" }); }
   function koord() { var a = akun(); return a && a.peran === "Koordinator"; }
   function bolehPantau() { var a = akun(); return !!(a && /koord|kepala|pengawas|admin operasional|admin produksi/i.test(a.jabatan || a.peran || "")); }
@@ -61,7 +65,7 @@
   // ---------- antrean offline ----------
   function antrean() { return ambil("antrean", []); }
   function kirimAntrean() {
-    if (kirimAntrean.jalan || !navigator.onLine) return;
+    if (kirimAntrean.jalan || !navigator.onLine || !akun()) return;   // antrean dikirim setelah PIN dimasukkan
     var q = antrean(); if (!q.length) return;
     kirimAntrean.jalan = true;
     var item = q[0];
@@ -112,16 +116,20 @@
     };
     function coba() {
       if (pin.length < 4) return;
+      var lama = akunTersimpan();
+      // PIN sama dengan akun yang tersimpan di HP ini: langsung masuk (tetap bisa saat offline)
+      if (lama && lama.pin === pin) { sesiSet(true); toast("Selamat bertugas, " + lama.nama); return beranda(); }
       $("#pesan").textContent = "Memeriksa…";
       panggil({ aksi: "masuk", pin: pin }).then(function (j) {
         if (!j.ok) { $("#pesan").textContent = j.err || "Gagal masuk"; pin = ""; gambar(); return; }
-        simpan("akun", { pin: pin, nama: j.nama, peran: j.peran, jabatan: j.jabatan || j.peran }); simpan("konfig", j.konfig);
+        if (lama && lama.nama !== j.nama) { hapus("riwayat"); hapus("riwayat_t"); RW = { fisik: [], mikro: [] }; }
+        simpan("akun", { pin: pin, nama: j.nama, peran: j.peran, jabatan: j.jabatan || j.peran }); simpan("konfig", j.konfig); sesiSet(true);
         toast("Selamat bertugas, " + j.nama); beranda();
-      }).catch(function () { $("#pesan").textContent = "Tidak ada sinyal. Masuk pertama kali perlu internet."; pin = ""; gambar(); });
+      }).catch(function () { $("#pesan").textContent = lama ? "PIN salah, atau tidak ada sinyal untuk memeriksa PIN akun lain." : "Tidak ada sinyal. Masuk pertama kali perlu internet."; pin = ""; gambar(); });
     }
   }
   function keluar(paksa) {
-    hapus("akun"); hapus("riwayat"); hapus("riwayat_t");
+    hapus("akun"); hapus("riwayat"); hapus("riwayat_t"); sesiSet(false);
     if (paksa) toast("PIN tidak berlaku lagi. Silakan masuk ulang.", 5000);
     layarMasuk();
   }
@@ -163,7 +171,7 @@
       '<button class="tile" data-act="terima"><span class="ic">📦</span><span><b>Penerimaan Bahan Kemasan</b><small>Preform, tutup, label, shrink wrap dari surat jalan vendor</small></span></button>' +
       '<button class="tile" data-act="baku"><span class="ic">📋</span><span><b>Baku Mutu</b><small>' + esc(k.produk || "Batas yang dipakai aplikasi") + "</small></span></button>" +
       "</div>" +
-      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.5</span></div>';
+      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.5.1</span></div>';
     kirimAntrean();
     if (window.Tugas) window.Tugas.ringkas($("#ringkasTugas"));
     muatRiwayat().then(function () { ringkas(); });
