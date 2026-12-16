@@ -101,7 +101,7 @@
   function layarMasuk() {
     $("#sub").textContent = "Mutu air AMDK · BPAM Banjarbakula";
     var pin = "";
-    app.innerHTML = '<div class="brand"><div class="eyebrow">BPAM BANJARBAKULA // AIR MINUM DALAM KEMASAN</div><div class="bw">Bakula Water</div><div class="bw2">QC · GUDANG · DISTRIBUSI</div></div>' +
+    app.innerHTML = '<div class="brand"><svg class="bemb" viewBox="-40 -104 80 202" aria-hidden="true"><defs><clipPath id="bembC"><path d="M-11 -80V-70C-11 -62 -34 -58 -34 -40V80Q-34 94 -20 94H20Q34 94 34 80V-40C34 -58 11 -62 11 -70V-80Z"/></clipPath></defs><path d="M-11 -80V-70C-11 -62 -34 -58 -34 -40V80Q-34 94 -20 94H20Q34 94 34 80V-40C34 -58 11 -62 11 -70V-80Z" fill="rgba(255,255,255,.07)"/><g clip-path="url(#bembC)"><path class="bgel" d="M-100 -30q10 -7 20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0V100H-100Z" fill="#4dabf7" opacity=".85"/></g><path d="M-11 -80V-70C-11 -62 -34 -58 -34 -40V80Q-34 94 -20 94H20Q34 94 34 80V-40C34 -58 11 -62 11 -70V-80Z" fill="none" stroke="#99e9f2" stroke-width="3"/><rect x="-15" y="-98" width="30" height="16" rx="3" fill="#1c7ed6" stroke="#99e9f2" stroke-width="2"/></svg><div class="eyebrow">BPAM BANJARBAKULA // AIR MINUM DALAM KEMASAN</div><div class="bw">Bakula Water</div><div class="bw2">QC · GUDANG · DISTRIBUSI</div></div>' +
       '<div class="card masuk" style="text-align:center"><h2>Masuk</h2><p class="muted">Masukkan PIN QC Anda</p>' +
       '<div class="pin" id="dots"></div><div class="pad" id="pad"></div><p class="muted" id="pesan" style="margin-top:14px"></p></div>' +
       '<p class="muted" style="text-align:center">PIN diberikan oleh koordinator QC AMDK.</p>';
@@ -157,7 +157,7 @@
     var jm = new Date().getHours(), sapa = jm < 11 ? "Selamat pagi" : jm < 15 ? "Selamat siang" : jm < 18 ? "Selamat sore" : "Selamat malam";
     app.innerHTML = '<section class="hero"><div class="eyebrow">QC BAKULA WATER // MUTU AIR AMDK · BPAM BANJARBAKULA</div>' +
       '<h2>' + sapa + ", " + esc(String(a.nama).split(",")[0]) + '</h2><p class="hsub">' + tglIndo(isoTgl(new Date())) + " · " + esc(a.jabatan || a.peran || "") + "</p>" +
-      '<div id="ringkas"></div></section><div id="infoAntrean">' + infoAntreanHtml() + "</div>" +
+      '<div id="ringkas"></div><svg class="ombak" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path class="o1" d="M0 30Q75 10 150 30T300 30T450 30T600 30T750 30T900 30T1050 30T1200 30T1350 30T1500 30V60H0Z"/><path class="o2" d="M0 36Q75 18 150 36T300 36T450 36T600 36T750 36T900 36T1050 36T1200 36T1350 36T1500 36V60H0Z"/></svg></section><div id="infoAntrean">' + infoAntreanHtml() + "</div>" +
       '<div id="ringkasTugas"></div><div class="sek">Menu kerja</div>' +
       '<div class="tiles">' +
       (pengawas() ? '<div class="note bl">Akun Pengawas: hanya melihat data dan laporan.</div>' : "") +
@@ -171,7 +171,7 @@
       '<button class="tile" data-act="terima"><span class="ic">📦</span><span><b>Penerimaan Bahan Kemasan</b><small>Preform, tutup, label, shrink wrap dari surat jalan vendor</small></span></button>' +
       '<button class="tile" data-act="baku"><span class="ic">📋</span><span><b>Baku Mutu</b><small>' + esc(k.produk || "Batas yang dipakai aplikasi") + "</small></span></button>" +
       "</div>" +
-      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.5.2</span></div>';
+      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.6</span></div>';
     kirimAntrean();
     if (window.Tugas) window.Tugas.ringkas($("#ringkasTugas"));
     muatRiwayat().then(function () { ringkas(); });

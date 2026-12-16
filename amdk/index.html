@@ -12,19 +12,44 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=15">
+<link rel="stylesheet" href="app.css?v=16">
 <script>try{var t=localStorage.getItem("qc_tema");document.documentElement.setAttribute("data-tema",t||(innerWidth>=1024?"gelap":"terang"))}catch(e){document.documentElement.setAttribute("data-tema","terang")}</script>
 </head><body>
+<div id="intro" class="intro" aria-hidden="true">
+  <div class="bi-grid"></div><div class="bi-glow"></div>
+  <svg class="bi-botol" viewBox="-60 -104 120 204">
+    <defs>
+      <clipPath id="biBody"><path d="M-11 -80V-70C-11 -62 -34 -58 -34 -40V80Q-34 94 -20 94H20Q34 94 34 80V-40C34 -58 11 -62 11 -70V-80Z"/></clipPath>
+      <linearGradient id="biAir" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#66d9e8"/><stop offset="1" stop-color="#1c7ed6"/></linearGradient>
+    </defs>
+    <path class="bi-bg" d="M-11 -80V-70C-11 -62 -34 -58 -34 -40V80Q-34 94 -20 94H20Q34 94 34 80V-40C34 -58 11 -62 11 -70V-80Z"/>
+    <g clip-path="url(#biBody)"><g class="bi-air"><path class="bi-gel" d="M-140 0q10 -7 20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0V200H-140Z" fill="url(#biAir)"/>
+      <circle class="bi-gl g1" cx="-16" cy="70" r="3"/><circle class="bi-gl g2" cx="8" cy="80" r="2.2"/><circle class="bi-gl g3" cx="20" cy="66" r="2.6"/><circle class="bi-gl g4" cx="-4" cy="88" r="1.8"/><circle class="bi-gl g5" cx="-24" cy="84" r="2"/></g></g>
+    <rect class="bi-label" x="-34" y="14" width="68" height="34"/><path class="bi-tetes" d="M0 20C-4 26 -8 30 -8 35a8 8 0 0 0 16 0C8 30 4 26 0 20z"/>
+    <path class="bi-garis" pathLength="1" d="M-11 -80V-70C-11 -62 -34 -58 -34 -40V80Q-34 94 -20 94H20Q34 94 34 80V-40C34 -58 11 -62 11 -70V-80Z"/>
+    <rect class="bi-tutup" x="-15" y="-98" width="30" height="16" rx="3"/>
+    <path class="bi-kilau" d="M-24 -30V60" />
+  </svg>
+  <div class="bi-kata"><span class="b1">Bakula</span><span class="b2">Water</span></div>
+  <div class="bi-sub">QC · GUDANG · DISTRIBUSI</div>
+  <div class="bi-cap"><svg viewBox="0 0 24 24"><circle class="bi-cc" pathLength="1" cx="12" cy="12" r="10"/><path class="bi-cv" pathLength="1" d="M7 12.5l3.2 3.2L17 9"/></svg><span>MUTU TERJAGA · <b id="biTgl"></b></span></div>
+  <div class="bi-foot">BPAM BANJARBAKULA · SPAM REGIONAL</div>
+</div>
+<script>(function(){var el=document.getElementById("intro");if(!el)return;
+try{if(sessionStorage.getItem("qc_intro")||matchMedia("(prefers-reduced-motion: reduce)").matches){el.remove();return;}sessionStorage.setItem("qc_intro","1");}catch(e){}
+var d=new Date();document.getElementById("biTgl").textContent=["MINGGU","SENIN","SELASA","RABU","KAMIS","JUMAT","SABTU"][d.getDay()]+" "+d.getDate()+" "+["JAN","FEB","MAR","APR","MEI","JUN","JUL","AGU","SEP","OKT","NOV","DES"][d.getMonth()];
+var b=document.body;b.classList.add("in-run");var t0=Date.now(),done=0,tutup=function(){if(done)return;done=1;setTimeout(function(){requestAnimationFrame(function(){el.classList.add("out");b.classList.add("in-buka");b.classList.remove("in-run");setTimeout(function(){el.remove();b.classList.remove("in-buka");},1000);});},Math.max(0,2900-(Date.now()-t0)));};
+el.addEventListener("click",function(){t0=0;tutup();});window.addEventListener("load",tutup);setTimeout(tutup,4500);})();</script>
 <header class="top">
   <img src="logo-bpam-light.png" alt="BPAM Banjarbakula" class="logo">
-  <div class="tt"><b><span class="wm">QC Bakula</span> <span class="wm2">WATER</span></b><small id="sub">Mutu air AMDK · BPAM Banjarbakula</small></div>
+  <div class="tt"><b><svg class="emb" viewBox="-40 -100 80 196" aria-hidden="true"><path d="M-11 -80V-70C-11 -62 -34 -58 -34 -40V80Q-34 94 -20 94H20Q34 94 34 80V-40C34 -58 11 -62 11 -70V-80Z" fill="rgba(255,255,255,.12)" stroke="#99e9f2" stroke-width="7"/><path d="M-31 -2q8 -7 16 0t16 0t16 0t14 0V80Q-31 92 -18 91H18Q31 92 31 80Z" fill="#4dabf7"/><rect x="-15" y="-98" width="30" height="18" rx="4" fill="#1c7ed6" stroke="#99e9f2" stroke-width="5"/></svg><span class="wm">QC Bakula</span> <span class="wm2">WATER</span></b><small id="sub">Mutu air AMDK · BPAM Banjarbakula</small></div>
   <button type="button" class="hb" id="tema" title="Mode gelap / terang" aria-label="Mode gelap / terang"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   <span class="net" id="net">●</span>
 </header>
 <main id="app"></main>
 <div class="ov" id="ov"></div><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=15"></script>
-<script src="gudang.js?v=15"></script>
-<script src="tugas.js?v=15"></script>
+<script src="app.js?v=16"></script>
+<script src="gudang.js?v=16"></script>
+<script src="tugas.js?v=16"></script>
 </body></html>
