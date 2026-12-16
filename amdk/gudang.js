@@ -67,6 +67,7 @@
       tile("opname", "📋", "Stok Opname", "Hitung fisik, selisih, berita acara") +
       tile("laporan", "🖨️", "Laporan", "Posisi stok, mutasi, penjualan & piutang") +
       tile("lacak", "🔍", "Lacak Batch (Penarikan)", "Batch dikirim ke mana saja") +
+      tile("register", "📒", "Register Dokumen", "Nomor tagihan, surat jalan, order, BAST, opname (SOP di Sheet)") +
       tile("master", "🗂️", "Barang, Harga & Pelanggan", "Daftar produk/bahan, tarif, pelanggan") +
       "</div>";
     muat().then(ringkas);
@@ -180,15 +181,20 @@
   }
   function pesananBaru() {
     app.innerHTML = kepala("Catat permintaan", "pesanan") +
-      '<label class="f">Pelanggan<select id="gPel"><option value="">— pilih —</option>' + pel().map(function (p) { return '<option value="' + esc(p["Kode"]) + '">' + esc(p["Nama"]) + "</option>"; }).join("") + "</select></label>" +
+      '<label class="f">Pelanggan<select id="gPel"><option value="">— pilih —</option><option value="__baru">+ Pelanggan baru (umum/toko/instansi)</option>' + pel().map(function (p) { return '<option value="' + esc(p["Kode"]) + '">' + esc(p["Nama"]) + "</option>"; }).join("") + "</select></label>" +
+      '<div id="gBaru" style="display:none" class="card"><label class="f">Nama pelanggan<input id="bN" placeholder="nama orang/toko/instansi"></label><div class="grid"><label class="f">No. HP<input id="bK" inputmode="tel"></label>' +
+      '<label class="f">Jenis<select id="bJ"><option>Umum</option><option>Toko / Agen</option><option>Instansi</option><option>Lainnya</option></select></label></div><label class="f">Alamat<input id="bA"></label><label class="f">NPWP (bila minta faktur pajak)<input id="bP" inputmode="numeric"></label></div>' +
       '<label class="f">Alamat kirim<input id="gAl" placeholder="kosongkan = alamat pelanggan"></label><div class="grid"><label class="f">Tanggal<input id="gTgl" type="date" value="' + hari() + '"></label><label class="f">Diminta tiba<input id="gTk" type="date"></label></div>' +
       '<div id="its">' + barisItem(produk(), 0) + '</div><button class="btn sec sm" id="tambahIt">+ Produk lain</button><p class="muted" id="gTaks" style="margin-top:8px"></p>' +
       '<label class="f">Catatan<textarea id="gCat" placeholder="no. surat permintaan/PO pelanggan, kontak"></textarea></label><div class="bar"><div class="in"><button class="btn" id="gSimpan">Simpan permintaan</button></div></div>';
     $("#tambahIt").onclick = function () { $("#its").insertAdjacentHTML("beforeend", barisItem(produk(), app.querySelectorAll(".it").length)); };
+    $("#gPel").onchange = function () { $("#gBaru").style.display = this.value === "__baru" ? "block" : "none"; };
     app.oninput = function () { var hj = bacaItem().reduce(function (t, x) { return t + Number(brg(x.kode)["Harga Satuan (Rp, belum PPN)"] || 0) * Number(x.qty); }, 0); $("#gTaks").textContent = hj ? "Perkiraan harga jual " + rp(hj) + " + PPN " + rp(ppnDari(hj)) : ""; };
     $("#gSimpan").onclick = function () {
-      var it = bacaItem(); if (!$("#gPel").value) return Q.toast("Pilih pelanggan"); if (!it.length) return Q.toast("Isi produk dan jumlah");
-      kirimLangsung({ aksi: "g_pesanan", data: { pelanggan: $("#gPel").value, alamat: $("#gAl").value, tanggal: $("#gTgl").value, tglKirim: $("#gTk").value, items: it, catatan: $("#gCat").value } },
+      var it = bacaItem(), pv = $("#gPel").value; if (!pv) return Q.toast("Pilih pelanggan"); if (!it.length) return Q.toast("Isi produk dan jumlah");
+      var baru = pv === "__baru" ? { nama: $("#bN").value.trim(), kontak: $("#bK").value.trim(), jenis: $("#bJ").value, alamat: $("#bA").value.trim(), npwp: $("#bP").value.trim() } : null;
+      if (baru && baru.nama.length < 3) return Q.toast("Isi nama pelanggan baru");
+      kirimLangsung({ aksi: "g_pesanan", data: { pelanggan: baru ? "" : pv, baru: baru, alamat: $("#gAl").value, tanggal: $("#gTgl").value, tglKirim: $("#gTk").value, items: it, catatan: $("#gCat").value } },
         function (j) { app.oninput = null; Q.toast("Permintaan " + j.no + " dicatat"); pesanan(); });
     };
   }
@@ -388,6 +394,26 @@
   }
   var LACAK = null;
 
+  // ---------- register dokumen ----------
+  var FR = "";
+  function register() {
+    var rs = (D.register || []).slice().reverse(), jenis = {}; rs.forEach(function (r) { jenis[r["Jenis Dokumen"]] = 1; });
+    var t = new Date(), awal = t.getFullYear() + "-" + ("0" + (t.getMonth() + 1)).slice(-2) + "-01";
+    app.innerHTML = kepala("📒 Register Dokumen") + '<div class="note bl">Nomor dibuat otomatis sesuai SOP penomoran di tab <b>Register_SOP</b> (Google Sheet) dan dicatat di tab <b>Register_Dokumen</b>. Format nomor diubah di Sheet, tidak perlu mengubah aplikasi.</div>' +
+      '<div class="opsi" style="flex-wrap:wrap"><button data-fr=""' + (FR ? "" : ' class="on"') + ">Semua</button>" + Object.keys(jenis).map(function (j) { return '<button data-fr="' + esc(j) + '"' + (FR === j ? ' class="on"' : "") + ">" + esc(j) + "</button>"; }).join("") + "</div>" +
+      '<div class="grid" style="margin-top:8px"><label class="f">Dari<input id="lD" type="date" value="' + awal + '"></label><label class="f">Sampai<input id="lS" type="date" value="' + hari() + '"></label></div><button class="btn sec sm" data-g="cetakReg">🖨️ Cetak register periode ini</button>' +
+      '<div style="margin-top:10px">' + (rs.filter(function (r) { return !FR || r["Jenis Dokumen"] === FR; }).map(function (r) {
+        return '<div class="item"><div class="row" style="justify-content:space-between"><b style="font-size:14px">' + esc(r["Nomor"]) + '</b><span class="pill">' + esc(r["Jenis Dokumen"]) + '</span></div><small class="muted">' + Q.tglIndo(r["Tanggal"]) + (r["Pihak"] ? " · " + esc(r["Pihak"]) : "") + (r["Nilai (Rp)"] ? " · " + rp(r["Nilai (Rp)"]) : "") + (r["Rujukan"] ? " · " + esc(r["Rujukan"]) : "") + " · " + esc(r["Dibuat Oleh"]) + "</small></div>";
+      }).join("") || '<p class="muted">Belum ada nomor yang terbit.</p>') + "</div>";
+  }
+  function cetakReg() {
+    var p = periode(), rs = (D.register || []).filter(function (r) { return dalam(r["Tanggal"], p) && (!FR || r["Jenis Dokumen"] === FR); });
+    cetak("Register dokumen AMDK " + p.d + " sd " + p.s, kop() + "<h1>REGISTER DOKUMEN AMDK BAKULA WATER</h1><p class='ctr'>" + (FR ? esc(FR) + " · " : "") + "Periode " + tglPanjang(p.d) + " s.d. " + tglPanjang(p.s) + "</p>" +
+      '<table class="t"><thead><tr><th>No</th><th>Nomor Dokumen</th><th>Jenis</th><th>Tanggal</th><th>Pihak</th><th>Nilai (Rp)</th><th>Rujukan</th><th>Dibuat</th></tr></thead><tbody>' +
+      rs.map(function (r, i) { return "<tr><td class='c'>" + (i + 1) + "</td><td>" + esc(r["Nomor"]) + "</td><td>" + esc(r["Jenis Dokumen"]) + "</td><td class='c'>" + Q.tglIndo(r["Tanggal"]) + "</td><td>" + esc(r["Pihak"]) + "</td><td class='r'>" + (r["Nilai (Rp)"] ? angka(r["Nilai (Rp)"]) : "") + "</td><td>" + esc(r["Rujukan"]) + "</td><td>" + esc(r["Dibuat Oleh"]) + "</td></tr>"; }).join("") +
+      "</tbody></table>" + '<div class="ttd1">' + ttd(esc(D.konfig.jabSJ), D.konfig.namaSJ, D.konfig.nipSJ, (D.konfig.kota || "Banjarbaru") + ", " + tglPanjang(hari())) + "</div>");
+  }
+
   // ---------- daftar barang & pelanggan ----------
   function master() {
     var ed = boleh("master");
@@ -545,11 +571,12 @@
   document.addEventListener("click", function (e) {
     var fs = e.target.closest("[data-fs]"); if (fs) { FS.j = fs.getAttribute("data-fs"); return stok(); }
     var fj = e.target.closest("[data-fsj]"); if (fj) { FSJ = fj.getAttribute("data-fsj"); return sj(); }
+    var fr = e.target.closest("[data-fr]"); if (fr) { FR = fr.getAttribute("data-fr"); return register(); }
     var t = e.target.closest("[data-g]"); if (!t) return;
     var g = t.getAttribute("data-g"), no = t.getAttribute("data-no"), k = t.getAttribute("data-k");
     if (!D && g !== "home") return Q.toast(GALAT || (navigator.onLine ? "Data gudang sedang dimuat, coba lagi sebentar." : "Data gudang belum termuat. Butuh sinyal."), 5000);
     var layar = { home: home, stok: stok, produksi: produksi, mutasi: mutasi, pesanan: pesanan, pesananBaru: pesananBaru, sj: sj, tagihan: tagihan, tagihanBaru: tagihanBaru,
-      nonjual: nonjual, nonjualBaru: nonjualBaru, opname: opname, opnameBaru: opnameBaru, laporan: laporan, lacak: lacak, master: master };
+      nonjual: nonjual, nonjualBaru: nonjualBaru, opname: opname, opnameBaru: opnameBaru, laporan: laporan, lacak: lacak, master: master, register: register };
     if (layar[g]) { app.oninput = null; Q.tutupSheet(); layar[g](); window.scrollTo(0, 0); return; }
     switch (g) {
       case "kartu": kartu(k); window.scrollTo(0, 0); break;
@@ -573,6 +600,7 @@
       case "lapMutasi": lapMutasi(); break;
       case "lapJual": lapJual(); break;
       case "lapNJ": lapNJ(); break;
+      case "cetakReg": cetakReg(); break;
     }
   });
   window.Gudang = { buka: function () { home(); muat(true).then(function () { if ($("#gRing")) ringkas(); }); } };

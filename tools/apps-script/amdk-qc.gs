@@ -418,9 +418,7 @@ function gIsiAwal(ss, k, sh) {
       ['BHN-LBL330', 'Label AMDK Bakula 330 mL', 'Bahan', 'Pcs', '', 0, 0, true],
       ['BHN-SHR330', 'Shrink wrap polos Bakula 330 mL', 'Bahan', 'Roll', '', 0, 0, true]],
     pel: [
-      ['PLG-001', 'PTAM Intan Banjar', 'Instansi / BUMD', '', '', '', 30, true],
-      ['PLG-002', 'PTAM Berkah Banua', 'Instansi / BUMD', '', '', '', 30, true],
-      ['PLG-003', 'Penjualan langsung (umum)', 'Umum', 'Jl. Pinus II, Banjarbaru', '', '', 0, true]],
+      ['PLG-001', 'Pelanggan umum (eceran)', 'Umum', 'Jl. Pinus II, Banjarbaru', '', '', 0, true]],
     kf: [
       ['PPN_TARIF', 12, 'Tarif PPN (%) — PMK 131/2024: PPN 12% x DPP nilai lain. Isi 0 bila tidak memungut PPN.'],
       ['DPP_NILAI_LAIN', '11/12', 'DPP nilai lain untuk barang tidak mewah (PMK 131/2024 Ps 3; PMK 11/2025) — efektif 11% dari harga jual.'],
@@ -460,11 +458,53 @@ function gUbah(ss, k, kolKunci, nilai, ubah) {
 }
 function gKonfig(ss) { var o = {}; gRows(ss, 'kf').forEach(function (r) { o[r['Kunci']] = r['Nilai']; }); return o; }
 function gAda(ss, k, id) { if (!id) return false; return gRows(ss, k, 2000).some(function (r) { return r['ID'] === id; }); }
-function gNomor(ss, k, kode, tgl) {
+function regBaca(ss, maks) {
+  var sh = regSh(ss, 'dok'), H = REG.dok[1], last = sh.getLastRow(), tz = ss.getSpreadsheetTimeZone() || 'Asia/Makassar'; regSh(ss, 'sop');
+  if (last < 2) return [];
+  var m = Math.max(2, last - maks + 1);
+  return sh.getRange(m, 1, last - m + 1, H.length).getValues().map(function (r) { var o = {}; H.forEach(function (c, i) { var x = r[i]; o[c] = x instanceof Date ? Utilities.formatDate(x, tz, c === 'Waktu' ? 'yyyy-MM-dd HH:mm' : 'yyyy-MM-dd') : x; }); return o; });
+}
+// ---------- Register nomor dokumen (SOP di tab Register_SOP, log di tab Register_Dokumen) ----------
+var REG = {
+  sop: ['Register_SOP', ['Jenis Dokumen', 'Kode', 'Format Nomor', 'Urut Ulang Tiap', 'Keterangan']],
+  dok: ['Register_Dokumen', ['Nomor', 'Urut', 'Jenis Dokumen', 'Tanggal', 'Pihak', 'Nilai (Rp)', 'Rujukan', 'Dibuat Oleh', 'Waktu', 'Status']]
+};
+var REG_AWAL = [
+  ['Permintaan', 'PSN', '{n}/PSN/AMDK-BPAMB/{bln}/{Y}', 'Tahun', 'Order/permintaan AMDK dari pelanggan'],
+  ['Surat Jalan', 'SJ', '{n}/SJ/AMDK-BPAMB/{bln}/{Y}', 'Tahun', 'Surat jalan barang keluar'],
+  ['Tagihan', 'INV', '{n}/INV/AMDK-BPAMB/{bln}/{Y}', 'Tahun', 'Tagihan (invoice) penjualan AMDK'],
+  ['BAST Non-Penjualan', 'BAST', '{n}/BAST/AMDK-BPAMB/{bln}/{Y}', 'Tahun', 'Serah terima AMDK tanpa penjualan (promosi, rapat, bantuan)'],
+  ['Stok Opname', 'SO', '{n}/SO/AMDK-BPAMB/{bln}/{Y}', 'Tahun', 'Berita acara stok opname']
+];
+function regSh(ss, k) {
+  var d = REG[k], sh = ss.getSheetByName(d[0]);
+  if (!sh) {
+    sh = ss.insertSheet(d[0]); sh.getRange(1, 1, 1, d[1].length).setValues([d[1]]).setFontWeight('bold').setFontColor('#ffffff').setBackground('#0b3a63').setWrap(true); sh.setFrozenRows(1);
+    if (k === 'sop') {
+      sh.getRange(2, 1, REG_AWAL.length, 5).setValues(REG_AWAL);
+      sh.getRange(REG_AWAL.length + 3, 1, 4, 1).setValues([['Petunjuk SOP penomoran:'], ['{n} = nomor urut 3 digit; {Y} = tahun; {bln} = bulan romawi; {mm} = bulan 2 digit; {kode} = kolom Kode.'],
+        ['Urut Ulang Tiap: Tahun atau Bulan. Ubah Format Nomor di sini bila SOP/kode klasifikasi berubah — berlaku untuk nomor berikutnya, nomor lama tidak berubah.'], ['Nomor dibuat otomatis oleh aplikasi dan dicatat di tab Register_Dokumen; jangan mengetik/menghapus nomor di register secara manual.']]);
+      sh.setColumnWidth(1, 170); sh.setColumnWidth(3, 300); sh.setColumnWidth(5, 380);
+    } else { sh.getRange('A:A').setNumberFormat('@'); sh.setColumnWidth(1, 240); }
+  }
+  return sh;
+}
+function gNomor(ss, k, jenis, tgl, info) {
+  var sop = regSh(ss, 'sop'), sv = sop.getRange(2, 1, Math.max(sop.getLastRow() - 1, 1), 4).getValues().filter(function (r) { return r[0] === jenis; })[0];
+  if (!sv) { sv = REG_AWAL.filter(function (r) { return r[0] === jenis; })[0]; }
   var d = tgl ? new Date(tgl + 'T00:00:00') : new Date(), R = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
-  var akhir = '/' + kode + '/' + R[d.getMonth()] + '/' + d.getFullYear(), n = 0;
-  gRows(ss, k).forEach(function (r) { var s = String(r['No']); if (s.slice(-akhir.length) === akhir) n = Math.max(n, parseInt(s, 10) || 0); });
-  return ('00' + (n + 1)).slice(-3) + akhir;
+  var Y = String(d.getFullYear()), mm = ('0' + (d.getMonth() + 1)).slice(-2), perBulan = /bulan/i.test(String(sv[3]));
+  var sh = regSh(ss, 'dok'), last = sh.getLastRow(), n = 0, tz = ss.getSpreadsheetTimeZone() || 'Asia/Makassar';
+  if (last > 1) sh.getRange(2, 1, last - 1, 4).getValues().forEach(function (r) {
+    if (r[2] !== jenis) return;
+    var t = r[3] instanceof Date ? Utilities.formatDate(r[3], tz, 'yyyy-MM-dd') : String(r[3]);
+    if (t.slice(0, 4) === Y && (!perBulan || t.slice(5, 7) === mm)) n = Math.max(n, Number(r[1]) || 0);
+  });
+  var urut = n + 1, no = String(sv[2] || '{n}/' + sv[1] + '/{Y}').replace(/\{n\}/g, ('00' + urut).slice(-3)).replace(/\{Y\}/g, Y)
+    .replace(/\{bln\}/g, R[d.getMonth()]).replace(/\{mm\}/g, mm).replace(/\{kode\}/g, String(sv[1] || ''));
+  info = info || {};
+  sh.appendRow([no, urut, jenis, tgl || gHari(), gTeks(info.pihak, 160), info.nilai || '', gTeks(info.rujukan, 200), info.oleh || '', new Date(), 'Terbit']);
+  return no;
 }
 function gTeks(x, n) { return String(x == null ? '' : x).trim().slice(0, n || 200); }
 function gTgl(s) { s = String(s || ''); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; }
@@ -559,7 +599,7 @@ function gData(ss) {
   var k = gKonfig(ss);
   return { ok: true, barang: gRows(ss, 'barang'), pelanggan: gRows(ss, 'pel'), stok: gStok(ss), mutasi: gRows(ss, 'mut', 400),
     pesanan: gRows(ss, 'pes', 300), sj: gRows(ss, 'sj', 300), tagihan: gRows(ss, 'tag', 300), opname: gRows(ss, 'opn', 400),
-    nonjual: gRows(ss, 'nj', 300),
+    nonjual: gRows(ss, 'nj', 300), register: regBaca(ss, 400),
     konfig: { ppn: Number(k.PPN_TARIF || 0), dppNL: String(k.DPP_NILAI_LAIN || '11/12'), dasarTarif: k.DASAR_TARIF || '', wajibRilis: !/^tidak/i.test(String(k.WAJIB_RILIS_QC || 'Ya')),
       jabSJ: k.JABATAN_TTD_SJ || 'Admin Produksi', namaSJ: k.NAMA_TTD_SJ || '', nipSJ: k.NIP_TTD_SJ || '',
       jabTag: k.JABATAN_TTD_TAGIHAN || 'Kepala Sub Bagian Tata Usaha', namaTag: k.NAMA_TTD_TAGIHAN || '', nipTag: k.NIP_TTD_TAGIHAN || '',
@@ -632,10 +672,20 @@ function gRingkas(items) { return items.map(function (x) { return x.nama.replace
 function gPesanan(ss, p, d, akun) {
   if (!gBoleh(akun, 'pesanan')) return gTolak('mencatat permintaan');
   if (gAda(ss, 'pes', p.id)) return { ok: true, dobel: true };
-  var pl = gRows(ss, 'pel').filter(function (x) { return x['Kode'] === d.pelanggan; })[0]; if (!pl) return { ok: false, err: 'Pelanggan belum dipilih' };
+  var pls = gRows(ss, 'pel'), pl = pls.filter(function (x) { return x['Kode'] === d.pelanggan; })[0];
+  if (!pl && d.baru && gTeks(d.baru.nama)) {   // pelanggan umum baru dicatat langsung saat order
+    var nm = gTeks(d.baru.nama, 100), ada = pls.filter(function (x) { return String(x['Nama']).toLowerCase() === nm.toLowerCase(); })[0];
+    if (ada) pl = ada;
+    else {
+      var mx = 0; pls.forEach(function (x) { var m = String(x['Kode']).match(/^PLG-(\d+)$/); if (m) mx = Math.max(mx, Number(m[1])); });
+      pl = { 'Kode': 'PLG-' + ('00' + (mx + 1)).slice(-3), 'Nama': nm, 'Jenis': gTeks(d.baru.jenis, 40) || 'Umum', 'Alamat': gTeks(d.baru.alamat, 200), 'Kontak': gTeks(d.baru.kontak, 60), 'NPWP': gTeks(d.baru.npwp, 30), 'Termin (hari)': 0, 'Aktif': true };
+      gTambah(ss, 'pel', pl);
+    }
+  }
+  if (!pl) return { ok: false, err: 'Pelanggan belum dipilih' };
   var r = gItemPesanan(ss, (d.items || []).filter(function (x) { return x && x.kode && x.qty; })); if (r.err) return { ok: false, err: r.err };
   if (!r.items.length) return { ok: false, err: 'Isi minimal satu produk' };
-  var tgl = gTgl(d.tanggal) || gHari(), no = gNomor(ss, 'pes', 'PSN/AMDK', tgl);
+  var tgl = gTgl(d.tanggal) || gHari(), no = gNomor(ss, 'pes', 'Permintaan', tgl, { pihak: pl['Nama'], rujukan: gRingkas(r.items), oleh: akun.nama });
   gTambah(ss, 'pes', { 'No': no, 'Waktu': new Date(), 'Tanggal': tgl, 'Pelanggan': pl['Kode'] + ' · ' + pl['Nama'], 'Alamat Kirim': gTeks(d.alamat, 200) || pl['Alamat'],
     'Rincian': JSON.stringify(r.items), 'Ringkas': gRingkas(r.items), 'Tgl Kirim Diminta': gTgl(d.tglKirim), 'Status': 'Baru', 'Catatan': gTeks(d.catatan, 300), 'Dicatat Oleh': akun.nama, 'ID': p.id });
   return { ok: true, no: no };
@@ -661,7 +711,7 @@ function gSJ(ss, p, d, akun) {
     if (al.kurang > 0) return { ok: false, err: 'Stok ' + (wajib ? 'lulus rilis QC ' : '') + items[i].nama + ' kurang ' + al.kurang + ' ' + items[i].satuan };
     al.out.forEach(function (x) { out.push({ kode: items[i].kode, nama: items[i].nama, satuan: items[i].satuan, batch: x.batch, exp: x.exp, qty: x.qty }); });
   }
-  var tgl = gTgl(d.tanggal) || gHari(), no = gNomor(ss, 'sj', 'SJ/AMDK', tgl);
+  var tgl = gTgl(d.tanggal) || gHari(), no = gNomor(ss, 'sj', 'Surat Jalan', tgl, { pihak: String(ps['Pelanggan']).split(' · ').pop(), rujukan: ps['No'], oleh: akun.nama });
   out.forEach(function (x, n) {
     gTambah(ss, 'mut', { 'ID': p.id + '-' + (n + 1), 'Waktu': new Date(), 'Tanggal': tgl, 'Jenis': 'Keluar Distribusi', 'Kode Barang': x.kode, 'Nama Barang': x.nama, 'Batch / Lot': x.batch,
       'Kedaluwarsa': x.exp, 'Masuk': '', 'Keluar': x.qty, 'Satuan': x.satuan, 'No. Dokumen': no, 'Pihak': ps['Pelanggan'], 'Catatan': 'Permintaan ' + ps['No'], 'Oleh': akun.nama });
@@ -700,7 +750,7 @@ function gTagihan(ss, p, d, akun) {
   var dppNL = tarif ? Math.round(dpp * fn / fd) : 0, ppn = Math.round(dppNL * tarif / 100), tgl = gTgl(d.tanggal) || gHari();
   var plk = String(pel).split(' · ')[0], pl = gRows(ss, 'pel').filter(function (x) { return x['Kode'] === plk; })[0], termin = Number((pl || {})['Termin (hari)'] || 0);
   var jt = new Date(tgl + 'T00:00:00'); jt.setDate(jt.getDate() + termin);
-  var no = gNomor(ss, 'tag', 'INV/AMDK', tgl);
+  var no = gNomor(ss, 'tag', 'Tagihan', tgl, { pihak: String(pel).split(' · ').pop(), nilai: dpp + ppn, rujukan: nos.join(', '), oleh: akun.nama });
   gTambah(ss, 'tag', { 'No': no, 'Waktu': new Date(), 'Tanggal': tgl, 'Jatuh Tempo': Utilities.formatDate(jt, 'Asia/Makassar', 'yyyy-MM-dd'), 'Pelanggan': pel, 'No. Surat Jalan': nos.join(', '),
     'Rincian': JSON.stringify({ baris: baris, tarif: tarif, dppNL: fn + '/' + fd }), 'Harga Jual': dpp, 'DPP Nilai Lain': dppNL, 'PPN': ppn, 'Total': dpp + ppn, 'Dibayar': 0, 'Status': 'Belum Dibayar', 'Catatan': gTeks(d.catatan, 300), 'Dibuat Oleh': akun.nama, 'ID': p.id });
   sjs.forEach(function (s) { gUbah(ss, 'pes', 'No', s['No. Pesanan'], { 'Status': 'Ditagih' }); });
@@ -721,7 +771,7 @@ function gOpname(ss, p, d, akun) {
   if (gAda(ss, 'opn', p.id + '-1')) return { ok: true, dobel: true };
   var items = (d.items || []).filter(function (x) { return x && x.kode && x.fisik !== '' && x.fisik != null && isFinite(Number(x.fisik)) && Number(x.fisik) >= 0; });
   if (!items.length) return { ok: false, err: 'Isi minimal satu hasil hitung fisik' };
-  var stok = gStok(ss), tgl = gTgl(d.tanggal) || gHari(), no = gNomor(ss, 'opn', 'SO/AMDK', tgl);
+  var stok = gStok(ss), tgl = gTgl(d.tanggal) || gHari(), no = gNomor(ss, 'opn', 'Stok Opname', tgl, { rujukan: items.length + ' baris', oleh: akun.nama });
   items.forEach(function (it, n) {
     var sx = stok.filter(function (x) { return x.kode === it.kode && x.batch === String(it.batch || ''); })[0], sis = sx ? sx.saldo : 0, b = gBarang(ss, it.kode) || {};
     gTambah(ss, 'opn', { 'No': no, 'Waktu': new Date(), 'Tanggal': tgl, 'Kode Barang': it.kode, 'Nama Barang': b['Nama'] || it.kode, 'Batch / Lot': String(it.batch || ''), 'Stok Sistem': sis,
@@ -773,7 +823,7 @@ function gNonJual(ss, p, d, akun) {
   if (gTeks(d.catatan).length < 5) return { ok: false, err: 'Dasar pengeluaran wajib diisi (nomor nota dinas/undangan/surat permohonan)' };
   var r = gItemPesanan(ss, (d.items || []).filter(function (x) { return x && x.kode && x.qty; })); if (r.err) return { ok: false, err: r.err };
   if (!r.items.length) return { ok: false, err: 'Isi minimal satu produk' };
-  var tgl = gTgl(d.tanggal) || gHari(), no = gNomor(ss, 'nj', 'BAST/AMDK', tgl);
+  var tgl = gTgl(d.tanggal) || gHari(), no = gNomor(ss, 'nj', 'BAST Non-Penjualan', tgl, { pihak: gTeks(d.penerima, 100), rujukan: d.keperluan, oleh: akun.nama });
   gTambah(ss, 'nj', { 'No': no, 'Waktu': new Date(), 'Tanggal': tgl, 'Keperluan': d.keperluan, 'Penerima': gTeks(d.penerima, 100), 'Instansi / Lokasi': gTeks(d.instansi, 160),
     'Rincian': JSON.stringify(r.items), 'Ringkas': gRingkas(r.items), 'Status': 'Diajukan', 'Diajukan Oleh': akun.nama, 'Catatan': gTeks(d.catatan, 300), 'ID': p.id });
   return { ok: true, no: no };
