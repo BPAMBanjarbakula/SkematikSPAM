@@ -217,7 +217,7 @@
       '<div id="ringkasTugas"></div><div class="sek">Menu kerja</div>' +
       '<div class="tiles">' + (pengawas() ? '<div class="note bl">Akun Pengawas: hanya melihat data dan laporan.</div>' : "") + menuPeran(k).utama + "</div>" +
       (menuPeran(k).lain ? '<details class="lain"><summary>Menu lainnya</summary><div class="tiles kecil">' + menuPeran(k).lain + "</div></details>" : "") +
-      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.7</span></div>';
+      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.7.1</span></div>';
     kirimAntrean();
     if (window.Tugas) window.Tugas.ringkas($("#ringkasTugas"));
     if (window.Gudang && app.querySelector('[data-act="gd"]') && navigator.onLine) window.Gudang.muat();   // siapkan data agar menu gudang langsung terbuka
@@ -711,20 +711,39 @@
   net();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
   // ---------- tombol/gestur kembali HP: kembali ke layar sebelumnya, bukan keluar aplikasi ----------
+  // Catatan: riwayat TIDAK ditambah (pushState) selama gestur kembali masih berjalan, karena di
+  // Safari iPhone & sebagian Android hal itu membuat layar macet/tidak bisa disentuh.
   (function () {
-    function pasang() { try { if (!history.state || !history.state.qc) history.pushState({ qc: 1 }, ""); } catch (e) {} }
+    var sibuk = 0, tP = 0, siapKeluar = 0, CAD = 3;   // CAD = cadangan langkah kembali
+    function pasang() { if (sibuk) return; try { var n = history.state && history.state.qc ? history.state.n || 1 : 0; while (n < CAD) { n++; history.pushState({ qc: 1, n: n }, ""); } } catch (e) {} }
+    function pasangNanti(ms) { clearTimeout(tP); tP = setTimeout(function () { sibuk = 0; pasang(); }, ms || 400); }
+    function bersih() {   // lepas lapisan yang bisa tertinggal & menutupi layar
+      var sh = $("#sheet"), ov = $("#ov"), c = $("#cetak"), it = document.getElementById("intro");
+      if (!sh.classList.contains("on")) ov.classList.remove("on");
+      if (!c || !c.classList.contains("on")) document.body.classList.remove("mode-cetak");
+      document.body.classList.remove("in-run", "in-buka"); if (it) it.remove();
+      document.body.style.overflow = ""; document.documentElement.style.overflow = "";
+    }
     window.addEventListener("popstate", function () {
-      var c = $("#cetak"), b;
-      if ($("#sheet").classList.contains("on")) { tutupSheet(); return pasang(); }
-      if (c && c.classList.contains("on")) { var t = $("#cT"); t ? t.click() : c.classList.remove("on"); return pasang(); }
-      if ((b = app.querySelector(".back"))) { b.click(); window.scrollTo(0, 0); return pasang(); }
-      if (akun() && !app.querySelector(".hero")) { beranda(); return pasang(); }
-      // di beranda / layar PIN: tidak dipasang lagi, jadi kembali sekali lagi = keluar aplikasi
-      toast("Geser/tekan kembali sekali lagi untuk keluar");
+      sibuk = 1;
+      setTimeout(function () {
+        var c = $("#cetak"), b, kembali = true;
+        try {
+          if ($("#sheet").classList.contains("on")) tutupSheet();
+          else if (c && c.classList.contains("on")) { var t = $("#cT"); t ? t.click() : c.classList.remove("on"); }
+          else if ((b = app.querySelector(".back"))) { b.click(); window.scrollTo(0, 0); }
+          else if (akun() && !app.querySelector(".hero")) beranda();
+          else if (Date.now() - siapKeluar < 2500) { kembali = false; var n = history.state && history.state.qc ? history.state.n || 0 : 0; sibuk = 0; history.go(-(n + 1)); return; }
+          else { siapKeluar = Date.now(); toast("Geser/tekan kembali sekali lagi untuk keluar"); }   // beranda/PIN: kembali lagi = keluar
+        } catch (e) { kembali = true; try { beranda(); } catch (x) {} }
+        bersih();
+        if (kembali) pasangNanti(450); else sibuk = 0;
+      }, 30);
     });
-    new MutationObserver(pasang).observe(app, { childList: true });
-    var so = new MutationObserver(function () { if ($("#sheet").classList.contains("on")) pasang(); });
-    so.observe($("#sheet"), { attributes: true, attributeFilter: ["class"] });
+    new MutationObserver(function () { if (!sibuk) pasangNanti(250); }).observe(app, { childList: true });
+    new MutationObserver(function () { if ($("#sheet").classList.contains("on") && !sibuk) pasangNanti(200); }).observe($("#sheet"), { attributes: true, attributeFilter: ["class"] });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) { bersih(); sibuk = 0; pasangNanti(300); } });
+    document.addEventListener("touchstart", function () { if (!$("#sheet").classList.contains("on") && $("#ov").classList.contains("on")) $("#ov").classList.remove("on"); }, { passive: true });
     pasang();
   })();
   if (akun()) { beranda(); segarkanAkun(); } else layarMasuk();
