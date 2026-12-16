@@ -41,7 +41,12 @@
   function sheet(html) { $("#sheet").innerHTML = '<div class="in">' + html + "</div>"; $("#sheet").classList.add("on"); $("#ov").classList.add("on"); }
   function tutupSheet() { $("#sheet").classList.remove("on"); $("#ov").classList.remove("on"); }
   $("#ov").onclick = tutupSheet;
-  function net() { var on = navigator.onLine, e = $("#net"); e.textContent = on ? "● Online" : "● Offline"; e.classList.toggle("off", !on); }
+  function net() { var on = navigator.onLine, e = $("#net"), d = new Date(), j = ("0" + d.getHours()).slice(-2) + "." + ("0" + d.getMinutes()).slice(-2);
+    e.innerHTML = on ? '<i></i>LIVE <span class="jam">' + j + "</span>" : "<i></i>OFFLINE"; e.classList.toggle("off", !on); }
+  setInterval(net, 20000);
+  (function () { var b = $("#tema"); if (!b) return; var ic = function () { var g = document.documentElement.getAttribute("data-tema") === "gelap";
+      b.innerHTML = g ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'; };
+    ic(); b.onclick = function () { var t = document.documentElement.getAttribute("data-tema") === "gelap" ? "terang" : "gelap"; document.documentElement.setAttribute("data-tema", t); try { localStorage.setItem("qc_tema", t); } catch (e) {} ic(); }; })();
   window.addEventListener("online", function () { net(); kirimAntrean(); });
   window.addEventListener("offline", net);
 
@@ -92,7 +97,8 @@
   function layarMasuk() {
     $("#sub").textContent = "Mutu air AMDK · BPAM Banjarbakula";
     var pin = "";
-    app.innerHTML = '<div class="card" style="text-align:center"><h2>Masuk</h2><p class="muted">Masukkan PIN QC Anda</p>' +
+    app.innerHTML = '<div class="brand"><div class="eyebrow">BPAM BANJARBAKULA // AIR MINUM DALAM KEMASAN</div><div class="bw">Bakula Water</div><div class="bw2">QC · GUDANG · DISTRIBUSI</div></div>' +
+      '<div class="card masuk" style="text-align:center"><h2>Masuk</h2><p class="muted">Masukkan PIN QC Anda</p>' +
       '<div class="pin" id="dots"></div><div class="pad" id="pad"></div><p class="muted" id="pesan" style="margin-top:14px"></p></div>' +
       '<p class="muted" style="text-align:center">PIN diberikan oleh koordinator QC AMDK.</p>';
     $("#pad").innerHTML = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "OK"].map(function (t) { return "<button>" + t + "</button>"; }).join("");
@@ -140,8 +146,11 @@
     var a = akun(); if (!a) return layarMasuk();
     $("#sub").textContent = a.nama + " · " + (a.jabatan || a.peran);
     var k = kf();
-    app.innerHTML = '<h2>QC Mutu Air AMDK</h2><div id="infoAntrean">' + infoAntreanHtml() + "</div>" +
-      '<div id="ringkas"></div><div id="ringkasTugas"></div>' +
+    var jm = new Date().getHours(), sapa = jm < 11 ? "Selamat pagi" : jm < 15 ? "Selamat siang" : jm < 18 ? "Selamat sore" : "Selamat malam";
+    app.innerHTML = '<section class="hero"><div class="eyebrow">QC BAKULA WATER // MUTU AIR AMDK · BPAM BANJARBAKULA</div>' +
+      '<h2>' + sapa + ", " + esc(String(a.nama).split(",")[0]) + '</h2><p class="hsub">' + tglIndo(isoTgl(new Date())) + " · " + esc(a.jabatan || a.peran || "") + "</p>" +
+      '<div id="ringkas"></div></section><div id="infoAntrean">' + infoAntreanHtml() + "</div>" +
+      '<div id="ringkasTugas"></div><div class="sek">Menu kerja</div>' +
       '<div class="tiles">' +
       (pengawas() ? '<div class="note bl">Akun Pengawas: hanya melihat data dan laporan.</div>' : "") +
       (bolehPantau() ? '<button class="tile" data-act="pantau"><span class="ic">📡</span><span><b>Pantau Petugas</b><small>Aktivitas admin, analis lab/QC & operator hari ini, yang butuh tindakan</small></span></button>' : "") +
@@ -627,6 +636,8 @@
   }
   (function () {
     var n = document.createElement("nav"); n.id = "navb"; n.setAttribute("aria-label", "Menu utama"); document.body.appendChild(n);
+    document.addEventListener("click", function (e) { var b = e.target.closest("[data-act]"); if (!b || n.contains(b)) return;
+      var x = b.getAttribute("data-act"); if (n.querySelector('[data-act="' + x + '"]') && !/^(gantiPin|keluar)$/.test(x)) navGambar(x); });
     n.addEventListener("click", function (e) { var b = e.target.closest("[data-act]"); if (b && !/^(gantiPin|keluar)$/.test(b.getAttribute("data-act"))) navGambar(b.getAttribute("data-act")); });
     new MutationObserver(function () { n.classList.toggle("sembunyi", !!app.querySelector(".bar") || !akun()); n.classList.toggle("anon", !akun()); if (!akun() && n.innerHTML) { n.innerHTML = ""; document.body.classList.remove("pnav"); } if (!n.innerHTML && akun()) navGambar("beranda"); }).observe(app, { childList: true });
   })();

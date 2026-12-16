@@ -10,11 +10,15 @@
 <meta name="apple-mobile-web-app-title" content="QC Bakula">
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="app.css?v=13">
+<script>try{var t=localStorage.getItem("qc_tema");document.documentElement.setAttribute("data-tema",t||(innerWidth>=1024?"gelap":"terang"))}catch(e){document.documentElement.setAttribute("data-tema","terang")}</script>
 </head><body>
 <header class="top">
   <img src="logo-bpam-light.png" alt="BPAM Banjarbakula" class="logo">
-  <div class="tt"><b>QC BAKULA WATER</b><small id="sub">Mutu air AMDK · BPAM Banjarbakula</small></div>
+  <div class="tt"><b><span class="wm">QC Bakula</span> <span class="wm2">WATER</span></b><small id="sub">Mutu air AMDK · BPAM Banjarbakula</small></div>
+  <button type="button" class="hb" id="tema" title="Mode gelap / terang" aria-label="Mode gelap / terang"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   <span class="net" id="net">●</span>
 </header>
 <main id="app"></main>
