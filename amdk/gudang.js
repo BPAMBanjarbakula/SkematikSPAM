@@ -62,7 +62,7 @@
       (boleh("material") || boleh("produksi") ? tile("mutasi", "🔁", "Bahan Baku Masuk / Keluar", "Pakai bahan produksi, rusak, retur ke pemasok") : "") +
       tile("pesanan", "🧾", "Permintaan AMDK", "Permintaan pelanggan & persetujuan") +
       tile("sj", "🚚", "Surat Jalan", "Keluar ke pelanggan (FEFO) · masuk dari vendor") +
-      tile("tagihan", "💳", "Tagihan & Pembayaran", "Tagihan PPN, piutang, pembayaran") +
+      tile("tagihan", "💳", "Tagihan / Kwitansi & Pembayaran", "Kwitansi PDF otomatis, piutang, pembayaran") +
       tile("nonjual", "🎁", "Pengeluaran Non-Penjualan", "Promosi, rapat dinas, bantuan, sampel uji") +
       tile("opname", "📋", "Stok Opname", "Hitung fisik, selisih, berita acara") +
       tile("laporan", "🖨️", "Laporan", "Posisi stok, mutasi, penjualan & piutang") +
@@ -288,7 +288,7 @@
       if (!pil.length) return Q.toast("Pilih surat jalan");
       if (pil.some(function (c) { return c.getAttribute("data-p") !== pil[0].getAttribute("data-p"); })) return Q.toast("Satu tagihan hanya untuk satu pelanggan");
       kirimLangsung({ aksi: "g_tagihan", data: { sj: pil.map(function (c) { return c.value; }), tanggal: $("#gTgl").value, catatan: $("#gCat").value } },
-        function (j) { app.oninput = null; Q.toast("Tagihan " + j.no + " · " + rp(j.total)); tagihan(); setTimeout(function () { tagihanDetail(j.no); }, 300); });
+        function (j) { app.oninput = null; Q.toast("Kwitansi " + j.no + " · " + rp(j.total)); tagihan(); setTimeout(function () { cetakTag(j.no, true); }, 300); });
     };
   }
   function tagihanDetail(no) {
@@ -297,7 +297,7 @@
     Q.sheet("<h2>" + esc(no) + "</h2>" + lencana(t["Status"]) + '<table class="kv">' + kv("Pelanggan", t["Pelanggan"]) + kv("Tanggal", Q.tglIndo(t["Tanggal"])) + kv("Jatuh tempo", Q.tglIndo(t["Jatuh Tempo"])) + kv("Surat jalan", t["No. Surat Jalan"]) +
       kv("Harga jual", rp(t["Harga Jual"])) + kv("DPP nilai lain", rp(t["DPP Nilai Lain"])) + kv("PPN " + (r.tarif ? r.tarif + "% × DPP" : ""), rp(t["PPN"])) + kv("Total", rp(t["Total"])) + kv("Dibayar", rp(t["Dibayar"])) + kv("Sisa", rp(sisa)) + kv("Catatan", t["Catatan"] || "–") + "</table>" +
       (sisa > 0 && boleh("bayar") ? '<h3 style="margin-top:12px">Catat pembayaran</h3><div class="grid"><label class="f">Jumlah (Rp)<input id="bJ" type="number" inputmode="numeric" value="' + sisa + '"></label><label class="f">Tanggal<input id="bT" type="date" value="' + hari() + '"></label></div><label class="f">Cara / bukti<input id="bC" placeholder="mis. transfer Bank Kalsel, no. bukti setor"></label>' : "") +
-      '<div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn sec" data-g="cetakTag" data-no="' + esc(no) + '">🖨️ Cetak</button>' + (sisa > 0 && boleh("bayar") ? '<button class="btn" id="bSim">Simpan pembayaran</button>' : "") + '<button class="btn sec" data-act="tutup">Tutup</button></div>');
+      '<div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn sec" data-g="cetakTag" data-no="' + esc(no) + '">📄 Kwitansi / PDF</button>' + (sisa > 0 && boleh("bayar") ? '<button class="btn" id="bSim">Simpan pembayaran</button>' : "") + '<button class="btn sec" data-act="tutup">Tutup</button></div>');
     if ($("#bSim")) $("#bSim").onclick = function () { kirimLangsung({ aksi: "g_bayar", no: no, jumlah: $("#bJ").value, tgl: $("#bT").value, cara: $("#bC").value }, function () { Q.tutupSheet(); Q.toast("Pembayaran dicatat"); tagihan(); }); };
   }
 
@@ -450,16 +450,49 @@
   function dalam(t, p) { return t >= p.d && t <= p.s; }
 
   // ---------- cetak (halaman Folio) ----------
-  function cetak(judulBerkas, isi) {
+  function cetak(judulBerkas, isi, opsi) {
     var o = $("#cetak"); if (!o) { o = document.createElement("div"); o.id = "cetak"; document.body.appendChild(o); }
-    o.innerHTML = '<div class="cbar"><button class="btn sm" id="cP">🖨️ Cetak / Simpan PDF</button><button class="btn sec sm" id="cT">Tutup</button></div><div class="kertas">' + isi + "</div>";
+    o.innerHTML = '<div class="cbar"><button class="btn sm" id="cPdf">📄 Unduh PDF</button>' + (navigator.canShare ? '<button class="btn sm" id="cBagi">📤 Kirim PDF</button>' : "") +
+      '<button class="btn sec sm" id="cP">🖨️ Cetak</button><button class="btn sec sm" id="cT">Tutup</button></div><div class="kertas">' + isi + "</div>";
     o.classList.add("on"); document.body.classList.add("mode-cetak"); window.scrollTo(0, 0);
     var kr = $(".kertas", o), skala = Math.min(1, (window.innerWidth - 24) / kr.offsetWidth);
     kr.style.transform = skala < 1 ? "scale(" + skala + ")" : ""; kr.style.marginBottom = skala < 1 ? (-(1 - skala) * kr.offsetHeight) + "px" : "";
-    var lama = document.title; document.title = judulBerkas.replace(/[\/\\:*?"<>|]/g, "-");
+    var nama = judulBerkas.replace(/[\/\\:*?"<>|]/g, "-"), lama = document.title; document.title = nama;
     $("#cP").onclick = function () { window.print(); };
     $("#cT").onclick = function () { o.classList.remove("on"); document.body.classList.remove("mode-cetak"); document.title = lama; };
+    $("#cPdf").onclick = function () { buatPdf(kr, nama).then(function (f) { if (f) unduh(f); }); };
+    if ($("#cBagi")) $("#cBagi").onclick = function () { buatPdf(kr, nama).then(function (f) { if (!f) return; if (navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: nama }).catch(function () {}); else unduh(f); }); };
+    if (opsi && opsi.pdf) setTimeout(function () { buatPdf(kr, nama).then(function (f) { if (f) { unduh(f); Q.toast("PDF " + nama + " tersimpan di unduhan HP", 4500); } }); }, 400);
   }
+  // ---------- PDF Folio (215,9 × 330,2 mm) dari halaman cetak ----------
+  var LIB = null;
+  function muatLib() {
+    if (LIB) return LIB;
+    var ambil = function (src) { return new Promise(function (ok, gagal) { var s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = gagal; document.head.appendChild(s); }); };
+    LIB = Promise.all([ambil("lib/html2canvas.min.js"), ambil("lib/jspdf.umd.min.js")]).catch(function (e) { LIB = null; throw e; });
+    return LIB;
+  }
+  function buatPdf(kr, nama) {
+    Q.toast("Membuat PDF…", 2500);
+    var tr = kr.style.transform, mb = kr.style.marginBottom; kr.style.transform = ""; kr.style.marginBottom = "";
+    var balik = function () { kr.style.transform = tr; kr.style.marginBottom = mb; };
+    return muatLib().then(function () {
+      return Promise.all([].map.call(kr.querySelectorAll("img"), function (im) { return im.complete ? 0 : new Promise(function (r) { im.onload = im.onerror = r; }); }))
+        .then(function () { return window.html2canvas(kr, { scale: 2, backgroundColor: "#ffffff", useCORS: true, windowWidth: kr.scrollWidth }); });
+    }).then(function (cv) {
+      balik();
+      var W = 215.9, H = 330.2, pdf = new window.jspdf.jsPDF({ unit: "mm", format: [W, H], orientation: "portrait", compress: true });
+      var pxPerMm = cv.width / W, halPx = Math.floor(H * pxPerMm), y = 0, hal = 0;
+      while (y < cv.height) {
+        var h = Math.min(halPx, cv.height - y), c = document.createElement("canvas"); c.width = cv.width; c.height = h;
+        var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, h); g.drawImage(cv, 0, y, cv.width, h, 0, 0, cv.width, h);
+        if (hal) pdf.addPage([W, H], "portrait");
+        pdf.addImage(c.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, W, h / pxPerMm); y += h; hal++;
+      }
+      return new File([pdf.output("blob")], nama + ".pdf", { type: "application/pdf" });
+    }).catch(function () { balik(); Q.toast("Gagal membuat PDF. Coba lagi saat ada sinyal (pustaka PDF belum tersimpan).", 5000); return null; });
+  }
+  function unduh(f) { var a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
   function kop() { return '<img class="kop" src="kop.png" alt="Kop UPTD BPAM Banjarbakula">'; }
   function ttd(jab, nama, nip, tempatTgl) {
     return '<div class="ttd">' + (tempatTgl ? "<div>" + esc(tempatTgl) + "</div>" : "") + "<div class='jb'>" + jab + ",</div><div class='ruang'></div><div class='nm'>" + (nama ? esc(nama) : "(………………………………)") + "</div><div class='nip'>" + (nip ? "NIP. " + esc(nip) : nama ? "&nbsp;" : "NIP. ………………………") + "</div></div>";
@@ -490,21 +523,33 @@
       '<p class="kecil">Barang telah diterima dalam keadaan baik dan jumlah sesuai, kecuali dicatat lain di atas. Lembar 1: penerima · 2: gudang · 3: keuangan.</p>' +
       ttd3((k.kota || "Banjarbaru") + ", " + tglPanjang(s["Tanggal"]), ttd("Penerima", s["Diterima Oleh"] || "", "", ""), ttd("Pengemudi", s["Pengemudi"] || "", "", ""), ttd(esc(k.jabSJ), k.namaSJ, k.nipSJ, "")));
   }
-  function cetakTag(no) {
+  function cetakTag(no, otomatis) {
     var t = D.tagihan.filter(function (x) { return x["No"] === no; })[0]; if (!t) return; var r = json(t["Rincian"], { baris: [] }), k = D.konfig;
     var plg = D.pelanggan.filter(function (p) { return p["Kode"] === String(t["Pelanggan"]).split(" · ")[0]; })[0] || {};
-    cetak(no, kop() + '<h1>TAGIHAN</h1><p class="ctr">Nomor: ' + esc(no) + "</p>" +
-      '<table class="info"><tr><td>Kepada Yth.</td><td>: ' + esc(String(t["Pelanggan"]).split(" · ").pop()) + "</td><td>Tanggal</td><td>: " + tglPanjang(t["Tanggal"]) + "</td></tr>" +
-      "<tr><td>Alamat</td><td>: " + esc(plg["Alamat"] || "") + "</td><td>Jatuh tempo</td><td>: " + tglPanjang(t["Jatuh Tempo"]) + "</td></tr>" +
-      "<tr><td>NPWP</td><td>: " + esc(plg["NPWP"] || "-") + "</td><td>Surat jalan</td><td>: " + esc(t["No. Surat Jalan"]) + "</td></tr></table>" +
-      '<table class="t"><thead><tr><th>No</th><th>Uraian</th><th>Jumlah</th><th>Satuan</th><th>Harga Satuan (Rp)</th><th>Jumlah (Rp)</th></tr></thead><tbody>' +
-      r.baris.map(function (x, i) { return "<tr><td class='c'>" + (i + 1) + "</td><td>" + esc(x.nama) + "</td><td class='r'>" + angka(x.qty) + "</td><td class='c'>" + esc(x.satuan) + "</td><td class='r'>" + angka(x.harga) + "</td><td class='r'>" + angka(x.jumlah) + "</td></tr>"; }).join("") +
-      "<tr><td colspan='5' class='r'>Harga Jual</td><td class='r'>" + angka(t["Harga Jual"]) + "</td></tr>" +
-      (Number(t["PPN"]) ? "<tr><td colspan='5' class='r'>Dasar Pengenaan Pajak (nilai lain " + esc(r.dppNL || k.dppNL) + " × harga jual)</td><td class='r'>" + angka(t["DPP Nilai Lain"]) + "</td></tr><tr><td colspan='5' class='r'>PPN " + esc(r.tarif) + "% × DPP</td><td class='r'>" + angka(t["PPN"]) + "</td></tr>" : "") +
-      "<tr class='tb'><td colspan='5' class='r'>JUMLAH TAGIHAN</td><td class='r'>" + angka(t["Total"]) + "</td></tr></tbody></table>" +
+    var qty = {}; r.baris.forEach(function (x) { qty[x.kode] = x; });
+    var semua = produk().map(function (b) { return { kode: b["Kode"], nama: b["Nama"] + (/duz|karton|dus/i.test(b["Satuan"]) ? " (" + String(b["Satuan"]).toLowerCase() + ")" : ""), harga: Number(b["Harga Satuan (Rp, belum PPN)"] || 0) }; });
+    r.baris.forEach(function (x) { if (!semua.some(function (b) { return b.kode === x.kode; })) semua.push({ kode: x.kode, nama: x.nama, harga: x.harga }); });
+    var bl = String(t["Tanggal"]).slice(0, 7).split("-"), periode = BULAN[Number(bl[1]) - 1] + " " + bl[0];
+    var rpCel = function (v) { return "<td class='rp'><span>Rp</span><span>" + (v ? angka(v) : "-") + "</span></td>"; };
+    var termasuk = /termasuk/i.test(r.cara || ""), ada = Number(t["PPN"]) > 0;
+    cetak(no, '<table class="frm"><tr><td colspan="3" class="fj"><b>FORMULIR</b><br><b>BLU BALAI PENGELOLAAN AIR MINUM BANJARBAKULA PROVINSI KALIMANTAN SELATAN</b></td></tr>' +
+      '<tr><td class="fl"><img src="icon-512.png" alt="Bakula Water"></td><td class="fk"><b>KWITANSI</b></td><td class="fi"><table>' +
+      "<tr><td>No.Dok.</td><td>: " + esc(k.formNo || "FM.08.GDG-05") + "</td></tr>" + (k.formEdisi ? String(k.formEdisi).split(";").map(function (x) { var p = x.split(":"); return "<tr><td>" + esc(p[0].trim()) + "</td><td>: " + esc(p.slice(1).join(":").trim()) + "</td></tr>"; }).join("") : "") +
+      "<tr><td>Halaman</td><td>: 1 dari 1</td></tr></table></td></tr></table>" + kop() +
+      '<h1 style="text-decoration:none">KWITANSI PEMBAYARAN</h1>' +
+      '<table class="info"><tr><td>Nomor Dokumen</td><td>: <b>' + esc(no) + "</b></td><td>" + esc(k.kota || "Banjarbaru") + ",</td><td>" + tglPanjang(t["Tanggal"]) + "</td></tr>" +
+      "<tr><td>Periode Pesanan</td><td>: " + periode + "</td><td>Kepada Yth.</td><td><b>" + esc(String(t["Pelanggan"]).split(" · ").pop()) + "</b>" + (plg["Alamat"] ? "<br>" + esc(plg["Alamat"]) : "") + (plg["NPWP"] ? "<br>NPWP " + esc(plg["NPWP"]) : "") + "</td></tr>" +
+      "<tr><td>Surat Jalan</td><td>: " + esc(t["No. Surat Jalan"]) + "</td><td>Jatuh tempo</td><td>" + tglPanjang(t["Jatuh Tempo"]) + "</td></tr></table>" +
+      '<table class="t kw"><thead><tr><th>Jenis Layanan BLUD</th><th>Harga</th><th>Jumlah Pengiriman (Qty)</th><th>Total</th></tr><tr class="nk"><td>1</td><td>2</td><td>3</td><td>4 = (2 × 3)</td></tr></thead><tbody>' +
+      semua.map(function (b) { var x = qty[b.kode]; return "<tr><td>" + esc(b.nama) + "</td>" + rpCel(x ? x.harga : b.harga) + "<td class='c'>" + (x ? angka(x.qty) : "") + "</td>" + rpCel(x ? x.jumlah : 0) + "</tr>"; }).join("") +
+      (ada && !termasuk ? "<tr><td colspan='3' class='r'>Jumlah harga jual</td>" + rpCel(t["Harga Jual"]) + "</tr><tr><td colspan='3' class='r'>PPN " + esc(r.tarif) + "% × DPP nilai lain " + esc(r.dppNL) + " (DPP " + angka(t["DPP Nilai Lain"]) + ")</td>" + rpCel(t["PPN"]) + "</tr>" : "") +
+      "<tr class='tb'><td colspan='3' class='r'>JUMLAH</td>" + rpCel(t["Total"]) + "</tr></tbody></table>" +
+      (ada && termasuk ? '<p class="kecil">Harga sudah termasuk PPN ' + esc(r.tarif) + "% × DPP nilai lain " + esc(r.dppNL) + ": harga jual " + rp(t["Harga Jual"]) + ", DPP " + rp(t["DPP Nilai Lain"]) + ", PPN " + rp(t["PPN"]) + ".</p>" : "") +
       "<p><b>Terbilang:</b> <i>" + terbilang(t["Total"]) + "</i></p>" +
-      '<p class="kecil">Dasar tarif: ' + esc(k.dasarTarif || "-") + (Number(t["PPN"]) ? ". Faktur pajak diterbitkan terpisah melalui sistem DJP" : "") + ".<br>Pembayaran ke rekening BLUD: " + esc(k.rekening || "………………………………") + (k.npwp ? "<br>NPWP UPTD BPAM Banjarbakula: " + esc(k.npwp) : "") + "</p>" +
-      '<div class="ttd1">' + ttd(esc(k.jabTag), k.namaTag, k.nipTag, (k.kota || "Banjarbaru") + ", " + tglPanjang(t["Tanggal"])) + "</div>");
+      '<p style="margin-bottom:2px"><b><u>Catatan:</u></b></p><ol class="cat"><li>Pembayaran dilaksanakan sesuai dengan ' + esc(k.dasarTarif || "") + ".</li>" +
+      "<li>Pembayaran di transfer ke rekening :" + (k.rekening ? "<table class='rek'>" + String(k.rekening).split(";").map(function (x) { var p = x.split(":"); return "<tr><td>" + esc(p[0].trim()) + "</td><td>: <b>" + esc((p[1] || "").trim()) + "</b></td></tr>"; }).join("") + "</table>" : " ………………") + "</li>" +
+      (ada ? "<li>Faktur pajak diterbitkan terpisah melalui sistem DJP.</li>" : "") + "</ol>" +
+      '<div class="ttd1">' + ttd("Hormat Kami,<br>" + esc(k.jabTag), k.namaTag, k.nipTag, "") + "</div>", otomatis ? { pdf: no } : null);
   }
   function cetakNJ(no) {
     var n = (D.nonjual || []).filter(function (x) { return x["No"] === no; })[0]; if (!n) return; var it = json(n["Rincian"], []), k = D.konfig;
@@ -603,5 +648,5 @@
       case "cetakReg": cetakReg(); break;
     }
   });
-  window.Gudang = { buka: function () { home(); muat(true).then(function () { if ($("#gRing")) ringkas(); }); } };
+  window.Gudang = { data: function () { return D; }, muat: function (p) { return muat(p); }, buka: function () { home(); muat(true).then(function () { if ($("#gRing")) ringkas(); }); } };
 })();

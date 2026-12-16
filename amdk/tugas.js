@@ -7,7 +7,7 @@
   var Q = window.QC; if (!Q) return;
   var $ = Q.$, esc = Q.esc, app = Q.app;
   var JAM_MULAI = 8, JAM_SELESAI = 16, MULAI = "2026-12-14";   // jadwal tugas berlaku mulai Senin 14 Des 2026
-  var PERAN = { pro: "Operator Produksi", lab: "Operator Lab", mat: "Material / Gudang", dst: "Distribusi", koo: "Koordinator / Admin Produksi" };
+  var PERAN = { pro: "Operator Produksi", lab: "Lab / Analis / QC", mat: "Material / Gudang", dst: "Distribusi", koo: "Koordinator / Admin Produksi" };
   // p: H harian · J beberapa jam (slot) · M mingguan (hr 1=Senin…5=Jumat) · B bulanan (minggu kerja pertama, hr)
   // butir: [teks]; angka: [kunci, label, satuan, min, maks] (min/maks boleh null; "baku:xxx" ambil dari tab Baku_Mutu); link: menu yang sudah ada
   var F = [
@@ -75,7 +75,7 @@
     var j = jab(); if (pengawas() || koord()) return ["pro", "lab", "mat", "dst", "koo"];
     var g = [];
     if (/produksi/.test(j) || j === "operator") g.push("pro");
-    if (/lab/.test(j)) g.push("lab");
+    if (/lab|analis|qc/.test(j)) g.push("lab");
     if (/material|gudang|bahan/.test(j)) g.push("mat");
     if (/distribusi/.test(j)) g.push("dst");
     return g;
@@ -295,6 +295,77 @@
       }).join("");
   }
 
+  // ---------- pantau semua petugas (pola OPS Bakula untuk koordinator) ----------
+  var PANTAU = null, PTIMER = null;
+  function bolehPantau() { var j = jab(); return /koord|kepala|pengawas|admin operasional|admin produksi/.test(j); }
+  function aktivitas(hari) {
+    var a = [], tw = function (w) { return String(w || "").slice(0, 10) === hari; }, jam = function (w) { return String(w || "").slice(11, 16); };
+    var tambah = function (w, siapa, apa, jenis) { if (tw(w) && siapa) a.push({ w: String(w), jam: jam(w), siapa: String(siapa), apa: apa, jenis: jenis }); };
+    ((T && T.isi) || []).forEach(function (r) { tambah(r["Waktu"], r["Petugas"], r["Judul"] + (r["Slot"] ? " (" + r["Slot"] + ")" : "") + (r["Tidak Sesuai"] ? " · ⚠ tidak sesuai" : ""), "Tugas"); if (r["Diverifikasi Oleh"]) tambah(r["Waktu Verifikasi"], r["Diverifikasi Oleh"], "Verifikasi tugas harian", "Verifikasi"); });
+    var rw = Q.riwayat() || {};
+    [["fisik", "Uji fisik-kimia"], ["mikro", "Uji mikrobiologi"]].forEach(function (x) { (rw[x[0]] || []).forEach(function (r) {
+      tambah(r["Waktu Kirim"], r["Operator"], x[1] + " · " + (r["Titik Sampel"] || "") + (r["Kode Batch"] ? " · " + r["Kode Batch"] : "") + (r["Hasil"] === "Tidak Memenuhi" ? " · ⚠ tidak memenuhi" : ""), "QC");
+      if (r["Diverifikasi Oleh"]) tambah(r["Waktu Verifikasi"], r["Diverifikasi Oleh"], "Verifikasi " + x[1].toLowerCase() + (r["Keputusan Rilis"] ? " · " + r["Keputusan Rilis"] : ""), "Verifikasi");
+    }); });
+    var G = window.Gudang && window.Gudang.data();
+    if (G) {
+      (G.mutasi || []).forEach(function (r) { tambah(r["Waktu"], r["Oleh"], r["Jenis"] + " · " + r["Nama Barang"] + " " + (Number(r["Masuk"]) || Number(r["Keluar"]) || "") + " " + (r["Satuan"] || ""), "Gudang"); });
+      (G.pesanan || []).forEach(function (r) { tambah(r["Waktu"], r["Dicatat Oleh"], "Order " + r["No"] + " · " + String(r["Pelanggan"]).split(" · ").pop(), "Admin"); });
+      (G.sj || []).forEach(function (r) { tambah(r["Waktu"], r["Dibuat Oleh"], "Surat jalan " + r["No"], "Admin"); });
+      (G.tagihan || []).forEach(function (r) { tambah(r["Waktu"], r["Dibuat Oleh"], "Kwitansi " + r["No"] + " · Rp" + Number(r["Total"] || 0).toLocaleString("id-ID"), "Admin"); });
+      (G.nonjual || []).forEach(function (r) { tambah(r["Waktu"], r["Diajukan Oleh"], "Pengajuan non-penjualan " + r["No"], "Admin"); });
+      var op = {}; (G.opname || []).forEach(function (r) { if (!op[r["No"]]) { op[r["No"]] = 1; tambah(r["Waktu"], r["Dicatat Oleh"], "Stok opname " + r["No"], "Gudang"); } });
+    }
+    ((PANTAU && PANTAU.terima) || []).forEach(function (r) { tambah(r["Waktu Catat"], r["Dicatat Oleh"], "Penerimaan bahan · " + r["Nama Barang"], "Gudang"); });
+    return a.sort(function (x, y) { return x.w < y.w ? 1 : -1; });
+  }
+  function pantau() {
+    if (!bolehPantau()) return Q.toast("Pantau untuk koordinator, kepala, admin & pengawas");
+    app.oninput = null; Q.navAktif && Q.navAktif("pantau");
+    app.innerHTML = '<h2>📡 Pantau Petugas</h2><p class="muted">Semua petugas AMDK: admin, analis lab/QC, operator produksi, gudang, distribusi. Diperbarui tiap menit.</p><div id="pIsi"><p class="muted">Memuat…</p></div>';
+    var isi = function () {
+      var e = $("#pIsi"); if (!e) { clearInterval(PTIMER); return; }
+      var hari = tgl(new Date()), jd = jadwalHari(new Date()), st = jd.map(function (x) { return status(x, hari); });
+      var ok = st.filter(function (x) { return x === "ok"; }).length, late = jd.filter(function (x, i) { return st[i] === "late"; });
+      var rw = Q.riwayat() || {}, qcTunggu = (rw.fisik || []).concat(rw.mikro || []).filter(function (r) { return r["Status Verifikasi"] === "Menunggu"; }).length;
+      var tgBelum = ((T && T.isi) || []).filter(function (r) { return r["Status Verifikasi"] === "Menunggu"; }).length, tmn = ((T && T.temuan) || []).filter(function (t) { return t["Status"] !== "Selesai"; }).length;
+      var G = window.Gudang && window.Gudang.data(), aksi = [];
+      if (qcTunggu) aksi.push(['data-act="verif"', "🧪 " + qcTunggu + " hasil uji QC menunggu verifikasi/rilis"]);
+      if (tgBelum) aksi.push(['data-t="verif" data-d="' + hari + '"', "✅ " + tgBelum + " isian tugas harian belum diverifikasi"]);
+      if (tmn) aksi.push(['data-t="temuan"', "⚠ " + tmn + " temuan terbuka"]);
+      if (G) {
+        var n1 = G.pesanan.filter(function (x) { return x["Status"] === "Baru"; }).length, n2 = (G.nonjual || []).filter(function (x) { return x["Status"] === "Diajukan"; }).length;
+        var opn = {}; G.opname.forEach(function (x) { if (x["Status"] === "Menunggu Persetujuan") opn[x["No"]] = 1; });
+        var lewat = G.tagihan.filter(function (x) { return /Belum|Sebagian/.test(x["Status"]) && x["Jatuh Tempo"] < hari; }).length, jalan = G.sj.filter(function (x) { return x["Status"] === "Dikirim"; }).length;
+        if (n1) aksi.push(['data-act="gudang"', "🧾 " + n1 + " order baru menunggu persetujuan"]);
+        if (n2) aksi.push(['data-act="gudang"', "🎁 " + n2 + " pengeluaran non-penjualan diajukan"]);
+        if (Object.keys(opn).length) aksi.push(['data-act="gudang"', "📋 " + Object.keys(opn).length + " stok opname menunggu persetujuan"]);
+        if (jalan) aksi.push(['data-act="gudang"', "🚚 " + jalan + " surat jalan belum dikonfirmasi diterima"]);
+        if (lewat) aksi.push(['data-act="gudang"', "💳 " + lewat + " kwitansi lewat jatuh tempo"]);
+      }
+      var akt = aktivitas(hari), orang = ((PANTAU && PANTAU.akun) || []).filter(function (a) { return !/pengawas/i.test(a.jabatan); });
+      var per = {}; akt.forEach(function (x) { (per[x.siapa] = per[x.siapa] || []).push(x); });
+      var kartu = orang.map(function (a) {
+        var l = per[a.nama] || [], kosong = !l.length;
+        return '<div class="item' + (kosong && hariKerja(new Date()) ? " tms" : " ms") + '"><div class="row" style="justify-content:space-between"><b style="font-size:14.5px">' + esc(a.nama) + '</b><span class="pill ' + (kosong ? "er" : "ok") + '">' + (kosong ? "belum ada aktivitas" : l.length + " aktivitas · " + l[0].jam) + "</span></div>" +
+          '<small class="muted">' + esc(a.jabatan) + "</small>" + (l.length ? '<div style="font-size:13px;margin-top:4px">' + l.slice(0, 3).map(function (x) { return esc(x.jam) + " · " + esc(x.apa); }).join("<br>") + (l.length > 3 ? '<br><span class="muted">+' + (l.length - 3) + " lainnya</span>" : "") + "</div>" : "") + "</div>";
+      }).join("");
+      var perPeran = Object.keys(PERAN).map(function (k) { var l = jd.filter(function (x) { return x.f.g === k; }); if (!l.length) return ""; var d = l.filter(function (x) { return status(x, hari) === "ok"; }).length, pc = Math.round(d / l.length * 100);
+        return '<div style="margin:6px 0"><div class="row" style="justify-content:space-between;font-size:13.5px"><span>' + esc(PERAN[k]) + "</span><b>" + d + "/" + l.length + '</b></div><div style="height:8px;border-radius:6px;background:var(--line);overflow:hidden"><div style="height:100%;width:' + pc + "%;background:" + (pc >= 90 ? "var(--ok)" : pc >= 60 ? "var(--wr)" : "var(--er)") + '"></div></div></div>'; }).join("");
+      e.innerHTML = '<div class="kpi"><div><b>' + ok + "/" + jd.length + "</b><small>tugas selesai</small></div><div><b>" + late.length + "</b><small>terlewat</small></div><div><b>" + akt.length + "</b><small>aktivitas hari ini</small></div></div>" +
+        (aksi.length ? '<div class="card"><h3>Butuh tindakan</h3>' + aksi.map(function (x) { return '<button class="item" ' + x[0] + ' style="font-size:14px">' + x[1] + " ›</button>"; }).join("") + "</div>" : '<div class="note ok">Tidak ada yang menunggu tindakan.</div>') +
+        (jd.length ? '<div class="card"><h3>Tugas harian per peran</h3>' + perPeran + (late.length ? '<p style="margin-top:8px;font-size:13px;color:var(--er)"><b>Terlewat:</b> ' + late.map(function (x) { return esc(x.jam + " " + x.f.j); }).join("; ") + "</p>" : "") + '<button class="btn sec sm" data-t="patuh" style="margin-top:8px">Kepatuhan 10 hari ›</button></div>' : "") +
+        "<h3 style='margin:14px 0 6px'>Petugas hari ini</h3>" + (kartu || '<p class="muted">Daftar petugas belum termuat.</p>') +
+        "<h3 style='margin:14px 0 6px'>Aktivitas terbaru</h3>" + (akt.slice(0, 25).map(function (x) { return '<div class="item"><b style="font-size:13.5px">' + esc(x.jam) + " · " + esc(x.siapa) + '</b> <span class="pill">' + esc(x.jenis) + '</span><br><small>' + esc(x.apa) + "</small></div>"; }).join("") || '<p class="muted">Belum ada aktivitas hari ini.</p>');
+    };
+    var muatSemua = function () {
+      return Promise.all([Q.panggil({ aksi: "pantau" }).catch(function () { return {}; }), Q.panggil({ aksi: "terima_daftar" }).catch(function () { return {}; }), muat(true),
+        window.Gudang ? window.Gudang.muat(true) : null]).then(function (r) { PANTAU = { akun: (r[0] && r[0].akun) || (PANTAU && PANTAU.akun) || [], terima: (r[1] && r[1].terima) || [] }; isi(); });
+    };
+    isi(); muatSemua();
+    clearInterval(PTIMER); PTIMER = setInterval(function () { if (!$("#pIsi")) return clearInterval(PTIMER); if (navigator.onLine) muatSemua(); }, 60000);
+  }
+
   // ---------- navigasi ----------
   document.addEventListener("click", function (e) {
     var o = e.target.closest("[data-o]");
@@ -310,6 +381,7 @@
     else if (a === "tmn") tmn(t.getAttribute("data-id"));
     else if (a === "patuh") { patuh(); window.scrollTo(0, 0); }
     else if (a === "daftar") { daftar(); window.scrollTo(0, 0); }
+    else if (a === "pantau") { pantau(); window.scrollTo(0, 0); }
   });
-  window.Tugas = { buka: function () { TGL = null; ISI = null; home(); muat(true).then(function () { if (!ISI) home(); }); }, ringkas: function (el) { muat().then(function () { ringkasBeranda(el); }); ringkasBeranda(el); }, F: F, jadwalHari: jadwalHari };
+  window.Tugas = { pantau: function () { pantau(); }, temuan: function () { muat().then(temuan); temuan(); }, bolehPantau: bolehPantau, buka: function () { TGL = null; ISI = null; home(); muat(true).then(function () { if (!ISI) home(); }); }, ringkas: function (el) { muat().then(function () { ringkasBeranda(el); }); ringkasBeranda(el); }, F: F, jadwalHari: jadwalHari };
 })();

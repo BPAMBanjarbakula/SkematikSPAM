@@ -33,6 +33,7 @@
   function akun() { return ambil("akun", null); }
   function kf() { return ambil("konfig", { baku: {}, titik: [], kemasan: [], produk: "" }); }
   function koord() { var a = akun(); return a && a.peran === "Koordinator"; }
+  function bolehPantau() { var a = akun(); return !!(a && /koord|kepala|pengawas|admin operasional|admin produksi/i.test(a.jabatan || a.peran || "")); }
   function pengawas() { var a = akun(); return !!(a && /pengawas/i.test(a.jabatan || "")); }
 
   // ---------- umum ----------
@@ -143,6 +144,7 @@
       '<div id="ringkas"></div><div id="ringkasTugas"></div>' +
       '<div class="tiles">' +
       (pengawas() ? '<div class="note bl">Akun Pengawas: hanya melihat data dan laporan.</div>' : "") +
+      (bolehPantau() ? '<button class="tile" data-act="pantau"><span class="ic">📡</span><span><b>Pantau Petugas</b><small>Aktivitas admin, analis lab/QC & operator hari ini, yang butuh tindakan</small></span></button>' : "") +
       '<button class="tile" data-act="tugas"><span class="ic">✅</span><span><b>Tugas Harian</b><small>Checklist CPPOB per peran: higiene, sanitasi, RO, ozon/UV, kemasan, gudang, distribusi</small></span></button>' +
       (pengawas() ? "" : '<button class="tile" data-act="fisik"><span class="ic">🧪</span><span><b>Uji Fisik-Kimia</b><small>pH, TDS, kekeruhan, sisa ozon, warna, bau, rasa</small></span></button>' +
       '<button class="tile" data-act="mikro"><span class="ic">🦠</span><span><b>Uji Mikrobiologi</b><small>ALT, coliform, E. coli, P. aeruginosa</small></span></button>') +
@@ -567,6 +569,8 @@
       case "tutup": tutupSheet(); break;
       case "keluar": keluar(); break;
       case "lihatGagal": lihatGagal(); break;
+      case "pantau": tutupSheet(); if (window.Tugas) window.Tugas.pantau(); window.scrollTo(0, 0); break;
+      case "temuanTugas": tutupSheet(); if (window.Tugas) window.Tugas.temuan(); window.scrollTo(0, 0); break;
       case "tugas": app.oninput = null; tutupSheet(); if (window.Tugas) window.Tugas.buka(); window.scrollTo(0, 0); break;
       case "gantiPin": gantiPin(); break;
       case "gudang": app.oninput = null; tutupSheet(); if (window.Gudang) window.Gudang.buka(); window.scrollTo(0, 0); break;
@@ -595,10 +599,28 @@
       }).catch(function () { $("#pS").disabled = false; toast("Gagal terhubung"); });
     };
   }
+  // ---------- menu bawah (pola OPS Bakula) ----------
+  var NAVI = { home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', pantau: '<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/>',
+    ver: '<path d="M9 12l2 2 4-4"/><path d="M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6z"/>', tmn: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+    tugas: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', gudang: '<path d="M3 9l9-6 9 6v11H3z"/><path d="M8 20v-6h8v6"/>' };
+  function navGambar(aktif) {
+    var n = $("#navb"), a = akun(); if (!n) return; if (!a) { n.innerHTML = ""; document.body.classList.remove("pnav"); return; }
+    var pantau = bolehPantau();
+    var it = pantau ? [["beranda", "home", "Beranda"], ["pantau", "pantau", "Pantau"], [koord() ? "verif" : "gudang", koord() ? "ver" : "gudang", koord() ? "Verifikasi" : "Gudang"], ["temuanTugas", "tmn", "Temuan"]]
+      : [["beranda", "home", "Beranda"], ["tugas", "tugas", "Tugas"], ["gudang", "gudang", "Gudang"], ["temuanTugas", "tmn", "Temuan"]];
+    n.innerHTML = it.map(function (x) { return '<button type="button" data-act="' + x[0] + '"' + (x[0] === aktif ? ' class="on"' : "") + '><svg viewBox="0 0 24 24">' + NAVI[x[1]] + "</svg><span>" + x[2] + "</span></button>"; }).join("");
+    document.body.classList.add("pnav");
+  }
+  (function () {
+    var n = document.createElement("nav"); n.id = "navb"; n.setAttribute("aria-label", "Menu utama"); document.body.appendChild(n);
+    n.addEventListener("click", function (e) { var b = e.target.closest("[data-act]"); if (b) navGambar(b.getAttribute("data-act")); });
+    new MutationObserver(function () { n.classList.toggle("sembunyi", !!app.querySelector(".bar") || !akun()); if (!n.innerHTML && akun()) navGambar("beranda"); }).observe(app, { childList: true });
+  })();
+
   // dipakai modul gudang.js
   window.QC = { app: app, $: $, simpan: simpan, ambil: ambil, hapus: hapus, esc: esc, uid: uid, isoTgl: isoTgl, tglIndo: tglIndo, toast: toast, sheet: sheet,
     tutupSheet: tutupSheet, panggil: panggil, kirim: kirim, akun: akun, beranda: beranda, antrean: antrean,
-    riwayat: function () { return RW; }, muatRiwayat: function (p) { return muatRiwayat(p); }, konfig: kf };
+    riwayat: function () { return RW; }, navAktif: function (x) { navGambar(x); }, muatRiwayat: function (p) { return muatRiwayat(p); }, konfig: kf };
   net();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
   akun() ? beranda() : layarMasuk();

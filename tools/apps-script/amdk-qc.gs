@@ -68,6 +68,9 @@ function tangani(p) {
       case 'kirim_mikro': return kirimUji(ss, 'mikro', p, akun);
       case 'riwayat': return riwayat(ss, p);
       case 'ganti_pin': return gantiPin(ss, p, akun);
+      case 'pantau':
+        if (!/koord|kepala|pengawas|admin operasional|admin produksi/i.test(akun.jabatan)) return { ok: false, err: 'Pantau hanya untuk koordinator, kepala, admin & pengawas' };
+        return pantauAkun(ss);
       case 'terima_daftar': return terimaDaftar(ss);
       case 'kirim_terima': return kirimTerima(ss, p, akun);
       case 'periksa_terima': return periksaTerima(ss, p, akun);
@@ -397,7 +400,7 @@ var GD = {
 var GD_MASUK = ['Masuk Bahan', 'Hasil Produksi', 'Retur dari Pelanggan'];
 var GD_KELUAR = ['Pakai Bahan (Produksi)', 'Rusak / Afkir', 'Retur ke Pemasok'];
 var GD_KEPERLUAN = ['Promosi / sampel pemasaran', 'Rapat / kegiatan dinas', 'Bantuan sosial / bencana', 'Sampel uji laboratorium', 'Lainnya'];
-var GD_PERAN = 'Operator, Operator Produksi, Operator Material, Operator Lab, Operator Distribusi, Admin Produksi, Admin Operasional, ' +
+var GD_PERAN = 'Operator, Operator Produksi, Operator Material, Operator Lab, Analis Lab, Petugas QC, Operator Distribusi, Admin Produksi, Admin Operasional, ' +
   'Admin Penjualan & Pemasaran, Bendahara Penerimaan, Koordinator, Kepala Balai, Pengawas';
 
 function gSh(ss, k) {
@@ -408,11 +411,13 @@ function gSh(ss, k) {
 function gIsiAwal(ss, k, sh) {
   var isi = {
     barang: [
-      ['PRD-220', 'Bakula Water cup 220 mL', 'Produk', 'Pcs', 48, 0, 0, true],
-      ['PRD-330', 'Bakula Water botol 330 mL', 'Produk', 'Pcs', 24, 0, 0, true],
-      ['PRD-600', 'Bakula Water botol 600 mL', 'Produk', 'Pcs', 24, 0, 0, true],
-      ['PRD-1500', 'Bakula Water botol 1.500 mL', 'Produk', 'Pcs', 12, 0, 0, true],
-      ['PRD-19L', 'Bakula Water galon 19 L', 'Produk', 'Galon', 1, 0, 0, true],
+      ['PRD-210', 'AMDK isi 210 ml', 'Produk', 'Duz', 48, 17000, 0, true],
+      ['PRD-240', 'AMDK isi 240 ml', 'Produk', 'Duz', 48, 20000, 0, true],
+      ['PRD-330', 'AMDK isi 330 ml', 'Produk', 'Duz', 24, 31500, 0, true],
+      ['PRD-600', 'AMDK isi 600 ml', 'Produk', 'Duz', 24, 40000, 0, true],
+      ['PRD-1500', 'AMDK isi 1500 ml', 'Produk', 'Duz', 12, 27500, 0, true],
+      ['PRD-19LB', 'Galon 19 liter (galon baru)', 'Produk', 'Galon', 1, 52500, 0, true],
+      ['PRD-19LR', 'Refil Galon 19 liter', 'Produk', 'Galon', 1, 20000, 0, true],
       ['BHN-PRF10', 'Preform 10,1 gr Blue 1', 'Bahan', 'Pcs', '', 0, 0, true],
       ['BHN-TTP19', 'Tutup botol blank blue 19 SN', 'Bahan', 'Pcs', '', 0, 0, true],
       ['BHN-LBL330', 'Label AMDK Bakula 330 mL', 'Bahan', 'Pcs', '', 0, 0, true],
@@ -420,9 +425,12 @@ function gIsiAwal(ss, k, sh) {
     pel: [
       ['PLG-001', 'Pelanggan umum (eceran)', 'Umum', 'Jl. Pinus II, Banjarbaru', '', '', 0, true]],
     kf: [
-      ['PPN_TARIF', 12, 'Tarif PPN (%) — PMK 131/2024: PPN 12% x DPP nilai lain. Isi 0 bila tidak memungut PPN.'],
-      ['DPP_NILAI_LAIN', '11/12', 'DPP nilai lain untuk barang tidak mewah (PMK 131/2024 Ps 3; PMK 11/2025) — efektif 11% dari harga jual.'],
-      ['DASAR_TARIF', 'Perda Prov. Kalsel No. 1 Tahun 2024 (Lampiran II) / Pergub tarif retribusi', 'Dasar harga jual; dicetak di tagihan. PERIKSA nomor Pergub yang berlaku.'],
+      ['PPN_CARA', 'Tanpa PPN', 'Tanpa PPN (seperti form FM.08.GDG-05) / Termasuk (harga Pergub sudah termasuk PPN, dirinci) / Ditambahkan (PPN di atas harga). PERIKSA ke Bendahara/KPP.'],
+      ['PPN_TARIF', 12, 'Tarif PPN (%) — PMK 131/2024: PPN 12% x DPP nilai lain.'],
+      ['DPP_NILAI_LAIN', "'11/12", 'DPP nilai lain untuk barang tidak mewah (PMK 131/2024 Ps 3; PMK 11/2025) — efektif 11% dari harga jual.'],
+      ['DASAR_TARIF', 'Peraturan Gubernur Nomor 039 Tahun 2025 tentang Penyesuaian Detail Rincian Obyek Retribusi Atas Pelayanan Yang Diselenggarakan Oleh Badan Layanan Umum Daerah', 'Dasar harga jual; dicetak di kwitansi.'],
+      ['FORM_NO', 'FM.08.GDG-05', 'Nomor formulir kwitansi (kotak kepala formulir).'],
+      ['FORM_EDISI', 'Edisi: 1; Revisi: 0; Tanggal: 19 Februari 2026', 'Baris kotak formulir, dipisah titik koma (Label: isi).'],
       ['WAJIB_RILIS_QC', 'Ya', 'Ya = surat jalan & pengeluaran hanya mengambil batch "Lulus Rilis" di menu Verifikasi QC.'],
       ['JABATAN_TTD_SJ', 'Admin Produksi', 'Penanda tangan surat jalan & berita acara gudang.'],
       ['NAMA_TTD_SJ', '', 'Nama penanda tangan surat jalan (menyusul).'],
@@ -430,7 +438,7 @@ function gIsiAwal(ss, k, sh) {
       ['JABATAN_TTD_TAGIHAN', 'Kepala Sub Bagian Tata Usaha', 'Penanda tangan tagihan.'],
       ['NAMA_TTD_TAGIHAN', '', 'Nama penanda tangan tagihan.'],
       ['NIP_TTD_TAGIHAN', '', 'NIP penanda tangan tagihan.'],
-      ['REKENING', '', 'Rekening pembayaran BLUD (bank, nomor, atas nama) — dicetak di tagihan.'],
+      ['REKENING', '', 'Rekening pembayaran, format: Bank: …; No Rekening: …; atas nama: … (dicetak di kwitansi).'],
       ['NPWP_BPAM', '', 'NPWP BPAM/BLUD (PKP) — dicetak di tagihan.'],
       ['KOTA', 'Banjarbaru', 'Tempat pada tanggal tanda tangan.']]
   }[k];
@@ -470,11 +478,11 @@ var REG = {
   dok: ['Register_Dokumen', ['Nomor', 'Urut', 'Jenis Dokumen', 'Tanggal', 'Pihak', 'Nilai (Rp)', 'Rujukan', 'Dibuat Oleh', 'Waktu', 'Status']]
 };
 var REG_AWAL = [
-  ['Permintaan', 'PSN', '{n}/PSN/AMDK-BPAMB/{bln}/{Y}', 'Tahun', 'Order/permintaan AMDK dari pelanggan'],
-  ['Surat Jalan', 'SJ', '{n}/SJ/AMDK-BPAMB/{bln}/{Y}', 'Tahun', 'Surat jalan barang keluar'],
-  ['Tagihan', 'INV', '{n}/INV/AMDK-BPAMB/{bln}/{Y}', 'Tahun', 'Tagihan (invoice) penjualan AMDK'],
-  ['BAST Non-Penjualan', 'BAST', '{n}/BAST/AMDK-BPAMB/{bln}/{Y}', 'Tahun', 'Serah terima AMDK tanpa penjualan (promosi, rapat, bantuan)'],
-  ['Stok Opname', 'SO', '{n}/SO/AMDK-BPAMB/{bln}/{Y}', 'Tahun', 'Berita acara stok opname']
+  ['Permintaan', 'PSN', '{n}/PSN-AMDK/BPAM/{Y}', 'Tahun', 'Order/permintaan AMDK dari pelanggan'],
+  ['Surat Jalan', 'SJ', '{n}/SJ-AMDK/BPAM/{Y}', 'Tahun', 'Surat jalan barang keluar'],
+  ['Tagihan', 'AMDK', '{n}/AMDK/BPAM/{Y}', 'Tahun', 'Kwitansi pembayaran/tagihan AMDK (form FM.08.GDG-05)'],
+  ['BAST Non-Penjualan', 'BAST', '{n}/BAST-AMDK/BPAM/{Y}', 'Tahun', 'Serah terima AMDK tanpa penjualan (promosi, rapat, bantuan)'],
+  ['Stok Opname', 'SO', '{n}/SO-AMDK/BPAM/{Y}', 'Tahun', 'Berita acara stok opname']
 ];
 function regSh(ss, k) {
   var d = REG[k], sh = ss.getSheetByName(d[0]);
@@ -600,7 +608,7 @@ function gData(ss) {
   return { ok: true, barang: gRows(ss, 'barang'), pelanggan: gRows(ss, 'pel'), stok: gStok(ss), mutasi: gRows(ss, 'mut', 400),
     pesanan: gRows(ss, 'pes', 300), sj: gRows(ss, 'sj', 300), tagihan: gRows(ss, 'tag', 300), opname: gRows(ss, 'opn', 400),
     nonjual: gRows(ss, 'nj', 300), register: regBaca(ss, 400),
-    konfig: { ppn: Number(k.PPN_TARIF || 0), dppNL: String(k.DPP_NILAI_LAIN || '11/12'), dasarTarif: k.DASAR_TARIF || '', wajibRilis: !/^tidak/i.test(String(k.WAJIB_RILIS_QC || 'Ya')),
+    konfig: { ppnCara: String(k.PPN_CARA || 'Tanpa PPN'), formNo: k.FORM_NO || 'FM.08.GDG-05', formEdisi: k.FORM_EDISI || '', ppn: /tanpa/i.test(String(k.PPN_CARA || 'Tanpa PPN')) ? 0 : Number(k.PPN_TARIF || 0), dppNL: /^\s*\d+\s*\/\s*\d+\s*$/.test(String(k.DPP_NILAI_LAIN)) ? String(k.DPP_NILAI_LAIN) : '11/12', dasarTarif: k.DASAR_TARIF || '', wajibRilis: !/^tidak/i.test(String(k.WAJIB_RILIS_QC || 'Ya')),
       jabSJ: k.JABATAN_TTD_SJ || 'Admin Produksi', namaSJ: k.NAMA_TTD_SJ || '', nipSJ: k.NIP_TTD_SJ || '',
       jabTag: k.JABATAN_TTD_TAGIHAN || 'Kepala Sub Bagian Tata Usaha', namaTag: k.NAMA_TTD_TAGIHAN || '', nipTag: k.NIP_TTD_TAGIHAN || '',
       rekening: k.REKENING || '', npwp: k.NPWP_BPAM || '', kota: k.KOTA || 'Banjarbaru', keperluan: GD_KEPERLUAN }, peran: GD_PERAN };
@@ -746,13 +754,15 @@ function gTagihan(ss, p, d, akun) {
     if (!(h > 0)) return { ok: false, err: 'Harga ' + agr[k].nama + ' belum diisi di tab Gd_Barang' };
     var j = Math.round(h * agr[k].qty); baris.push({ kode: k, nama: agr[k].nama, satuan: agr[k].satuan, qty: agr[k].qty, harga: h, jumlah: j }); dpp += j;
   }
-  var kf = gKonfig(ss), tarif = Number(kf.PPN_TARIF || 0), fr = String(kf.DPP_NILAI_LAIN || '11/12').split('/'), fn = Number(fr[0]) || 1, fd = Number(fr[1]) || 1;
-  var dppNL = tarif ? Math.round(dpp * fn / fd) : 0, ppn = Math.round(dppNL * tarif / 100), tgl = gTgl(d.tanggal) || gHari();
+  var kf = gKonfig(ss), cara = String(kf.PPN_CARA || 'Tanpa PPN'), tarif = /tanpa/i.test(cara) ? 0 : Number(kf.PPN_TARIF || 0), fr = /^\s*\d+\s*\/\s*\d+\s*$/.test(String(kf.DPP_NILAI_LAIN)) ? String(kf.DPP_NILAI_LAIN).split('/') : ['11', '12'], fn = Number(fr[0]) || 11, fd = Number(fr[1]) || 12;   // Sheets bisa mengubah 11/12 jadi tanggal
+  var bruto = dpp, efektif = tarif * fn / fd / 100;                 // efektif 11% untuk PPN 12% x 11/12
+  if (tarif && /termasuk/i.test(cara)) dpp = Math.round(bruto / (1 + efektif));   // harga Pergub sudah termasuk PPN
+  var dppNL = tarif ? Math.round(dpp * fn / fd) : 0, ppn = tarif ? (/termasuk/i.test(cara) ? bruto - dpp : Math.round(dppNL * tarif / 100)) : 0, tgl = gTgl(d.tanggal) || gHari();
   var plk = String(pel).split(' · ')[0], pl = gRows(ss, 'pel').filter(function (x) { return x['Kode'] === plk; })[0], termin = Number((pl || {})['Termin (hari)'] || 0);
   var jt = new Date(tgl + 'T00:00:00'); jt.setDate(jt.getDate() + termin);
   var no = gNomor(ss, 'tag', 'Tagihan', tgl, { pihak: String(pel).split(' · ').pop(), nilai: dpp + ppn, rujukan: nos.join(', '), oleh: akun.nama });
   gTambah(ss, 'tag', { 'No': no, 'Waktu': new Date(), 'Tanggal': tgl, 'Jatuh Tempo': Utilities.formatDate(jt, 'Asia/Makassar', 'yyyy-MM-dd'), 'Pelanggan': pel, 'No. Surat Jalan': nos.join(', '),
-    'Rincian': JSON.stringify({ baris: baris, tarif: tarif, dppNL: fn + '/' + fd }), 'Harga Jual': dpp, 'DPP Nilai Lain': dppNL, 'PPN': ppn, 'Total': dpp + ppn, 'Dibayar': 0, 'Status': 'Belum Dibayar', 'Catatan': gTeks(d.catatan, 300), 'Dibuat Oleh': akun.nama, 'ID': p.id });
+    'Rincian': JSON.stringify({ baris: baris, tarif: tarif, dppNL: fn + '/' + fd, cara: cara }), 'Harga Jual': dpp, 'DPP Nilai Lain': dppNL, 'PPN': ppn, 'Total': dpp + ppn, 'Dibayar': 0, 'Status': 'Belum Dibayar', 'Catatan': gTeks(d.catatan, 300), 'Dibuat Oleh': akun.nama, 'ID': p.id });
   sjs.forEach(function (s) { gUbah(ss, 'pes', 'No', s['No. Pesanan'], { 'Status': 'Ditagih' }); });
   return { ok: true, no: no, total: dpp + ppn };
 }
@@ -949,4 +959,12 @@ function gantiPin(ss, p, akun) {
     sh.getRange(baris + 2, 2).setNumberFormat('@').setValue(baru);
     return { ok: true };
   } finally { lock.releaseLock(); }
+}
+
+// ---------- daftar petugas untuk halaman Pantau (tanpa PIN) ----------
+function pantauAkun(ss) {
+  var sh = ss.getSheetByName(TAB.akun), n = sh.getLastRow() - 1; if (n < 1) return { ok: true, akun: [] };
+  var v = sh.getRange(2, 1, n, 4).getValues();
+  return { ok: true, akun: v.filter(function (r) { return r[0] && (r[3] === true || /^(true|ya)$/i.test(String(r[3]))) && !/^contoh/i.test(r[0]); })
+    .map(function (r) { return { nama: String(r[0]), jabatan: String(r[2] || 'Operator') }; }) };
 }
