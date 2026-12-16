@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pasang QC Bakula Water · Android & iPhone</title>
+<meta name="description" content="Pasang aplikasi QC Bakula Water (mutu, gudang & distribusi AMDK BPAM Banjarbakula) di HP Android atau iPhone.">
+<meta property="og:title" content="QC Bakula Water · Unduh aplikasi">
+<meta property="og:description" content="Aplikasi mutu, gudang & distribusi AMDK Bakula Water — BPAM Banjarbakula. Android, iPhone & laptop.">
+<meta property="og:image" content="https://geospambakula.netlify.app/amdk/icon-512.png">
+<meta name="theme-color" content="#051222">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+<style>
+:root{--bg:#051222;--card:rgba(13,27,45,.78);--tx:#e6eef7;--mut:#9fb3c8;--line:rgba(102,217,232,.18);--cy:#66d9e8}
+*{box-sizing:border-box;margin:0;padding:0}html,body,a,button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body{font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--tx);min-height:100vh;padding:18px 16px calc(28px + env(safe-area-inset-bottom));
+  background:radial-gradient(900px 520px at 15% 0%,rgba(28,126,214,.35),transparent 60%),radial-gradient(800px 500px at 95% 100%,rgba(21,170,191,.25),transparent 60%),var(--bg) fixed}
+main{max-width:560px;margin:0 auto}
+.hd{text-align:center;padding:14px 0 8px}
+.hd svg{width:52px;height:128px;filter:drop-shadow(0 0 18px rgba(77,171,247,.5))}
+.ew{font:700 11px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.16em;color:#74c0fc;margin-top:10px}
+.hd h1{font-size:38px;font-weight:800;letter-spacing:-1.2px;line-height:1.05;margin-top:6px;color:#fff}
+.gr{background:linear-gradient(90deg,#99e9f2,#4dabf7 60%,#9775fa);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hd .sb{font:700 11.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.38em;color:#63e6be;margin-top:10px}
+.hd p{color:var(--mut);font-size:14.5px;margin-top:12px;line-height:1.5}
+.ft{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
+.ft span{font-size:12.5px;font-weight:700;padding:6px 11px;border-radius:99px;background:rgba(102,217,232,.1);border:1px solid var(--line);color:#c5f6fa}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;backdrop-filter:blur(10px)}
+.card h2{font-size:18px;color:#fff;display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.card h2 .tg{margin-left:auto;font-size:11px;font-weight:800;border-radius:99px;padding:4px 10px;background:rgba(99,230,190,.16);color:#63e6be}
+.card.aktif{border-color:#63e6be;box-shadow:0 0 0 1px #63e6be inset,0 10px 30px rgba(99,230,190,.12)}
+.btn{display:block;width:100%;text-align:center;padding:16px;border:0;border-radius:15px;background:linear-gradient(100deg,#1864ab,#0c8599);color:#fff;font-family:inherit;font-weight:800;font-size:16.5px;line-height:1.2;text-decoration:none;box-shadow:0 8px 22px rgba(12,133,153,.3)}
+.btn small{display:block;font-weight:600;font-size:12.5px;opacity:.85;margin-top:3px}
+.btn.sec{background:transparent;box-shadow:none;border:1px solid rgba(153,233,242,.35);color:#c5f6fa}
+.btn+.btn{margin-top:10px}
+ol{padding-left:22px;margin-top:12px}li{margin:6px 0;font-size:14px;line-height:1.45}li b{color:#fff}
+.note{font-size:12.5px;color:var(--mut);margin-top:10px;line-height:1.5}
+.qr{display:flex;gap:16px;align-items:center}.qr img{width:128px;height:128px;border-radius:12px;background:#fff;padding:6px;flex:none}
+.qr p{font-size:14px;line-height:1.5}.link{word-break:break-all;color:var(--cy);font-weight:700}
+.sek{font:700 11px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.16em;color:var(--mut);margin:26px 2px 4px;display:flex;align-items:center;gap:10px}
+.sek:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(102,217,232,.3),transparent)}
+.promo{padding:0;overflow:hidden}
+.promo .gb{position:relative;display:block}.promo .gb img{width:100%;display:block}
+.promo .gb:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(5,18,34,.95))}
+.promo .gb .lbl{position:absolute;left:14px;bottom:12px;z-index:1;font-size:12px;font-weight:800;padding:5px 10px;border-radius:99px;background:#ff6b6b;color:#fff;letter-spacing:.05em}
+.promo .isi{padding:16px 18px 18px}
+.promo .lg{height:34px;display:block;margin-bottom:10px}
+.promo h3{font-size:19px;color:#fff;line-height:1.3}
+.promo p{font-size:14px;color:var(--mut);margin-top:6px;line-height:1.5}
+.promo ul{list-style:none;margin:12px 0 14px;display:grid;gap:7px}
+.promo li{font-size:13.5px;margin:0;padding-left:24px;position:relative}.promo li:before{content:"✓";position:absolute;left:0;top:0;color:#63e6be;font-weight:800}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.row2 .btn{margin:0;padding:13px 8px;font-size:14.5px}
+.ops{background:linear-gradient(135deg,rgba(255,107,26,.14),rgba(13,27,45,.8));border-color:rgba(255,146,43,.35)}
+.ops .tg2{display:inline-block;font-size:11.5px;font-weight:800;padding:5px 10px;border-radius:99px;background:rgba(255,146,43,.18);color:#ffc078;margin-top:4px}
+footer{text-align:center;color:var(--mut);font-size:12px;margin-top:24px;line-height:1.6}
+@media (min-width:700px){.hd h1{font-size:46px}}
+</style>
+</head><body><main>
+
+<div class="hd">
+  <svg viewBox="-40 -104 80 202" aria-hidden="true"><defs><clipPath id="c"><path d="M-11 -80V-70C-11 -62 -34 -58 -34 -40V80Q-34 94 -20 94H20Q34 94 34 80V-40C34 -58 11 -62 11 -70V-80Z"/></clipPath></defs>
+    <path d="M-11 -80V-70C-11 -62 -34 -58 -34 -40V80Q-34 94 -20 94H20Q34 94 34 80V-40C34 -58 11 -62 11 -70V-80Z" fill="rgba(255,255,255,.07)"/>
+    <g clip-path="url(#c)"><path d="M-100 -30q10 -7 20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0V100H-100Z" fill="#4dabf7"><animateTransform attributeName="transform" type="translate" from="0 0" to="-40 0" dur="1.6s" repeatCount="indefinite"/></path></g>
+    <path d="M-11 -80V-70C-11 -62 -34 -58 -34 -40V80Q-34 94 -20 94H20Q34 94 34 80V-40C34 -58 11 -62 11 -70V-80Z" fill="none" stroke="#99e9f2" stroke-width="3"/>
+    <rect x="-15" y="-98" width="30" height="16" rx="3" fill="#1c7ed6" stroke="#99e9f2" stroke-width="2"/></svg>
+  <div class="ew">BPAM BANJARBAKULA // AMDK BAKULA WATER</div>
+  <h1>QC <span class="gr">Bakula Water</span></h1>
+  <div class="sb">QC · GUDANG · DISTRIBUSI</div>
+  <p>Catat uji mutu air, tugas harian CPPOB, order, surat jalan, sampai kwitansi PDF otomatis — langsung dari HP, tetap jalan walau sinyal lemah.</p>
+  <div class="ft"><span>🧪 Uji mutu</span><span>✅ Tugas CPPOB</span><span>🚚 Surat jalan</span><span>📄 Kwitansi PDF</span><span>📶 Mode offline</span></div>
+</div>
+
+<div class="card" id="kA"><h2>🤖 Android <span class="tg" id="tA" hidden>HP Anda</span></h2>
+  <a class="btn" href="QC-Bakula-Water.apk" download>Unduh aplikasi Android<small>APK · 2,1 MB</small></a>
+  <ol><li>Ketuk tombol di atas, lalu buka file <b>QC-Bakula-Water.apk</b> setelah selesai diunduh.</li>
+    <li>Bila muncul peringatan, izinkan <b>Instal aplikasi tidak dikenal</b> untuk Chrome/File Manager, lalu ketuk <b>Instal</b>.</li>
+    <li>Buka <b>QC Bakula Water</b> dan masuk dengan PIN dari Koordinator AMDK.</li></ol>
+  <p class="note">Aplikasi tidak lewat Play Store karena khusus internal BPAM. Pembaruan masuk otomatis tanpa instal ulang.</p></div>
+
+<div class="card" id="kI"><h2>🍎 iPhone / iPad <span class="tg" id="tI" hidden>HP Anda</span></h2>
+  <a class="btn" href="QC-Bakula-Water.mobileconfig">Pasang aplikasi iPhone<small>profil ikon QC Bakula Water</small></a>
+  <ol><li>Buka halaman ini di <b>Safari</b> (bukan Chrome/WhatsApp), ketuk tombol di atas, lalu pilih <b>Izinkan</b>.</li>
+    <li>Buka <b>Pengaturan</b> → <b>Profil Diunduh</b> (di bawah nama Anda) → <b>Instal</b>.</li>
+    <li>Ikon <b>QC Bakula Water</b> muncul di layar utama.</li></ol>
+  <p class="note">Profil hanya berisi ikon aplikasi dan bisa dihapus di Pengaturan → Umum → VPN &amp; Manajemen Perangkat. Bila dibuka dari WhatsApp, ketuk ⋯ lalu "Buka di Safari".</p></div>
+
+<div class="card"><h2>💻 Laptop / PC</h2>
+  <a class="btn sec" href="./">Buka QC Bakula Water di browser</a>
+  <p class="note">Tampilan laptop memakai menu samping dan mode gelap. Data sama dengan aplikasi di HP.</p></div>
+
+<div class="card"><h2>📤 Bagikan</h2><div class="qr"><img src="qr-unduh.png" alt="Kode QR halaman unduhan QC Bakula Water">
+  <p>Pindai kode QR dengan kamera HP, atau kirim tautan ini lewat WhatsApp:<br><span class="link">geospambakula.netlify.app/amdk/unduh.html</span></p></div></div>
+
+<div class="sek">PRODUK DIGITAL BPAM LAINNYA</div>
+
+<div class="card promo">
+  <a class="gb" href="https://geospambakula.netlify.app/"><img src="geospam_promo.jpg" alt="Tampilan WebGIS GeoSPAM Bakula" loading="lazy"><span class="lbl">● LIVE</span></a>
+  <div class="isi">
+    <img class="lg" src="geospam-logo-kecil.png" alt="GeoSPAM Bakula">
+    <h3>WebGIS GeoSPAM Bakula</h3>
+    <p>Peta jaringan SPAM Regional Banjarbakula dalam satu layar — untuk perencanaan, pemantauan, dan presentasi.</p>
+    <ul><li>Jaringan pipa transmisi air baku &amp; distribusi air curah</li><li>Intake, IPA, offtaker PTAM &amp; titik air valve</li><li>Telemetri debit &amp; muka air, data hidrologi, statistik</li><li>Peta 2D/3D interaktif, bisa di HP &amp; laptop</li></ul>
+    <a class="btn" href="https://geospambakula.netlify.app/">🗺️ Buka WebGIS GeoSPAM</a>
+    <div class="row2"><a class="btn sec" href="https://geospambakula.netlify.app/GeoSPAM-Bakula.apk" download>🤖 Android</a><a class="btn sec" href="https://geospambakula.netlify.app/GeoSPAM-Bakula.mobileconfig">🍎 iPhone</a></div>
+  </div></div>
+
+<div class="card promo ops"><div class="isi">
+    <img class="lg" src="ops-bakula-logo.png" alt="OPS Bakula">
+    <h3>OPS Bakula — logsheet operator SPAM</h3>
+    <p>Aplikasi operasional harian operator Intake, BGT, dan M&amp;E BPAM Banjarbakula.</p>
+    <ul><li>Logsheet debit, tekanan &amp; kondisi pompa per shift</li><li>Form SOP pemeliharaan dengan foto bukti</li><li>Tetap bisa diisi offline, terkirim otomatis</li><li>Laporan bulanan O&amp;P otomatis untuk koordinator</li></ul>
+    <span class="tg2">🔒 Khusus operator BPAM · akses melalui koordinator</span>
+  </div></div>
+
+<footer>UPTD BPAM Banjarbakula<br>Dinas PUPR Provinsi Kalimantan Selatan</footer>
+</main>
+<script>
+(function () {
+  var ua = navigator.userAgent || "", ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1), android = /Android/i.test(ua);
+  if (ios) { document.getElementById("tI").hidden = false; document.getElementById("kI").classList.add("aktif"); document.querySelector("main").insertBefore(document.getElementById("kI"), document.getElementById("kA")); }
+  if (android) { document.getElementById("tA").hidden = false; document.getElementById("kA").classList.add("aktif"); }
+})();
+</script>
+</body></html>
