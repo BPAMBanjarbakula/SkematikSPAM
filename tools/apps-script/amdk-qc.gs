@@ -271,10 +271,19 @@ function periksaTerima(ss, p, akun) {
     for (var i = 0; i < ids.length; i++) {
       if (ids[i][0] !== p.id) continue;
       var r = i + 2, col = function (c) { return KOL_TERIMA.indexOf(c) + 1; };
+      var terima = ['Diterima', 'Diterima bersyarat'].indexOf(p.keputusan) >= 0;
+      var jHitung = Number(String(p.jumlah == null ? '' : p.jumlah).replace(',', '.')), jLama = Number(sh.getRange(r, col('Jumlah')).getValue());
+      if (terima && !String(p.kondisi || sh.getRange(r, col('Kondisi Fisik')).getValue() || '').trim()) return { ok: false, err: 'Isi kondisi fisik dulu sebelum menerima bahan' };
+      if (terima && !(jHitung > 0) && !(jLama > 0)) return { ok: false, err: 'Isi jumlah hasil hitung (lebih dari 0)' };
       if (p.tglTerima) sh.getRange(r, col('Tanggal Terima')).setValue(String(p.tglTerima).slice(0, 10));
       if (p.kondisi) sh.getRange(r, col('Kondisi Fisik')).setValue(String(p.kondisi).slice(0, 100));
+      if (jHitung > 0 && jHitung !== jLama) {
+        sh.getRange(r, col('Jumlah')).setValue(jHitung);
+        var cj = sh.getRange(r, col('Catatan')).getValue();
+        sh.getRange(r, col('Catatan')).setValue((cj ? cj + ' | ' : '') + 'Jumlah dokumen ' + jLama + ' → hasil hitung ' + jHitung + ' (' + akun.nama + ')');
+      }
       if (['Diterima', 'Diterima bersyarat', 'Ditolak', 'Karantina'].indexOf(p.keputusan) >= 0) sh.getRange(r, col('Keputusan')).setValue(p.keputusan);
-      if (['Diterima', 'Diterima bersyarat'].indexOf(p.keputusan) >= 0) { SpreadsheetApp.flush(); gMasukDariTerima(ss, p.id, akun); }
+      SpreadsheetApp.flush(); gSinkronTerima(ss, p.id, akun);
       if (String(p.catatan || '').trim()) {
         var c0 = sh.getRange(r, col('Catatan')).getValue();
         sh.getRange(r, col('Catatan')).setValue((c0 ? c0 + ' | ' : '') + akun.nama + ': ' + String(p.catatan).slice(0, 300));
@@ -651,21 +660,35 @@ function gMutasi(ss, p, d, akun) {
   });
   return { ok: true, baris: baris.length };
 }
-// bahan yang diterima di menu Penerimaan Bahan langsung menambah stok (sekali per penerimaan)
-function gMasukDariTerima(ss, id, akun) {
-  var t = gRows(ss, 'mut', 3000).some(function (r) { return r['No. Dokumen'] === id && r['Jenis'] === 'Masuk Bahan'; });
-  if (t) return;
-  var sh = ss.getSheetByName(TAB.terima); if (!sh) return;
-  var v = sh.getRange(2, 1, Math.max(sh.getLastRow() - 1, 1), KOL_TERIMA.length).getValues(), c = function (n) { return KOL_TERIMA.indexOf(n); };
-  var r = v.filter(function (x) { return x[0] === id; })[0]; if (!r || !(Number(r[c('Jumlah')]) > 0)) return;
-  var nm = String(r[c('Nama Barang')]).toLowerCase(), b = gRows(ss, 'barang').filter(function (x) { var n = String(x['Nama']).toLowerCase(); return x['Jenis'] === 'Bahan' && (n === nm || nm.indexOf(n) >= 0 || n.indexOf(nm) >= 0); })[0];
+// Penerimaan Bahan → stok gudang. Stok bahan dari satu penerimaan selalu disamakan dengan
+// keputusan terakhirnya: Diterima/Diterima bersyarat = jumlah hasil hitung; Ditolak/Karantina/Menunggu = 0.
+// Bila keputusan atau jumlah diubah, selisihnya dicatat sebagai baris "Koreksi Penerimaan" (riwayat tidak dihapus).
+function gSinkronTerima(ss, id, akun) {
+  var sh = ss.getSheetByName(TAB.terima); if (!sh || sh.getLastRow() < 2) return;
+  var v = sh.getRange(2, 1, sh.getLastRow() - 1, KOL_TERIMA.length).getValues(), c = function (n) { return KOL_TERIMA.indexOf(n); };
+  var r = v.filter(function (x) { return x[0] === id; })[0]; if (!r) return;
+  var kep = String(r[c('Keputusan')]), target = ['Diterima', 'Diterima bersyarat'].indexOf(kep) >= 0 ? (Number(r[c('Jumlah')]) || 0) : 0;
+  var lama = gRows(ss, 'mut', 5000).filter(function (m) { return m['No. Dokumen'] === id && (m['Jenis'] === 'Masuk Bahan' || m['Jenis'] === 'Koreksi Penerimaan'); });
+  var sekarang = 0; lama.forEach(function (m) { sekarang += Number(m['Masuk'] || 0) - Number(m['Keluar'] || 0); });
+  var selisih = Math.round((target - sekarang) * 1000) / 1000; if (!selisih) return;
+  var kodeLama = lama.length ? lama[0] : null;
+  var nm = String(r[c('Nama Barang')]).toLowerCase(), kd = String(r[c('Kode Barang')] || '');
+  var brg = gRows(ss, 'barang').filter(function (x) { return x['Jenis'] === 'Bahan'; });
+  var b = (kodeLama && brg.filter(function (x) { return x['Kode'] === kodeLama['Kode Barang']; })[0]) || brg.filter(function (x) { return kd && x['Kode'] === kd; })[0] ||
+    brg.filter(function (x) { var n = String(x['Nama']).toLowerCase(); return n === nm || nm.indexOf(n) >= 0 || n.indexOf(nm) >= 0; })[0];
   var tz = ss.getSpreadsheetTimeZone() || 'Asia/Makassar', tg = r[c('Tanggal Terima')] || r[c('Tanggal Dokumen')];
   tg = tg instanceof Date ? Utilities.formatDate(tg, tz, 'yyyy-MM-dd') : (gTgl(String(tg).slice(0, 10)) || gHari());
-  gTambah(ss, 'mut', { 'ID': id + '-masuk', 'Waktu': new Date(), 'Tanggal': tg, 'Jenis': 'Masuk Bahan', 'Kode Barang': b ? b['Kode'] : String(r[c('Nama Barang')]).slice(0, 40),
-    'Nama Barang': b ? b['Nama'] : r[c('Nama Barang')], 'Batch / Lot': String(r[c('No. Dokumen')] || '-'), 'Kedaluwarsa': '', 'Masuk': Number(r[c('Jumlah')]), 'Keluar': '',
-    'Satuan': b ? b['Satuan'] : r[c('Satuan')], 'No. Dokumen': id, 'Pihak': r[c('Pemasok')], 'Catatan': 'Dari Penerimaan Bahan (' + r[c('Keputusan')] + ')' + (b ? '' : ' — nama barang belum ada di Gd_Barang'), 'Oleh': akun.nama });
+  var pertama = !lama.length && selisih > 0;
+  gTambah(ss, 'mut', { 'ID': pertama ? id + '-masuk' : id + '-kor-' + Date.now(), 'Waktu': new Date(), 'Tanggal': pertama ? tg : gHari(),
+    'Jenis': pertama ? 'Masuk Bahan' : 'Koreksi Penerimaan',
+    'Kode Barang': kodeLama ? kodeLama['Kode Barang'] : (b ? b['Kode'] : String(r[c('Nama Barang')]).slice(0, 40)),
+    'Nama Barang': kodeLama ? kodeLama['Nama Barang'] : (b ? b['Nama'] : r[c('Nama Barang')]),
+    'Batch / Lot': kodeLama ? kodeLama['Batch / Lot'] : String(r[c('No. Dokumen')] || '-'), 'Kedaluwarsa': '',
+    'Masuk': selisih > 0 ? selisih : '', 'Keluar': selisih < 0 ? -selisih : '',
+    'Satuan': kodeLama ? kodeLama['Satuan'] : (b ? b['Satuan'] : r[c('Satuan')]), 'No. Dokumen': id, 'Pihak': r[c('Pemasok')],
+    'Catatan': (pertama ? 'Dari Penerimaan Bahan (' : 'Koreksi otomatis Penerimaan Bahan (keputusan ') + kep + (pertama ? ')' : ', stok ' + sekarang + ' → ' + target + ')') +
+      (b || kodeLama ? '' : ' — nama barang belum ada di Gd_Barang'), 'Oleh': akun.nama });
 }
-
 function gItemPesanan(ss, items) {
   var out = [], brg = {}; gRows(ss, 'barang').forEach(function (b) { brg[b['Kode']] = b; });
   for (var i = 0; i < items.length; i++) {

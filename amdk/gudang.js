@@ -146,7 +146,7 @@
   var JM = ["Pakai Bahan (Produksi)", "Masuk Bahan", "Rusak / Afkir", "Retur ke Pemasok", "Retur dari Pelanggan"];
   function mutasi() {
     app.innerHTML = kepala("🔁 Bahan Baku Masuk / Keluar") +
-      '<div class="note bl">Bahan dari vendor yang diterima lewat menu <b>Penerimaan Bahan Kemasan</b> otomatis masuk stok saat diputuskan Diterima. Pakai menu ini untuk pemakaian produksi, bahan rusak/afkir, retur, atau koreksi masuk lain.</div>' +
+      '<div class="note bl">Bahan dari vendor yang diterima lewat menu <b>Penerimaan Bahan Kemasan</b> otomatis masuk stok sebesar jumlah hasil hitung saat diputuskan Diterima / Diterima bersyarat, dan dikoreksi otomatis bila keputusannya diubah. Pakai menu ini untuk pemakaian produksi, bahan rusak/afkir, retur, atau koreksi masuk lain.</div>' +
       '<label class="f">Jenis<select id="gJ">' + JM.map(function (j) { return "<option>" + j + "</option>"; }).join("") + "</select></label>" +
       '<label class="f">Tanggal<input id="gTgl" type="date" value="' + hari() + '"></label><div id="its"></div><button class="btn sec sm" id="tambahIt">+ Barang lain</button>' +
       '<div class="grid" style="margin-top:10px"><label class="f">No. dokumen<input id="gDok" placeholder="mis. BPB/nota"></label><label class="f">Pihak<input id="gPihak" placeholder="pemasok/pelanggan/lini"></label></div>' +

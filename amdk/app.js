@@ -623,6 +623,8 @@
       "<h3 style='font-size:15px;margin:10px 0 6px'>Hasil pemeriksaan</h3>" +
       '<label class="f">Tanggal diterima di gudang<input type="date" id="tTgl" value="' + esc(r["Tanggal Terima"] || isoTgl(new Date())) + '"></label>' +
       '<label class="f" style="margin-top:8px">Kondisi fisik<div class="opsi" id="tKon">' + ["Baik", "Kemasan rusak sebagian", "Kotor / basah", "Jumlah kurang"].map(function (x) { return '<button data-v="' + x + '" class="' + (r["Kondisi Fisik"] === x ? "on" : "") + '">' + x + "</button>"; }).join("") + "</div></label>" +
+      '<label class="f" style="margin-top:8px">Jumlah hasil hitung (' + esc(r["Satuan"] || "") + ')<input type="number" id="tJml" min="0" step="any" inputmode="decimal" value="' + esc(r["Jumlah"] || "") + '"></label>' +
+      '<p class="muted" style="font-size:12px;margin:4px 0 0">Stok gudang mengikuti angka ini bila keputusan Diterima / Diterima bersyarat; bila keputusan diubah, stok dikoreksi otomatis.</p>' +
       '<label class="f" style="margin-top:8px">Keputusan<div class="opsi" id="tKep">' + KEP.map(function (x) { return '<button data-v="' + x + '" class="' + (P.keputusan === x ? "on" : "") + (x === "Ditolak" ? " bad" : "") + '">' + x + "</button>"; }).join("") + "</div></label>" +
       '<label class="f" style="margin-top:8px">Catatan<textarea id="tCat" placeholder="mis. jumlah dihitung ulang, label tercetak jelas, 1 roll penyok"></textarea></label>' +
       (koord() && r["Status Verifikasi"] !== "Diverifikasi" ? '<label class="row muted" style="margin-top:8px"><input type="checkbox" id="tVer"> verifikasi sebagai koordinator</label>' : "") +
@@ -632,8 +634,11 @@
     $("#tSimpan").onclick = function () {
       if (!P.keputusan) return toast("Pilih keputusan");
       if (P.keputusan === "Ditolak" && !$("#tCat").value.trim()) return toast("Tulis alasan penolakan");
-      var req = { aksi: "periksa_terima", id: id, tglTerima: $("#tTgl").value, kondisi: P.kondisi || "", keputusan: P.keputusan, catatan: $("#tCat").value.trim(), verif: !!($("#tVer") && $("#tVer").checked) };
-      r["Tanggal Terima"] = req.tglTerima; if (req.kondisi) r["Kondisi Fisik"] = req.kondisi; r["Keputusan"] = req.keputusan;
+      var jml = Number(String($("#tJml").value || "").replace(",", ".")), terima = P.keputusan === "Diterima" || P.keputusan === "Diterima bersyarat";
+      if (terima && !(P.kondisi || r["Kondisi Fisik"])) return toast("Pilih kondisi fisik dulu");
+      if (terima && !(jml > 0)) return toast("Isi jumlah hasil hitung");
+      var req = { aksi: "periksa_terima", id: id, tglTerima: $("#tTgl").value, kondisi: P.kondisi || "", jumlah: jml > 0 ? jml : "", keputusan: P.keputusan, catatan: $("#tCat").value.trim(), verif: !!($("#tVer") && $("#tVer").checked) };
+      r["Tanggal Terima"] = req.tglTerima; if (req.kondisi) r["Kondisi Fisik"] = req.kondisi; if (jml > 0) r["Jumlah"] = jml; r["Keputusan"] = req.keputusan;
       if (req.verif) { r["Status Verifikasi"] = "Diverifikasi"; r["Diverifikasi Oleh"] = akun().nama; }
       simpan("terima", TR); kirim(req, "Pemeriksaan " + r["Nama Barang"]); tutupSheet(); toast("Tersimpan"); gambarTerima();
     };
