@@ -50,6 +50,8 @@ else
   cek_versi amdk qc-bakula
   mapfile -t semua < <(git ls-files '*.js' '*.mjs' '*.py' '*.gs' '*.html' '*.toml' '*.yml' '*.json' | grep -v '^arsip-2024/')
   cek_rahasia "${semua[@]}"
+  # kontrak aksi: aplikasi HP ↔ Netlify ↔ Apps Script harus saling cocok
+  if [ -n "$PY" ]; then "$PY" tools/kontrak.py || gagal=1; fi
 fi
 
 [ $gagal = 0 ] && echo "✓ Semua cek lulus" || { echo "Perbaiki dulu sebelum commit."; exit 1; }

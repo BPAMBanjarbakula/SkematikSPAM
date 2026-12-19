@@ -35,5 +35,5 @@ Deploy: push ke `main` → Netlify otomatis membangun 3 situs (geospambakula = u
 9. **Hemat kuota.** Model utama Sonnet dengan penasihat Opus (`.claude/settings.json`). Telusur luas (banyak berkas, `index.html`, data geojson) serahkan ke subagen `penelusur` (Haiku); baca berkas besar per potongan dengan `grep -n`, jangan utuh; olah data besar dengan skrip, bukan dibaca ke percakapan. Opus penuh (`/model opus`) hanya untuk perubahan besar yang berisiko.
 
 ## Cek cepat
-- `bash tools/cek.sh` — cek sintaks JS/Python, keselarasan versi cache, dan pola rahasia.
+- `bash tools/cek.sh` — cek sintaks JS/Python, keselarasan versi cache, pola rahasia, dan **kontrak aksi** (`tools/kontrak.py`: setiap aksi yang dikirim aplikasi HP harus diizinkan fungsi Netlify dan ditangani Apps Script). Saat menambah aksi baru, tambahkan di ketiga tempat sekaligus.
 - Uji tampilan: buka berkas HTML di browser lokal (`python3 -m http.server`), fungsi `/api/*` hanya jalan di Netlify.
