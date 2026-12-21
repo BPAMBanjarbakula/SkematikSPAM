@@ -68,6 +68,7 @@ background:var(--grad);box-shadow:0 10px 30px rgba(37,99,235,.45)}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;
 background:#0b2440;border:1px solid var(--cy);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;transition:.2s;z-index:20;max-width:90vw}
 .toast.on{opacity:1;transform:translateX(-50%)}
+.toast{width:max-content;max-width:min(calc(100vw - 32px),520px)}
 .sk{height:84px;border-radius:16px;margin-bottom:9px;background:linear-gradient(90deg,rgba(13,37,64,.5),rgba(30,70,110,.5),rgba(13,37,64,.5));background-size:200% 100%;animation:sh 1.2s infinite}
 @keyframes sh{to{background-position:-200% 0}}
 /* ===== form ambil nomor ===== */
@@ -286,3 +287,5 @@ html .add kbd{background:rgba(255,255,255,.22)!important;color:#fff!important;bo
 
 html .seg button.on{background:linear-gradient(90deg,var(--cy),var(--vi))!important;color:#fff!important;border-color:transparent!important}
 .seg button{flex:1 1 0;min-width:0;padding:10px 6px;font-size:13.5px;line-height:1.25}
+
+@media (max-width:560px){.dl .row{flex-wrap:wrap}.dl .row .nn{flex:1 1 100%;max-width:100%}}

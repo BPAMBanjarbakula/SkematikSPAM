@@ -127,43 +127,67 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { kirimAntrean(); setTimeout(kirimAntreanFoto, 2000); } });
   window.addEventListener("offline", net);
 
+  // gangguan sementara di server (bukan penolakan): kiriman tetap di antrean dan dicoba lagi
+  function sementara(err) { return /^Server sibuk|Terlalu banyak PIN salah|Balasan Google Sheet|Gagal menghubungi Google|timed out|Service (invoked|Spreadsheets|error|unavailable)|server error|try again|kesalahan server|(Layanan|Service).*(waktu|habis|time)/i.test(String(err || "")); }
+  function batas(p, ms) { var t; return Promise.race([p, new Promise(function (ok, no) { t = setTimeout(function () { no(new Error("waktu habis")); }, ms); })]).then(function (v) { clearTimeout(t); return v; }, function (e) { clearTimeout(t); throw e; }); }
   function panggil(data) {
     var akun = ambil("ops_akun", null);
     data.pin = data.pin || (akun && akun.pin);
-    return fetchT(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }, /^unggah/.test(data.aksi || "") ? 90000 : /^kirim|verif/.test(data.aksi || "") ? 25000 : 15000)
-      .then(function (r) { return r.json(); })
-      .then(function (j) { if (!j.ok && j.kode === "PIN" && data.aksi !== "masuk") { keluar(true); } return j; });
+    var ms = /^unggah/.test(data.aksi || "") ? 90000 : /^kirim|verif/.test(data.aksi || "") ? 25000 : 15000;
+    var baca = /^(masuk|jadwal|status_|riwayat|daftar_|serah_terakhir|kepatuhan|data_harian)/.test(data.aksi || "");
+    var sekali = function () {
+      return batas(fetchT(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }, ms)
+        .then(function (r) { if (r.status === 502 || r.status === 504) throw new Error("server " + r.status); return r.json(); }), ms + 5000);
+    };
+    // permintaan baca dicoba ulang sekali bila server Google sedang sibuk; kiriman masuk antrean
+    return sekali().catch(function (e) { if (!baca || !/^server/.test(e.message || "")) throw e; return new Promise(function (ok) { setTimeout(ok, 1500); }).then(sekali); })
+      .then(function (j) { var k = ambil("ops_akun", null); if (!j.ok && j.kode === "PIN" && data.aksi !== "masuk" && k && String(k.pin) === String(data.pin)) { keluar(true); } return j; });
   }
 
   // ---------- antrean offline ----------
   function antrean() { return ambil("ops_antrean", []); }
+  // tiap kiriman menyimpan PIN & nama pengisinya, supaya tidak tercatat atas nama orang lain bila HP dipakai bergantian
+  function masukAntrean(req, ket) {
+    var a = ambil("ops_akun", null); if (!req.pin && a) req.pin = a.pin;
+    var q = antrean(); q.push({ req: req, ket: ket, nama: a ? a.nama : "" }); simpan("ops_antrean", q);
+    if (!antrean().some(function (x) { return x.req.id === req.id; })) return { ok: false, err: "Penyimpanan HP penuh, isian belum tersimpan. Jangan tutup layar ini; kosongkan ruang HP atau cari sinyal lalu tekan Kirim lagi." };
+    return { ok: true, antre: true };
+  }
+  function gantiPinAntrean(lama, baru) { simpan("ops_antrean", antrean().map(function (x) { if (x.req.pin === lama) x.req.pin = baru; return x; })); }
   function kirimAntrean() {
     if (kirimAntrean.jalan || !navigator.onLine) return;
-    var q = antrean(); if (!q.length) return;
+    var a = ambil("ops_akun", null), punyaSaya = function (x) { return !!(a && x.nama && x.nama === a.nama); };
+    // PIN pengisi tidak berlaku lagi (tahan): tunggu sampai orang yang sama masuk dengan PIN barunya
+    var item = antrean().filter(function (x) { return x.tahan ? punyaSaya(x) && a.pin !== x.req.pin : x.req.pin || a; })[0]; if (!item) return;
+    if (punyaSaya(item)) item.req.pin = a.pin;
     kirimAntrean.jalan = true;
-    var item = q[0];
     panggil(item.req).then(function (j) {
-      var q2 = antrean().filter(function (x) { return x.req.id !== item.req.id; });
-      simpan("ops_antrean", q2);
-      if (!j.ok) { var g = ambil("ops_gagal", []); g.push({ ket: item.ket, err: j.err, req: item.req }); simpan("ops_gagal", g); toast("Kiriman " + item.ket + " ditolak: " + j.err, 6000); }
+      kirimAntrean.jalan = false;
+      if (!j.ok && sementara(j.err)) return;   // server sibuk: tetap di antrean, dicoba lagi otomatis
+      if (!j.ok && j.kode === "PIN" && item.nama) {
+        simpan("ops_antrean", antrean().map(function (x) { if (x.req.id === item.req.id) x.tahan = 1; return x; })); perbaruiInfoAntrean(); return kirimAntrean();
+      }
+      simpan("ops_antrean", antrean().filter(function (x) { return x.req.id !== item.req.id; }));
+      if (!j.ok) { var g = ambil("ops_gagal", []); g.push({ ket: item.ket, err: j.err, req: item.req, nama: item.nama }); simpan("ops_gagal", g); toast("Kiriman " + item.ket + " ditolak: " + j.err, 6000); }
       else toast("Terkirim dari antrean: " + item.ket);
-      kirimAntrean.jalan = false; perbaruiInfoAntrean(); kirimAntrean();
+      perbaruiInfoAntrean(); kirimAntrean();
     }).catch(function () { kirimAntrean.jalan = false; });
   }
   setInterval(kirimAntrean, 30000);
   function perbaruiInfoAntrean() { var e = $("#infoAntrean"); if (e) e.innerHTML = infoAntreanHtml(); }
   function infoAntreanHtml() {
-    var q = antrean().length + (ambil("ops_fotoq", 0) || 0), g = ambil("ops_gagal", []).length, s = "";
+    var th = antrean().filter(function (x) { return x.tahan; }), q = antrean().length - th.length + (ambil("ops_fotoq", 0) || 0), g = ambil("ops_gagal", []).length, s = "";
     if (!adaSinyal()) s += '<div class="note wr">📴 ' + (navigator.onLine ? "Sinyal lemah" : "Tidak ada sinyal") + '. Tetap isi logsheet dan form seperti biasa: semua tersimpan di HP dan terkirim otomatis begitu sinyal kembali.</div>';
     if (q) s += '<div class="note wr">⏳ ' + q + " kiriman menunggu sinyal. Akan terkirim otomatis.</div>";
+    if (th.length) s += '<div class="note wr">🔑 ' + th.length + " kiriman menunggu " + esc(th.map(function (x) { return x.nama; }).filter(function (n, i, a) { return a.indexOf(n) === i; }).join(", ")) + " masuk lagi dengan PIN barunya. Data aman di HP ini.</div>";
     if (g) s += '<div class="note er">⚠ ' + g + ' kiriman ditolak server. <button class="btn sm sec" data-act="lihatGagal">Lihat</button></div>';
     return s;
   }
   function kirim(req, ket) {
     if (PRT) { toast("Mode pratinjau: data tidak dikirim. Keluar dari pratinjau untuk mengisi sungguhan.", 4500); return Promise.resolve({ ok: false, err: "Mode pratinjau (lihat sebagai " + PRT.nama + "): data tidak dikirim." }); }
     req.id = req.id || uid();
-    if (!adaSinyal()) { var q = antrean(); q.push({ req: req, ket: ket }); simpan("ops_antrean", q); setTimeout(kirimAntrean, 20000); return Promise.resolve({ ok: true, antre: true }); }
-    return panggil(req).catch(function () { var q = antrean(); q.push({ req: req, ket: ket }); simpan("ops_antrean", q); return { ok: true, antre: true }; });
+    if (!adaSinyal()) { setTimeout(kirimAntrean, 20000); return Promise.resolve(masukAntrean(req, ket)); }
+    return panggil(req).then(function (j) { return !j.ok && sementara(j.err) ? masukAntrean(req, ket) : j; }, function () { return masukAntrean(req, ket); });
   }
 
   // ---------- masuk ----------
@@ -193,7 +217,7 @@
         if (!j.ok) { $("#pesan").textContent = j.err || "Gagal masuk"; pin = ""; gambar(); return; }
         simpan("ops_akun", { pin: pin, nama: j.nama, peran: j.peran, lokasi: j.lokasi });
         toast("Selamat bertugas, " + j.nama); beranda();
-      }).catch(function () { $("#pesan").textContent = "Tidak ada sinyal. Masuk pertama kali perlu internet."; pin = ""; gambar(); });
+      }).catch(function (e) { $("#pesan").textContent = /^server|waktu habis/.test((e && e.message) || "") ? "Server sedang sibuk. Tunggu sebentar lalu coba lagi." : "Tidak ada sinyal. Masuk pertama kali perlu internet."; pin = ""; gambar(); });
     }
   }
   function keluar(paksa) {
@@ -235,13 +259,16 @@
         [["dn900", "tDn", "sDn"], ["pematang", "tPm", "sPm"]].forEach(function (k) { var x = st[k[0]] && st[k[0]].last; if (x && x.flow != null && (L[k[0]] == null || x.t > (L[k[1]] || 0))) { L[k[0]] = Number(x.flow); L[k[1]] = x.t; L[k[2]] = "Telegram"; } }); });
     }).then(function () { if (L.dn900 != null || L.awlr != null) { LIVE = L; simpan("ops_live", L); } if (cb) cb(); });
   }
+  // pembacaan alat dianggap lama bila > 3 jam: tanggalnya ditampilkan dan tidak ikut dicatat di logsheet
+  function segar(t) { return !!t && Date.now() - t < 3 * 36e5; }
+  function jamData(t) { return segar(t) ? jamWita(t) : '<b class="lamaT">⚠ data lama ' + tglIndo(new Date(t + 8 * 36e5).toISOString().slice(0, 10)).replace(/ \d{4}$/, "") + " " + jamWita(t) + "</b>"; }
   function liveHtml() {
     if (!LIVE) return '<div class="card"><h3>' + I.sat + ' Data otomatis server</h3><p class="muted">Memuat… (perlu internet)</p></div>';
     var umur = (Date.now() - LIVE.t) / 6e4, v = function (x, d) { return x == null || isNaN(x) ? "–" : x.toFixed(d).replace(".", ","); };
     return '<div class="card live"><h3>' + I.sat + ' Data otomatis server <span class="tag">' + (umur > 30 ? "diambil " + Math.round(umur) + " mnt lalu" : "terbaru") + "</span></h3>" +
-      '<div class="grid g3"><div class="lvv"><small>Muka air bendung</small><b>' + v(LIVE.awlr, 2) + " m</b><small>" + (LIVE.tAw ? jamWita(LIVE.tAw) + " · AWLR BWS" : "") + "</small></div>" +
-      '<div class="lvv"><small>Debit masuk IPA (DN900)</small><b>' + v(LIVE.dn900, 0) + " L/dtk</b><small>" + (LIVE.tDn ? jamWita(LIVE.tDn) + (LIVE.sDn ? " · via Telegram" : " · server Onpoint") : "") + "</small></div>" +
-      '<div class="lvv"><small>Debit Pematang</small><b>' + v(LIVE.pematang, 0) + " L/dtk</b><small>" + (LIVE.tPm ? jamWita(LIVE.tPm) + (LIVE.sPm ? " · via Telegram" : " · server Onpoint") : "") + "</small></div></div>" +
+      '<div class="grid g3"><div class="lvv"><small>Muka air bendung</small><b>' + v(LIVE.awlr, 2) + " m</b><small>" + (LIVE.tAw ? jamData(LIVE.tAw) + " · AWLR BWS" : "") + "</small></div>" +
+      '<div class="lvv"><small>Debit masuk IPA (DN900)</small><b>' + v(LIVE.dn900, 0) + " L/dtk</b><small>" + (LIVE.tDn ? jamData(LIVE.tDn) + (LIVE.sDn ? " · via Telegram" : " · server Onpoint") : "") + "</small></div>" +
+      '<div class="lvv"><small>Debit Pematang</small><b>' + v(LIVE.pematang, 0) + " L/dtk</b><small>" + (LIVE.tPm ? jamData(LIVE.tPm) + (LIVE.sPm ? " · via Telegram" : " · server Onpoint") : "") + "</small></div></div>" +
       (OPST && OPST.ok === false && OPST.putus ? '<div class="note wr" style="margin:8px 0 0">Server Onpoint tidak bisa dihubungi sejak ' + tglIndo(new Date(OPST.putus + 8 * 36e5).toISOString().slice(0, 10)).replace(/ \d{4}$/, "") + " " + jamWita(OPST.putus) + ' WITA. Sementara debit diambil dari laporan per jam Onpoint di grup Telegram (angka sama, jeda ±20 menit). Kembali otomatis ke server Onpoint begitu tersambung.</div>' : "") +
       '<p class="muted" style="margin-top:6px">Ikut tersimpan otomatis bersama logsheet jam ini. Bila debit anjlok atau muka air siaga, ikuti POS.08.TRS-09 (Penanggulangan Darurat Air Baku).</p></div>';
   }
@@ -518,7 +545,7 @@
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       mulaiCepat(koor) +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.13.0 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.14.0 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -1075,7 +1102,7 @@
       }
       this.disabled = true;
       var data = rapikanAngka(JSON.parse(JSON.stringify(F))); data.jam = Number(data.jam); if (r.peringatan.length) data.peringatan = r.peringatan.slice(0, 8);
-      if (LIVE && Date.now() - LIVE.t < 90 * 6e4) data.otomatis = { awlr: LIVE.awlr, dn900: LIVE.dn900, pematang: LIVE.pematang, t: LIVE.t };
+      if (LIVE && Date.now() - LIVE.t < 90 * 6e4) data.otomatis = { awlr: segar(LIVE.tAw) ? LIVE.awlr : null, dn900: segar(LIVE.tDn) ? LIVE.dn900 : null, pematang: segar(LIVE.tPm) ? LIVE.pematang : null, t: LIVE.t };
       var ket = U.pendek + " " + tglIndo(F.tanggal) + " jam " + dua(F.jam) + ".00", Ukirim = U;
       (U.otoPematang ? pematangJam(F.tanggal, F.jam) : U.otoDebit ? debitIntakeJam(F.tanggal, F.jam) : Promise.resolve(null)).then(function (pm) {
       if (Ukirim.otoPematang) { data.debit = pm ? Math.round(pm.v * 10) / 10 : ""; if (pm) { data.otomatis = data.otomatis || {}; data.otomatis.pematang = pm.v; data.otomatis.sumber = pm.src ? "Telegram (laporan Onpoint)" : "Server Onpoint"; } }
@@ -1096,13 +1123,18 @@
           simpan("ops_status_" + U.kode, ST);
         }
         F = lanjut; simpanDraf(); gambarIntake(); muatStatus(); window.scrollTo(0, 0);
-      });
+      }).catch(function (e) { tutupSheet(); galat(e, "mengirim logsheet"); });
     };
   }
   function lihatGagal() {
     var g = ambil("ops_gagal", []);
     sheet("<h2>Kiriman ditolak</h2>" + g.map(function (x) { return '<div class="note er"><b>' + esc(x.ket) + "</b><br>" + esc(x.err) + "</div>"; }).join("") +
-      '<p class="muted">Sampaikan ke koordinator agar dicatat manual bila perlu.</p><button class="btn" id="hapusGagal">Hapus daftar ini</button>');
+      '<p class="muted">Bila penyebabnya hanya gangguan server, tekan Kirim ulang (tidak akan tercatat ganda). Bila tetap ditolak, sampaikan ke koordinator agar dicatat manual.</p>' +
+      '<div class="row" style="margin-top:12px"><button class="btn sec" id="hapusGagal">Hapus daftar</button><button class="btn" id="ulangGagal">Kirim ulang</button></div>');
+    $("#ulangGagal").onclick = function () {
+      var id = {}; antrean().forEach(function (x) { id[x.req.id] = 1; });
+      simpan("ops_antrean", antrean().concat(g.filter(function (x) { return x.req && !id[x.req.id]; }).map(function (x) { return { req: x.req, ket: x.ket, nama: x.nama || "" }; })));
+      simpan("ops_gagal", []); tutupSheet(); perbaruiInfoAntrean(); toast("Dikirim ulang…"); kirimAntrean(); };
     $("#hapusGagal").onclick = function () { simpan("ops_gagal", []); tutupSheet(); perbaruiInfoAntrean(); };
   }
 
@@ -2014,10 +2046,11 @@
     var foto = pk.foto || [], hasil = [], i = 0;
     var naik = function () { if (i >= foto.length) return Promise.resolve();
       var x = foto[i];
-      return panggil({ aksi: "unggah_foto", id: pk.id + "-" + x.slot, foto: { kode: pk.data.kode, tanggal: pk.data.tanggal, slot: /^p(\d+)$/.test(x.slot) ? (((pk.data.isi || {}).a || {})[x.slot.slice(1)] === "no" ? "temuan" : "sesudah") : x.slot.replace(/\d$/, ""), meta: x.meta, b64: x.url.split(",")[1] } }).then(function (j) {
-        if (!j.ok) throw new Error(j.err || "Foto ditolak"); hasil.push({ s: x.slot, id: j.id, w: x.meta.waktu, lat: x.meta.lat, lon: x.meta.lon, gal: x.meta.galeri || 0 }); i++; return naik(); }); };
-    return naik().then(function () { pk.data.isi.foto = hasil; return panggil({ aksi: "kirim_form", id: pk.id, data: pk.data }); });
+      return panggil({ aksi: "unggah_foto", pin: pk.pin, id: pk.id + "-" + x.slot, foto: { kode: pk.data.kode, tanggal: pk.data.tanggal, slot: /^p(\d+)$/.test(x.slot) ? (((pk.data.isi || {}).a || {})[x.slot.slice(1)] === "no" ? "temuan" : "sesudah") : x.slot.replace(/\d$/, ""), meta: x.meta, b64: x.url.split(",")[1] } }).then(function (j) {
+        if (!j.ok) throw tolakan(j, "Foto ditolak"); hasil.push({ s: x.slot, id: j.id, w: x.meta.waktu, lat: x.meta.lat, lon: x.meta.lon, gal: x.meta.galeri || 0 }); i++; return naik(); }); };
+    return naik().then(function () { pk.data.isi.foto = hasil; return panggil({ aksi: "kirim_form", pin: pk.pin, id: pk.id, data: pk.data }); });
   }
+  function tolakan(j, ganti) { var e = new Error(j.err || ganti || "ditolak"); e.tolak = !sementara(j.err); e.pin = j.kode === "PIN"; return e; }
   function simpanPaket(pk) { return idbSet("kirim|" + pk.id, pk).then(function () { var n = (ambil("ops_fotoq", 0) || 0) + 1; simpan("ops_fotoq", n);
     var d = pk.data || {}, l = ambil("ops_pkantre", []).filter(function (x) { return x.id !== pk.id; }); l.push({ id: pk.id, kode: d.kode, tanggal: d.tanggal, ring: d.ringkasan }); simpan("ops_pkantre", l); }); }
   function lepasPaket(id) { simpan("ops_pkantre", ambil("ops_pkantre", []).filter(function (x) { return x.id !== id; })); }
@@ -2025,8 +2058,13 @@
     if (kirimAntreanFoto.jalan || !navigator.onLine || PRT || !window.indexedDB) return; kirimAntreanFoto.jalan = true;
     idbKeys().then(function (ks) { ks = (ks || []).filter(function (k) { return String(k).indexOf("kirim|") === 0; }); simpan("ops_fotoq", ks.length); simpan("ops_pkantre", ambil("ops_pkantre", []).filter(function (x) { return ks.indexOf("kirim|" + x.id) >= 0; }));
       var satu = function () { if (!ks.length) { kirimAntreanFoto.jalan = false; return; } var k = ks.shift();
-        return idbGet(k).then(function (pk) { return kirimPaket(pk).then(function (j) { if (!j.ok) throw new Error(j.err);
-          return idbDel(k).then(function () { simpan("ops_fotoq", Math.max(0, (ambil("ops_fotoq", 1) || 1) - 1)); lepasPaket(pk.id); toast("Terkirim dari antrean: " + pk.ket, 3500); segarkanRiwayat(); return satu(); }); }); })
+        return idbGet(k).then(function (pk) { var a = ambil("ops_akun", null), saya = !!(a && pk.nama && pk.nama === a.nama);
+          if (saya) { if (pk.tahan === a.pin) return satu(); pk.pin = a.pin; } else if (pk.tahan || !(pk.pin || a)) return satu();
+          return kirimPaket(pk).then(function (j) { if (!j.ok) throw tolakan(j);
+          return idbDel(k).then(function () { simpan("ops_fotoq", Math.max(0, (ambil("ops_fotoq", 1) || 1) - 1)); lepasPaket(pk.id); toast("Terkirim dari antrean: " + pk.ket, 3500); segarkanRiwayat(); return satu(); }); })
+            .catch(function (e) { if (!e.tolak) throw e;   // ditolak server: paket tetap disimpan, paket berikutnya tidak ikut tertahan
+              if (e.pin) { pk.tahan = pk.pin || "-"; return idbSet(k, pk).then(satu); }
+              toast("Form " + pk.ket + " ditolak: " + e.message, 6000); return satu(); }); })
           .catch(function () { kirimAntreanFoto.jalan = false; }); };
       return satu(); }).catch(function () { kirimAntreanFoto.jalan = false; });
   }
@@ -2047,18 +2085,18 @@
     var isi = { a: S.a, ak: S.ak, b: S.b, c: (S.c || []).filter(function (x) { return x && (x.n || "").trim(); }), c2: S.c2, c2k: S.c2k, catatan: S.catatan, lokasiD: S.lokasiD, klas: S.klas };
     var data = { tanggal: S.tanggal, kode: f.k, judul: f.j, lokasi: f.t === "d" ? S.lokasiD : f.lok, shift: S.shift, ringkasan: ring, temuan: tem.join("\n"), isi: isi };
     simpan("ops_terkirim_" + f.k, { tanggal: S.tanggal, a: S.a, ak: S.ak });
-    var pk = { id: uid(), ket: f.k + " " + tglIndo(S.tanggal), data: data, foto: Object.keys(FD).map(function (x) { return { slot: x, url: FD[x].url, meta: FD[x].meta }; }) };
+    var ak = ambil("ops_akun", null) || {}, pk = { id: uid(), pin: ak.pin, nama: ak.nama, ket: f.k + " " + tglIndo(S.tanggal), data: data, foto: Object.keys(FD).map(function (x) { return { slot: x, url: FD[x].url, meta: FD[x].meta }; }) };
     var btn = document.querySelector('[data-act="sopKirim"]'); if (btn) { btn.disabled = true; btn.textContent = pk.foto.length ? "Mengunggah " + pk.foto.length + " foto…" : "Mengirim…"; }
     var bersih = function () { localStorage.removeItem("ops_draf_" + f.k); slotSop(f.k).semua.forEach(function (x) { idbDel("draf|" + f.k + "|" + x).catch(function () {}); }); FD = {}; segarkanRiwayat(); };
     var keAntre = function (alasan) { return simpanPaket(pk).then(function () { try { bersih(); toast(alasan + " Form dan foto tersimpan di HP, dikirim otomatis saat sinyal/server siap.", 6000); sopMenu(); tawarServis(f, tem); } catch (x) { galat(x, "sesudah simpan"); } })
       .catch(function () { if (btn) { btn.disabled = false; btn.textContent = "Kirim " + f.k.replace("FM.08-", ""); } toast("Gagal menyimpan di HP. Coba kirim lagi.", 5000); }); };
     if (!adaSinyal()) { keAntre("Tidak ada sinyal."); return; }
     kirimPaket(pk).then(function (j) {
-      if (!j.ok) throw new Error(j.err || "ditolak");
+      if (!j.ok) throw tolakan(j);
       bersih(); toast(f.k + " terkirim · " + ring + (pk.foto.length ? " · " + pk.foto.length + " foto" : "") + ". Hasilnya bisa dilihat di menu Hasil Pemeliharaan.", 5000); sopMenu(); tawarServis(f, tem);
     }).catch(function (e) {
       var m = String(e && e.message || e);
-      if (/PIN|Tidak berhak|tidak valid|Kode form/i.test(m)) { if (btn) { btn.disabled = false; btn.textContent = "Kirim " + f.k.replace("FM.08-", ""); } toast("Ditolak: " + m, 6000); return; }
+      if (e && e.tolak && !/Aksi tidak dikenal/.test(m)) { if (btn) { btn.disabled = false; btn.textContent = "Kirim " + f.k.replace("FM.08-", ""); } toast("Ditolak: " + m, 6000); return; }
       keAntre(/Aksi tidak dikenal/.test(m) ? "Server foto belum aktif." : "Sinyal/server bermasalah.");
     });
   }
@@ -2412,7 +2450,7 @@
       panggil({ aksi: "ganti_pin", pinBaru: baru }).then(function (j) {
         b.disabled = false; b.textContent = "Simpan PIN baru";
         if (!j.ok) { toast(/Aksi tidak dikenal/.test(j.err || "") ? "Fitur ganti PIN belum aktif di server. Hubungi koordinator." : "Gagal: " + j.err, 5000); return; }
-        var a0 = ambil0("ops_akun", {}); a0.pin = baru; simpan("ops_akun", a0); ["pLama", "pBaru", "pUlang"].forEach(function (k) { $("#" + k).value = ""; });
+        var a0 = ambil0("ops_akun", {}); a0.pin = baru; simpan("ops_akun", a0); gantiPinAntrean(lama, baru); ["pLama", "pBaru", "pUlang"].forEach(function (k) { $("#" + k).value = ""; });
         sheet('<h2>PIN berhasil diganti</h2><p class="muted">Gunakan PIN baru saat masuk berikutnya. Kalau lupa PIN, minta koordinator mengatur ulang.</p><button class="btn" onclick="document.getElementById(\'ov\').click()">Oke</button>');
       }).catch(function () { b.disabled = false; b.textContent = "Simpan PIN baru"; toast("Gagal menghubungi server", 4000); });
     };

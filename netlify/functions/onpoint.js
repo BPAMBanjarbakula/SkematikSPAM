@@ -109,6 +109,7 @@ exports.handler = async (event) => {
     }
     return json(200, { updated: now, src: "onpoint", stations, harian }, 300);
   } catch (e) {
-    return json(502, { error: String(e.message || e) });
+    const k = e.cause && (e.cause.code || e.cause.message);   // mis. CERT_HAS_EXPIRED = sertifikat server Onpoint kedaluwarsa (vendor harus memperpanjang)
+    return json(502, { error: String(e.message || e) + (k ? " (" + k + ")" : "") });
   }
 };
