@@ -786,6 +786,7 @@ body.dark .pleg{color:#a9c4dc}
 .ttl .tsh{display:none}
 @media (max-width:820px){.ttl .tlg{display:none}.ttl .tsh{display:block}.ttl p{white-space:nowrap!important;overflow:visible!important;line-height:1.2;font-size:9.5px!important;margin-top:2px;opacity:.75}}
 @media (max-width:430px){.ttl .trg{display:none}}
+@media (max-width:480px){.ttl .tbj{display:none}}
 @media (max-width:380px){.hdr-btns{gap:2px!important}.hbtn{padding:5px 6px!important}.hbtn svg{width:14px!important;height:14px!important}}
 @media (max-width:345px){.ttl .tbj{display:none}.hdr-btns{gap:2px!important}.hbtn{padding:5px!important}.hbtn svg{width:13px!important;height:13px!important}.hmark{width:30px!important;height:30px!important}.ttl h1 .wm1{font-size:13px!important}}
 
@@ -3320,20 +3321,21 @@ Object.assign(window, {liveIcon, setLive, nf, I, esc, WIDE0});
       `</table>` : "";
     return `<div class="pp"><div class="phd" style="--c:#1c7ed6"><span class="pic" style="background:#1c7ed6">FM</span><div><h3>${s.nama}</h3><div class="sub">Telemetri debit · per 15 menit</div></div></div><div class="pbd"><div class="chips"><span class="chip">LIVE</span><span class="chip">Onpoint</span></div><div class="awc fwc"><div class="awtab"><button data-r="1">24 jam</button><button data-r="7" class="on">7 hari</button><button data-r="30">30 hari</button></div><div class="awtr">Memuat tren…</div><svg class="fwSvg" viewBox="0 0 300 132" preserveAspectRatio="none"></svg></div><table>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>${kes}<p style="font-size:12px;color:var(--muted);margin:8px 0 0">${s.ket}</p><div class="src">Sumber: ${D && D.src === "onpoint" ? "server logger Onpoint (bpambanjarbakula.onpoint.co.id), data per 15 menit, diperbarui tiap jam" : "logger Onpoint lewat laporan otomatis grup Telegram (cadangan), per jam"}</div></div></div>`;
   }
+  const tglLama = t => new Date(t).toLocaleDateString("id-ID",{day:"numeric",month:"short",timeZone:"Asia/Makassar"});
   function render(){
-    const rows = [];
+    const rows = [], basi = [];
     Object.entries(ST).forEach(([id, s]) => {
       const l = D && D.stations[id] && D.stations[id].last; if (!l) return;
-      const old = (Date.now() - l.t) / 36e5 > 3;
+      const old = (Date.now() - l.t) / 36e5 > 3; if (old) basi.push(s.short || id);
       rows.push(`<div class="fmr${old ? " old" : ""}" data-id="${id}"><span class="fi">${I("drop")}</span><span class="fn">${s.short}<small>${fmtT(l.t)}</small></span><span class="fv">${nf(l.flow,0)}<span>L/dtk</span></span></div>`);
-      setLive(id, nf(l.flow,0) + " L/dtk", old ? "tertunda" : fmtJam(l.t));
+      setLive(id, nf(l.flow,0) + " L/dtk", old ? "data lama " + (Date.now() - l.t > 864e5 ? tglLama(l.t) : fmtJam(l.t)) : fmtJam(l.t));
     });
     const e = est();
     setLive("prased", "±" + PRASED + " L/dtk", "rata-rata");
-    if (e) setLive("intake", "≈ " + nf(e.tot,0) + " L/dtk", "≈ " + nf(e.tot*86.4,0) + " m³/hari");
+    if (e) setLive("intake", "≈ " + nf(e.tot,0) + " L/dtk", basi.length ? "sebagian data lama" : "≈ " + nf(e.tot*86.4,0) + " m³/hari");
     if (e){
       rows.push(`<div class="fmr est" data-id="prased"><span class="fi">≈</span><span class="fn">Prased · PTAM Intan Banjar<small>estimasi rata-rata</small></span><span class="fv">±${PRASED}<span>L/dtk</span></span></div>`);
-      rows.push(`<div class="fmr tot" data-id="intake"><span class="fi">Σ</span><span class="fn">Total keluar Intake<small>estimasi neraca · ${fmtT(e.t)}</small></span><span class="fv">${nf(e.tot,0)}<span>L/dtk</span></span></div>`);
+      rows.push(`<div class="fmr tot" data-id="intake"><span class="fi">Σ</span><span class="fn">Total keluar Intake<small>estimasi neraca · ${basi.length ? "memakai data lama " + esc(basi.join(" & ")) + " " : ""}${fmtT(e.t)}</small></span><span class="fv">${nf(e.tot,0)}<span>L/dtk</span></span></div>`);
       rows.push(`<div class="nbar" title="Pembagian debit air baku"><i style="flex:${e.dn};background:#1c7ed6"></i><i style="flex:${e.pr};background:#f08c00"></i><i style="flex:${e.pm};background:#7048e8"></i></div><div class="nlg"><span><b style="background:#1c7ed6"></b>IPA Pinus ${nf(e.dn/e.tot*100,0)}%</span><span><b style="background:#f08c00"></b>Prased ${nf(e.pr/e.tot*100,0)}%</span><span><b style="background:#7048e8"></b>Pematang ${nf(e.pm/e.tot*100,0)}%</span></div>`);
     }
     $("#tlFm").innerHTML = rows.join("");
@@ -3357,7 +3359,7 @@ Object.assign(window, {liveIcon, setLive, nf, I, esc, WIDE0});
       const st = D.stations[id], l = st && st.last; if (!l) return;
       const nm = id === "dn900" ? "DN900 (IPA Pinus)" : "Pematang";
       const ageH = (Date.now() - l.t)/36e5;
-      if (ageH > 3){ const jm = new Date(l.t + 8*3600e3).toISOString().slice(11,16); al.push(["warn", id, `Logger ${nm} terputus sejak ${jm} WITA (${nf(ageH,0)} jam tidak mengirim)`]); return; }
+      if (ageH > 3){ const jm = (ageH > 24 ? tglLama(l.t) + " " : "") + new Date(l.t + 8*3600e3).toISOString().slice(11,16); al.push(["warn", id, `Logger ${nm} terputus sejak ${jm} WITA (${ageH > 48 ? nf(ageH/24,0) + " hari" : nf(ageH,0) + " jam"} tidak mengirim)`]); return; }
       const ref = (st.series||[]).filter(p => p.t < l.t && p.t > l.t - 864e5).map(p => p.flow);
       if (ref.length >= 6 && !(id === "dn900" && DZ && /darurat|henti|rendah/.test(DZ.st))){ const avg = ref.reduce((a,b) => a+b, 0)/ref.length, d = (l.flow - avg)/avg;
         if (d <= -0.2) al.push(["bad", id, `Debit ${nm} turun ${nf(-d*100,0)}% dari rata-rata 24 jam`]);
@@ -3390,7 +3392,7 @@ Object.assign(window, {liveIcon, setLive, nf, I, esc, WIDE0});
     window.__alerts = al;
     // pemberitahuan di atas peta (logger terputus / debit anjlok / muka air siaga)
     const imp = al.filter(a => a[0] === "bad" || /tidak mengirim|tertunda|Intake darurat/.test(a[2]));
-    const sb = $("#stbar"), key = imp.map(a => a[2].replace(/\d+ jam/, "")).join("|");
+    const sb = $("#stbar"), key = imp.map(a => a[2].replace(/\d+ (jam|hari)/, "")).join("|");
     let dis = ""; try{ dis = sessionStorage.getItem("bpam_stx") || ""; }catch(e){}
     if (!imp.length || dis === key){ sb.hidden = true; }
     else {
@@ -5639,6 +5641,7 @@ if (pane){ $("omJ").innerHTML = jadwal(); new MutationObserver(() => { if (!pane
 body.tv #appPromo,body.tvmode #appPromo{display:none}
 @media print{#appPromo,.hbtn.appb{display:none}}
 </style>
+<style>@media (max-width:560px){#appPromo{left:12px!important;right:12px!important;width:auto!important;max-width:none!important;transform:translateY(140%)}#appPromo.on{transform:none!important}}</style>
 <div id="appPromo" role="dialog" aria-label="Unduh aplikasi GeoSPAM"><img src="ios-geo/icon-ios-512.png" alt=""><div style="flex:1;min-width:0"><b>GeoSPAM kini ada aplikasinya</b><small>Buka peta jaringan lebih cepat dari HP · Android (APK) &amp; iPhone</small></div><a class="go" href="unduh.html">Unduh</a><button class="x" aria-label="Tutup">×</button></div>
 <script>(function(){var d=document.getElementById("appPromo");if(!d)return;
 var app=matchMedia("(display-mode: standalone)").matches||navigator.standalone||/; wv\)|GeoSPAM/i.test(navigator.userAgent)||document.referrer.indexOf("android-app://")===0;

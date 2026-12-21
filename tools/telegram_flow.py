@@ -117,7 +117,7 @@ async def main(out):
         if len(ref) >= 6:
             avg = sum(ref) / len(ref); d = (l["flow"] - avg) / avg
             if d <= -0.2: alerts.append(f"Debit {names[sid]} {l['flow']:.0f} L/dtk, turun {-d*100:.0f}% dari rata-rata 24 jam ({avg:.0f} L/dtk)")
-    key = " | ".join(alerts)
+    key = " | ".join(re.sub(r"[\d.,]+", "#", a) for a in alerts)   # angka jam/persen berubah tiap jam: jangan dihitung peringatan baru
     data["alerts"] = alerts
     prev = old.get("alert_key", "")
     data["alert_key"] = key

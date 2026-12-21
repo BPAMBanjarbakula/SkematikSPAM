@@ -131,13 +131,14 @@ def perlu_ulang_awal(path, y, m):
 
 
 def unduh_tambahan(path, y, m, now):
-    """Ambil 2 hari terakhir saja lalu gabung dengan isi file bulan berjalan."""
+    """Ambil sejak data terakhir di file (minimal 2 hari terakhir) lalu gabung; celah saat server putus ikut terisi."""
     lama = {}
     with open(path) as f:
         for r in csv.DictReader(f):
             t = int(datetime.strptime(r["waktu_wita"], "%Y-%m-%d %H:%M").replace(tzinfo=WITA).timestamp() * 1000)
             lama[t] = {k: (None if v == "" else float(v)) for k, v in r.items() if k != "waktu_wita"}
-    mulai = max(datetime(y, m, 1), (now - timedelta(days=2)).replace(tzinfo=None))
+    akhir_lama = datetime.fromtimestamp(max(lama) / 1000, WITA).replace(tzinfo=None, hour=0, minute=0)
+    mulai = max(datetime(y, m, 1), min((now - timedelta(days=2)).replace(tzinfo=None), akhir_lama))
     d = ambil(f"{API}?mode=range&from={mulai:%Y-%m-%d}&to={now:%Y-%m-%d}")
     if "error" in d:
         raise RuntimeError(d["error"])

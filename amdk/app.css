@@ -80,6 +80,7 @@ label.f.err input{border-color:var(--er);background:var(--erb)}
 .sheet li{margin:4px 0}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%) translateY(20px);opacity:0;z-index:30;background:#0f1f33;color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;max-width:90vw;transition:.2s;pointer-events:none}
 .toast.on{opacity:1;transform:translateX(-50%)}
+.toast{width:max-content;max-width:min(calc(100vw - 32px),520px)}
 .q{display:flex;align-items:center;gap:8px;font-size:14px}
 /* --- tambahan QC Bakula --- */
 .opsi{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
@@ -173,7 +174,7 @@ table.patuh td{font-size:13px;text-align:left}table.patuh td.c{text-align:center
 body.pnav{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 #navb{position:fixed;left:0;right:0;bottom:0;z-index:19;display:none;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 4px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.06)}
 body.pnav #navb{display:grid}#navb.sembunyi{display:none!important}body.mode-cetak #navb{display:none!important}
-#navb button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;border:0;background:none;color:var(--mut);font:600 11px/1.1 inherit;cursor:pointer;touch-action:manipulation}
+#navb button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;border:0;background:none;color:var(--mut);font-weight:600;font-size:11px;line-height:1.1;font-family:inherit;cursor:pointer;touch-action:manipulation}
 #navb button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #navb button.on{color:var(--pri,#0a5b7a);font-weight:700}
 @media print{#navb{display:none!important}}
@@ -192,7 +193,7 @@ body.pnav #navb{display:grid}#navb.sembunyi{display:none!important}body.mode-cet
   body.pnav #navb,body.pnav #navb.sembunyi:not(.anon){display:flex!important}
   #navb .nvh{display:block;font-weight:700;font-size:14px;padding:6px 12px 12px;margin-bottom:6px;border-bottom:1px solid var(--line)}
   #navb .nvh small{display:block;font-weight:500;font-size:12px;color:var(--mut);margin-top:2px}
-  #navb button,#navb .dk{display:flex;flex-direction:row;justify-content:flex-start;gap:12px;min-height:42px;padding:9px 12px;border-radius:10px;font:600 14px/1.2 inherit;text-align:left}
+  #navb button,#navb .dk{display:flex;flex-direction:row;justify-content:flex-start;gap:12px;min-height:42px;padding:9px 12px;border-radius:10px;font-weight:600;font-size:14px;line-height:1.2;font-family:inherit;text-align:left}
   #navb button:hover{background:#f1f5f9;color:var(--tx)}
   #navb button.on{background:var(--blb);color:var(--nv)}
   #navb button.sep{margin-top:auto;border-top:1px solid var(--line);border-radius:0 0 10px 10px;padding-top:14px}

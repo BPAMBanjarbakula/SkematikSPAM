@@ -182,6 +182,7 @@ function openForm(pre) { const c = CFG[cur]; if (!c) return;
   h += `<div class="ferr" id="ferr"></div><button class="go" id="go">Simpan & Ambil Nomor</button><button class="cancel" id="cx">Batal <span class="only-d"><kbd>Esc</kbd></span></button>`;
   $("#sh").innerHTML = h; F.tpls = tpls; drawItems(); metode(); preview();
   $("#ov").classList.add("on"); $("#sh").classList.add("on"); $("#sh").scrollTop = 0;
+  if (!(history.state && history.state.form)) history.pushState({ form: 1 }, "");
   setTimeout(() => { const f = $$("#sh input:not([type=date]),#sh textarea").find(e => !e.value && e.offsetParent); if (f && matchMedia("(min-width:980px)").matches) f.focus() }, 260) }
 function drawItems() { const it = F.it, c = F.c; let h = "";
   const opts = it.part ? c.parts.find(d => d.k === it.part).opts : it.opts;
@@ -202,8 +203,21 @@ function preview() { if (!F) return; const c = F.c, Y = tahun(), n0 = +nextSeq(r
     const full = c.num(ph, "\u0001" + pad3(n0 + i) + "\u0002", Y), el = $(`[data-nn="${i}"]`);
     if (el) el.innerHTML = `<small>🔒 ${i ? "BERIKUTNYA" : "NOMOR"}</small>` + esc(full).replace("\u0001", "<i>").replace("\u0002", "</i>") }) }
 function pad3(x) { x = String(x); while (x.length < 3) x = "0" + x; return x }
-function closeForm() { $("#ov").classList.remove("on"); $("#sh").classList.remove("on"); F = null }
-async function simpan() { const err = $("#ferr"), go = $("#go"); err.textContent = ""; const it = F.it;
+let MENYIMPAN = false;
+function closeForm() { if (MENYIMPAN) return toast("Sedang menyimpan, tunggu sebentar…"); const h = history.state && history.state.form; tutupForm(); if (h) history.back() }
+function tutupForm() { $("#ov").classList.remove("on"); $("#sh").classList.remove("on"); F = null }
+/* tombol/gerakan kembali di HP menutup form, bukan keluar dari aplikasi */
+window.addEventListener("popstate", () => { if (!$("#sh").classList.contains("on")) return; if (MENYIMPAN) return history.pushState({ form: 1 }, ""); tutupForm() });
+const jeda = ms => new Promise(r => setTimeout(r, ms));
+async function kirimNomor(gid, isi) { const ac = new AbortController(), t = setTimeout(() => ac.abort(), 40000);
+  try { const r = await fetch("/api/register-add", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(isi), signal: ac.signal });
+    if (r.status === 502 || r.status === 504) return null; return await r.json() } catch (_) { return null } finally { clearTimeout(t) } }
+/* server tidak menjawab: bisa jadi nomor sudah tercatat. Lihat dulu ke sheet supaya tidak terambil dobel */
+async function cekTercatat(gid, sudah, items, kunci) { const rapi = s => String(s || "").replace(/\s+/g, " ").trim().toLowerCase();
+  for (const ms of [4000, 9000]) { await jeda(ms); let p; try { p = await fetchTab(gid, true) } catch (_) { continue }
+    const baru = p.filter(o => !sudah.has(o.no) && items.some(x => kunci.every(k => rapi(x.fields[k]) === rapi(o.f[k])))); if (baru.length >= items.length) return baru.slice(-items.length).map(o => ({ nomor: o.no })) }
+  return null }
+async function simpan() { if (MENYIMPAN || !F || !$("#go")) return; const err = $("#ferr"), go = $("#go"); err.textContent = ""; const it = F.it;
   for (let i = 0; i < F.items.length; i++) { const m = cekParts(F.c, partsFor(i)); if (m) { err.textContent = m; return } if (it.col && !F.items[i].v.trim()) { err.textContent = (it.label || nice(it.col)) + " nomor ke-" + (i + 1) + " belum diisi"; return } }
   const shared = {}; $$("#sh [data-h]").forEach(el => { let v = el.value.trim(); if (el.dataset.tgl && v) v = fmtTgl(v); if (v) shared[el.dataset.h] = v });
   const kg = Object.keys(shared).length ? null : 1; const keg = F.hdr.find(H => /PAKET|KEGIATAN/.test(H) && H !== it.col);
@@ -212,17 +226,21 @@ async function simpan() { const err = $("#ferr"), go = $("#go"); err.textContent
   const items = F.items.map((x, i) => { const f = Object.assign({}, shared);
     if (i && it.first) Object.keys(f).forEach(k => { if (it.first.some(w => k.includes(w))) delete f[k] });
     if (it.col) f[it.col] = x.v.trim(); if (it.auto) f[it.auto.col] = it.auto.map[x.v] || x.v; return { parts: partsFor(i), fields: f } });
-  go.disabled = true; go.textContent = "Menyimpan…";
-  try { const r = await fetch("/api/register-add", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gid: cur, pin, tahun: tahun(), items }) });
-    const j = await r.json(); if (!j.ok) { if (/PIN/.test(j.err || "")) lsSet("pin", ""); if (/Metode tidak dikenal/.test(j.err || "")) j.err = "Pilihan EP belum aktif di skrip Google Sheet. Sementara minta Claude yang meregisterkan."; throw new Error(j.err || "Gagal menyimpan") }
+  go.disabled = true; go.textContent = "Menyimpan…"; MENYIMPAN = true; const gid = cur, sudah = new Set(rows.map(o => o.no));
+  try { if (!navigator.onLine) throw new Error("Tidak ada sinyal. Isian tetap di sini, coba lagi saat online.");
+    let j = await kirimNomor(gid, { gid, pin, tahun: tahun(), items });
+    if (!j) { err.textContent = "Server lambat menjawab. Memeriksa ke sheet apakah nomor sudah tercatat…"; const ada = await cekTercatat(gid, sudah, items, [keg, it.col].filter(Boolean));
+      if (!ada) throw new Error("Server tidak menjawab dan nomor belum terlihat di sheet. Tunggu ±1 menit, tekan muat ulang ⟳, pastikan belum tercatat, baru simpan lagi."); j = { ok: true, hasil: ada }; err.textContent = "" }
+    if (!j.ok) { if (/PIN/.test(j.err || "")) lsSet("pin", ""); if (/Metode tidak dikenal/.test(j.err || "")) j.err = "Pilihan EP belum aktif di skrip Google Sheet. Sementara minta Claude yang meregisterkan."; throw new Error(j.err || "Gagal menyimpan") }
     lsSet("pin", pin); const hasil = j.hasil || [{ nomor: j.nomor }];
-    hasil.forEach((x, i) => { rows.push({ no: x.nomor, yr: tahun(), f: items[i].fields }); flash.add(x.nomor) }); render();
+    hasil.forEach((x, i) => { if (!rows.some(o => o.no === x.nomor)) rows.push({ no: x.nomor, yr: tahun(), f: items[i].fields }); flash.add(x.nomor) }); render();
     $("#sh").innerHTML = `<div class="grab"></div><div class="ok"><div class="ck">✅</div><h2>${hasil.length > 1 ? hasil.length + " nomor" : "Nomor"} berhasil diambil</h2>
     <div class="sub">Sudah tercatat di Google Sheet register</div><div class="oklist">${hasil.map((x, i) => `<div class="r"><code>${esc(x.nomor)}</code><button class="cp" data-c="${esc(x.nomor)}">Salin</button></div>`).join("")}</div>
     ${hasil.length > 1 ? `<button class="go" data-c="${esc(hasil.map(x => x.nomor).join("\n"))}">Salin semua nomor</button>` : `<button class="go" data-c="${esc(hasil[0].nomor)}">Salin nomor</button>`}
     <button class="cancel" id="tutup">Selesai</button></div>`;
-    setTimeout(() => fetchTab(cur, true).then(p => { if (!F) { rows = p; render(); counts() } }).catch(() => {}), 2500) }
-  catch (x) { err.textContent = x.message; go.disabled = false; go.textContent = "Simpan & Ambil Nomor" } }
+    setTimeout(() => fetchTab(gid, true).then(p => { if (!F && cur === gid) { rows = p; render(); counts() } }).catch(() => {}), 2500); F = null }
+  catch (x) { err.textContent = x.message; go.disabled = false; go.textContent = "Simpan & Ambil Nomor" }
+  finally { MENYIMPAN = false } }
 
 /* ---------- event ---------- */
 $("#tabs").onclick = e => { const b = e.target.closest(".tab"); if (b) goTab(+b.dataset.g) };
@@ -273,6 +291,8 @@ let splashT0 = Date.now();
 function splashDone() { const s = $("#splash"); if (!s || s.dataset.done) return; s.dataset.done = 1;
   setTimeout(() => { s.classList.add("out"); setTimeout(() => s.remove(), 600) }, Math.max(0, 1300 - (Date.now() - splashT0))) }
 $("#splash")?.addEventListener("click", splashDone); setTimeout(splashDone, 3500);
+if (matchMedia("(max-width:979px)").matches) $("#q").placeholder = "Cari nomor, kegiatan, penyedia…";
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
 $("#yr").style.display = "none";
 tabsUI(); load(true, true);
 $(".tab.on")?.scrollIntoView({ inline: "center", block: "nearest" });
