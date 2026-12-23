@@ -61,7 +61,7 @@
     var a = akun();
     data.pin = data.pin || (a && a.pin);
     // permintaan baca dicoba ulang sekali bila server sibuk (mis. banyak pengguna masuk bersamaan)
-    var baca = /^(masuk|konfig|riwayat|pantau|terima_daftar|g_data|g_lacak|t_data|t_detail)$/.test(data.aksi);
+    var baca = /^(masuk|konfig|riwayat|pantau|terima_daftar|g_data|g_lacak|t_data|t_detail|akun_daftar)$/.test(data.aksi);
     var sekali = function () {
       var ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort(); }, 25000) : 0;
       return batas(fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data), signal: ac ? ac.signal : undefined })
@@ -149,7 +149,7 @@
       panggil({ aksi: "masuk", pin: pin }).then(function (j) {
         if (!j.ok) { $("#pesan").textContent = j.err || "Gagal masuk"; pin = ""; gambar(); return; }
         if (lama && lama.nama !== j.nama) { hapus("riwayat"); hapus("riwayat_t"); RW = { fisik: [], mikro: [] }; }
-        simpan("akun", { pin: pin, nama: j.nama, peran: j.peran, jabatan: j.jabatan || j.peran }); simpan("konfig", j.konfig); sesiSet(true);
+        simpan("akun", { pin: pin, nama: j.nama, peran: j.peran, jabatan: j.jabatan || j.peran, wajib: j.wajibGanti ? 1 : 0 }); simpan("konfig", j.konfig); sesiSet(true);
         toast("Selamat bertugas, " + j.nama); beranda();
       }).catch(function () { $("#pesan").textContent = lama ? "PIN salah, atau tidak ada sinyal untuk memeriksa PIN akun lain." : "Tidak ada sinyal. Masuk pertama kali perlu internet."; pin = ""; gambar(); });
     }
@@ -160,15 +160,15 @@
     panggil({ aksi: "masuk", pin: a.pin }).then(function (j) {
       if (!j || j.ok === undefined) return;
       if (!j.ok) { if (/pin|akun/i.test(j.err || "")) keluar(true); return; }
-      var b = { pin: a.pin, nama: j.nama, peran: j.peran, jabatan: j.jabatan || j.peran }; simpan("konfig", j.konfig);
-      if (b.nama !== a.nama || b.jabatan !== a.jabatan || b.peran !== a.peran) {
+      var b = { pin: a.pin, nama: j.nama, peran: j.peran, jabatan: j.jabatan || j.peran, wajib: j.wajibGanti ? 1 : 0 }; simpan("konfig", j.konfig);
+      if (b.nama !== a.nama || b.jabatan !== a.jabatan || b.peran !== a.peran || b.wajib !== (a.wajib || 0)) {
         simpan("akun", b); var n = $("#navb"); if (n) n.innerHTML = "";
-        beranda(); toast("Data akun diperbarui: " + b.nama + " · " + b.jabatan, 3500);
+        beranda(); if (b.wajib === (a.wajib || 0)) toast("Data akun diperbarui: " + b.nama + " · " + b.jabatan, 3500);
       }
     }).catch(function () {});
   }
   function keluar(paksa) {
-    hapus("akun"); hapus("riwayat"); hapus("riwayat_t"); sesiSet(false);
+    hapus("akun"); hapus("riwayat"); hapus("riwayat_t"); sesiSet(false); tutupSheet();
     if (paksa) toast("PIN tidak berlaku lagi. Silakan masuk ulang.", 5000);
     layarMasuk();
   }
@@ -214,6 +214,7 @@
     laporan: ["lapor", '<path d="M7 8V3.5h10V8"/><rect x="3.5" y="8" width="17" height="8.5" rx="2"/><path d="M7 13.5h10v7H7z"/>'],
     lacak: ["lapor", '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5M8 10.5h5M10.5 8v5"/>'],
     register: ["lapor", '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19M9 7.5h6M9 11h4"/>'],
+    akun: ["pantau", '<circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c.4-3.8 2.9-6 6.2-6s5.8 2.2 6.2 6"/><path d="M18.5 8v6M15.5 11h6"/>'],
     master: ["lapor", '<ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>']
   };
   IKON.lapStok = IKON.stok; IKON.lapMutasi = IKON.mutasi; IKON.lapJual = IKON.tagihan; IKON.lapNJ = IKON.nonjual;
@@ -221,7 +222,7 @@
     return '<span class="' + (kelas || "ic") + ' ikn" style="--g1:' + w[0] + ";--g2:" + w[1] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + x[1] + "</svg></span>"; }
   // judul layar: ganti emoji di depan judul dengan ikon yang sama
   var EMO = { "🏭": "gudang", "📡": "pantau", "📈": "rekap", "🧪": "fisik", "🦠": "mikro", "✅": "tugas", "📋": "baku", "🧾": "pesanan", "🚚": "sj", "💳": "tagihan", "🎁": "nonjual",
-    "🖨️": "laporan", "🔍": "lacak", "📒": "register", "🗂️": "master", "⚙️": "produksi", "🔁": "mutasi", "⚠️": "temuan", "🛡️": "verif", "📦": "stok" };
+    "🖨️": "laporan", "🔍": "lacak", "📒": "register", "🗂️": "master", "⚙️": "produksi", "🔁": "mutasi", "⚠️": "temuan", "🛡️": "verif", "📦": "stok", "👥": "akun" };
   function hiasJudul() {
     [].forEach.call(app.querySelectorAll("h2:not([data-ik])"), function (h) {
       h.setAttribute("data-ik", "1"); var n = h.firstChild; if (!n || n.nodeType !== 3) return;
@@ -265,11 +266,12 @@
     stok: ["gd:stok", "📦", "Stok & Kartu Stok", "Posisi stok per batch & status rilis QC"],
     opname: ["gd:opname", "📋", "Stok Opname", "Hitung fisik, selisih, berita acara"],
     nonjual: ["gd:nonjual", "🎁", "Pengeluaran Non-Penjualan", "Promosi, rapat, bantuan, sampel"],
+    akun: ["kelolaAkun", "👥", "Kelola Akun", "Tambah petugas, atur ulang PIN, aktif/nonaktif"],
     laporan: ["gd:laporan", "🖨️", "Laporan", "Stok, mutasi, penjualan & piutang"]
   };
   function menuPeran(k) {
     var a = akun() || {}, j = String(a.jabatan || a.peran || "").toLowerCase(), u;
-    if (pengawas()) u = ["pantau", "rekap", "tugas", "laporan", "gudang", "temuan", "baku"];
+    if (pengawas()) u = ["pantau", "rekap", "tugas", "laporan", "gudang", "temuan", "akun", "baku"];
     else if (koord()) u = ["verif", "pantau", "tugas", "rekap", "gudang", "terima", "temuan", "fisik", "mikro", "baku"];
     else if (/admin operasional/.test(j)) u = ["pesanan", "sj", "tagihan", "terima", "pantau", "tugas", "gudang", "laporan"];
     else if (/admin produksi/.test(j)) u = ["produksi", "mutasi", "stok", "pantau", "tugas", "fisik", "opname", "gudang"];
@@ -290,6 +292,7 @@
   }
   function beranda() {
     var a = akun(); if (!a) return layarMasuk();
+    if (wajibGanti()) return layarPinAwal();
     $("#sub").textContent = a.nama + " · " + (a.jabatan || a.peran);
     var k = kf();
     var jm = new Date().getHours(), sapa = jm < 11 ? "Selamat pagi" : jm < 15 ? "Selamat siang" : jm < 18 ? "Selamat sore" : "Selamat malam";
@@ -300,7 +303,7 @@
       '<div class="tiles">' + (pengawas() ? '<div class="note bl">Akun Pengawas: hanya melihat data dan laporan.</div>' : "") + menuPeran(k).utama + "</div>" +
       (menuPeran(k).lain ? '<details class="lain"><summary>Menu lainnya</summary><div class="tiles kecil">' + menuPeran(k).lain + "</div></details>" : "") +
       produkBpam() +
-      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.11</span></div>';
+      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.12</span></div>';
     kirimAntrean();
     if (window.Tugas) window.Tugas.ringkas($("#ringkasTugas"));
     if (window.Gudang && app.querySelector('[data-act="gd"]') && navigator.onLine) window.Gudang.muat();   // siapkan data agar menu gudang langsung terbuka
@@ -703,6 +706,7 @@
     if (rk) { var a = rk.split(":"); RK[a[0]] = a[1]; return gambarRekap(); }
     if (vf) { var b = vf.split(":"); VF[b[0]] = b[1]; return gambarVerif(); }
     var act = t.getAttribute("data-act");
+    if (wajibGanti() && !/^(keluar|tutup|beranda)$/.test(act)) return beranda();   // PIN awal harus diganti dulu
     if (act === "gd") { app.oninput = null; tutupSheet(); if (window.Gudang) window.Gudang.ke(t.getAttribute("data-gk")); return; }
     switch (act) {
       case "beranda": app.oninput = null; tutupSheet(); beranda(); window.scrollTo(0, 0); break;
@@ -726,6 +730,7 @@
       case "temuanTugas": tutupSheet(); if (window.Tugas) window.Tugas.temuan(); window.scrollTo(0, 0); break;
       case "tugas": app.oninput = null; tutupSheet(); if (window.Tugas) window.Tugas.buka(); window.scrollTo(0, 0); break;
       case "gantiPin": gantiPin(); break;
+      case "kelolaAkun": app.oninput = null; tutupSheet(); kelolaAkun(); window.scrollTo(0, 0); break;
       case "gudang": app.oninput = null; tutupSheet(); if (window.Gudang) window.Gudang.buka(); window.scrollTo(0, 0); break;
       case "ulangGagal": (function () { var id = {}; antrean().forEach(function (x) { id[x.req.id] = 1; });
         simpan("antrean", antrean().concat(ambil("gagal", []).filter(function (x) { return x.req && !id[x.req.id]; }).map(function (x) { return { req: x.req, ket: x.ket, nama: x.nama || "" }; })));
@@ -735,34 +740,96 @@
   });
 
   // ---------- ganti PIN ----------
+  function pinLemah(p) { return /^(\d)\1+$/.test(p) || "0123456789012345".indexOf(p) >= 0 || "9876543210987654".indexOf(p) >= 0 || /^(\d\d)\1\1$/.test(p) || /^(\d\d\d)\1$/.test(p); }
+  // pesan tampil di dalam jendela (toast di bawah layar tertutup keyboard HP)
+  function pesanForm(t, ok) { var m = $("#pM"); if (!m) return; m.className = "note " + (ok ? "ok" : "er"); m.style.display = "block"; m.textContent = t; m.scrollIntoView({ block: "nearest" }); }
+  function isianPin(id, label, lama) { return '<label class="f">' + label + '<input id="' + id + '" type="password" inputmode="numeric" maxlength="' + (lama ? 8 : 6) + '" autocomplete="' + (lama ? "current-password" : "new-password") + '"></label>'; }
   function gantiPin() {
     sheet('<h2>Ganti PIN</h2><p class="muted">PIN baru 6 angka, tidak berulang/berurutan (mis. bukan 111111 atau 123456), dan tidak sama dengan PIN orang lain. Jangan beri tahu PIN Anda ke siapa pun.</p>' +
-      '<label class="f">PIN lama<input id="pL" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password"></label>' +
-      '<label class="f">PIN baru (6 angka)<input id="pB" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>' +
-      '<label class="f">Ulangi PIN baru<input id="pU" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>' +
+      isianPin("pL", "PIN lama", 1) + isianPin("pB", "PIN baru (6 angka)") + isianPin("pU", "Ulangi PIN baru") +
       '<div id="pM" class="note er" style="display:none;margin-top:10px"></div>' +
       '<div class="row" style="margin-top:12px"><button class="btn sec" data-act="tutup">Batal</button><button class="btn" id="pS">Simpan PIN</button></div>');
-    // pesan tampil di dalam jendela (toast di bawah layar tertutup keyboard HP)
-    var msg = function (t, ok) { var m = $("#pM"); m.className = "note " + (ok ? "ok" : "er"); m.style.display = "block"; m.textContent = t; m.scrollIntoView({ block: "nearest" }); };
-    var lemah = function (p) { return /^(\d)\1+$/.test(p) || "0123456789012345".indexOf(p) >= 0 || "9876543210987654".indexOf(p) >= 0 || /^(\d\d)\1\1$/.test(p) || /^(\d\d\d)\1$/.test(p); };
-    $("#pS").onclick = function () {
-      var a = akun(), l = $("#pL").value.replace(/\D/g, ""), b = $("#pB").value.replace(/\D/g, ""), u = $("#pU").value.replace(/\D/g, "");
-      if (!a || l !== String(a.pin)) return msg("PIN lama salah. Isi PIN yang Anda pakai untuk masuk sekarang.");
-      if (!/^\d{6}$/.test(b)) return msg("PIN baru harus tepat 6 angka (sekarang " + b.length + " angka).");
-      if (lemah(b)) return msg("PIN baru terlalu mudah ditebak (angka sama/berurutan/berulang seperti 888888, 123456, 121212). Pilih kombinasi lain, mis. tanggal yang Anda ingat.");
-      if (b !== u) return msg("Ulangan PIN baru tidak sama. Ketik ulang dengan teliti.");
-      if (b === l) return msg("PIN baru sama dengan PIN lama.");
-      if (!navigator.onLine) return msg("Perlu sinyal internet untuk ganti PIN.");
-      $("#pS").disabled = true; msg("Menyimpan…", true);
-      panggil({ aksi: "ganti_pin", pinBaru: b }).then(function (j) {
-        $("#pS").disabled = false;
-        if (!j.ok) return msg(j.err || "Gagal menyimpan PIN.");
-        gantiPinAntrean(a.pin, b); a.pin = b; simpan("akun", a); msg("PIN berhasil diganti. Gunakan PIN baru setiap masuk.", true); toast("PIN berhasil diganti", 3500); setTimeout(tutupSheet, 1800);
-      }).catch(function () { $("#pS").disabled = false; msg("Gagal terhubung ke server. Coba lagi saat sinyal bagus."); });
+    $("#pS").onclick = function () { simpanPin($("#pL").value.replace(/\D/g, ""), function () { setTimeout(tutupSheet, 1800); }); };
+  }
+  function simpanPin(l, selesai) {
+    var msg = pesanForm, a = akun(), b = $("#pB").value.replace(/\D/g, ""), u = $("#pU").value.replace(/\D/g, "");
+    if (!a || l !== String(a.pin)) return msg("PIN lama salah. Isi PIN yang Anda pakai untuk masuk sekarang.");
+    if (!/^\d{6}$/.test(b)) return msg("PIN baru harus tepat 6 angka (sekarang " + b.length + " angka).");
+    if (pinLemah(b)) return msg("PIN baru terlalu mudah ditebak (angka sama/berurutan/berulang seperti 888888, 123456, 121212). Pilih kombinasi lain, mis. tanggal yang Anda ingat.");
+    if (b !== u) return msg("Ulangan PIN baru tidak sama. Ketik ulang dengan teliti.");
+    if (b === l) return msg("PIN baru sama dengan PIN lama.");
+    if (!navigator.onLine) return msg("Perlu sinyal internet untuk ganti PIN.");
+    $("#pS").disabled = true; msg("Menyimpan…", true);
+    panggil({ aksi: "ganti_pin", pinBaru: b }).then(function (j) {
+      if ($("#pS")) $("#pS").disabled = false;
+      if (!j.ok) return msg(j.err || "Gagal menyimpan PIN.");
+      gantiPinAntrean(a.pin, b); a.pin = b; a.wajib = 0; simpan("akun", a); msg("PIN berhasil diganti. Gunakan PIN baru setiap masuk.", true); toast("PIN berhasil diganti", 3500); selesai();
+    }).catch(function () { if ($("#pS")) $("#pS").disabled = false; msg("Gagal terhubung ke server. Coba lagi saat sinyal bagus."); });
+  }
+  // masuk pertama dengan PIN awal dari pengawas: wajib diganti (kecuali sedang tanpa sinyal, agar tetap bisa bekerja)
+  function wajibGanti() { var a = akun(); return !!(a && a.wajib && navigator.onLine); }
+  function layarPinAwal() {
+    var a = akun(); $("#sub").textContent = a.nama + " · " + (a.jabatan || a.peran);
+    if ($("#pinAwal")) return;
+    app.innerHTML = '<div class="card" id="pinAwal"><h2>Buat PIN Anda sendiri</h2><p class="muted">Halo ' + esc(String(a.nama).split(",")[0]) + ', Anda masuk dengan PIN awal. Ganti sekarang dengan 6 angka yang hanya Anda yang tahu. Jangan berulang/berurutan (mis. 111111, 121212, 123456).</p>' +
+      isianPin("pB", "PIN baru (6 angka)") + isianPin("pU", "Ulangi PIN baru") + '<div id="pM" class="note er" style="display:none;margin-top:10px"></div>' +
+      '<button class="btn" id="pS" style="margin-top:12px">Simpan & lanjut</button><button class="btn sec" style="margin-top:10px" data-act="keluar">Keluar</button></div>';
+    $("#pS").onclick = function () { simpanPin(String(a.pin), function () { beranda(); window.scrollTo(0, 0); }); };
+  }
+
+  // ---------- kelola akun (khusus Pengawas; hak diperiksa lagi di Apps Script) ----------
+  var KA = null;
+  function kelolaAkun() {
+    if (!pengawas()) return toast("Kelola Akun hanya untuk Pengawas");
+    app.innerHTML = '<button class="back" data-act="beranda">‹ Beranda</button><h2>👥 Kelola Akun</h2><p class="muted">Petugas yang boleh masuk aplikasi. PIN tidak pernah ditampilkan.</p><div id="kaIsi"><p class="muted">Memuat…</p></div>';
+    var e = $("#kaIsi"), a = akun();
+    if (!/^\d{6}$/.test(a.pin) || pinLemah(a.pin)) return kaLemah(e);
+    if (!navigator.onLine) { e.innerHTML = '<div class="note wr">Perlu sinyal internet untuk mengelola akun.</div>'; return; }
+    panggil({ aksi: "akun_daftar" }).then(function (j) {
+      if (!document.body.contains(e)) return;
+      if (j.kode === "PINLEMAH") return kaLemah(e);
+      if (!j.ok) { e.innerHTML = '<div class="note er">' + esc(j.err || "Gagal memuat") + '</div><button class="btn sec" data-act="kelolaAkun">Coba lagi</button>'; return; }
+      KA = j; gambarAkun(e);
+    }).catch(function () { if (document.body.contains(e)) e.innerHTML = '<div class="note er">Server belum menjawab. Coba lagi sebentar.</div><button class="btn sec" data-act="kelolaAkun">Coba lagi</button>'; });
+  }
+  function kaLemah(e) {
+    e.innerHTML = '<div class="note wr"><b>Ganti PIN Anda dulu.</b><br>Akun ini bisa membuat akun dan mengatur ulang PIN petugas lain, jadi PIN-nya harus 6 angka dan tidak mudah ditebak.</div><button class="btn" data-act="gantiPin">Ganti PIN saya</button><button class="btn sec" style="margin-top:10px" data-act="kelolaAkun">Sudah diganti, lanjut</button>';
+  }
+  function gambarAkun(e) {
+    e.innerHTML = '<button class="btn" id="kaBaru">+ Tambah petugas</button><div class="kal">' + KA.akun.map(function (x, i) {
+      var saya = /pengawas/i.test(x.jabatan), st = !x.aktif ? ["", "Nonaktif"] : !x.adaPin ? ["wr", "PIN belum diisi"] : x.wajib ? ["wr", "Belum ganti PIN awal"] : ["ok", "Aktif"];
+      return '<button class="kai' + (x.aktif ? "" : " mati") + '" data-ka="' + i + '"' + (saya ? " disabled" : "") + '><span class="kan"><b>' + esc(x.nama) + "</b><small>" + esc(x.jabatan) + '</small></span><span class="chip ' + st[0] + '">' + st[1] + "</span></button>"; }).join("") + "</div>";
+    $("#kaBaru").onclick = function () { formAkun(null); };
+    [].forEach.call(e.querySelectorAll("[data-ka]"), function (b) { b.onclick = function () { formAkun(KA.akun[Number(b.getAttribute("data-ka"))]); }; });
+  }
+  function formAkun(x) {
+    var pil = '<label class="f">Jabatan<select id="kJ">' + (x ? "" : '<option value="">– pilih jabatan –</option>') + KA.jabatan.map(function (j) { return "<option" + (x && x.jabatan === j ? " selected" : "") + ">" + esc(j) + "</option>"; }).join("") + "</select></label>";
+    var pinAwal = '<label class="f">' + (x ? "PIN awal baru" : "PIN awal") + ' (6 angka)<input id="kP" type="text" inputmode="numeric" maxlength="6" autocomplete="off"></label><p class="muted">Sampaikan langsung ke orangnya. Dia wajib menggantinya saat pertama masuk.</p>';
+    var pesan = '<div id="pM" class="note er" style="display:none;margin-top:10px"></div>';
+    if (!x) sheet('<h2>Tambah petugas</h2><label class="f">Nama lengkap<input id="kN" type="text" maxlength="60" autocomplete="off" autocapitalize="words"></label>' + pil + pinAwal + pesan +
+      '<div class="row" style="margin-top:12px"><button class="btn sec" data-act="tutup">Batal</button><button class="btn" id="kS">Simpan</button></div>');
+    else sheet("<h2>" + esc(x.nama) + "</h2>" + pil + '<label class="kak"><input type="checkbox" id="kA"' + (x.aktif ? " checked" : "") + '> Akun aktif (boleh masuk)</label><button class="btn" id="kS">Simpan jabatan & status</button><hr class="kag">' +
+      '<h3>' + (x.adaPin ? "Lupa PIN?" : "PIN belum diisi") + "</h3>" + pinAwal + '<button class="btn sec" id="kR">' + (x.adaPin ? "Atur ulang PIN" : "Simpan PIN awal") + "</button>" + pesan + '<button class="btn sec" style="margin-top:10px" data-act="tutup">Tutup</button>');
+    var kirimA = function (aksi, data, sukses) {
+      if (!navigator.onLine) return pesanForm("Perlu sinyal internet.");
+      var tb = [$("#kS"), $("#kR")]; tb.forEach(function (b) { if (b) b.disabled = true; }); pesanForm("Menyimpan…", true);
+      panggil({ aksi: aksi, data: data }).then(function (j) {
+        tb.forEach(function (b) { if (b) b.disabled = false; });
+        if (!j.ok) return pesanForm(j.err || "Gagal menyimpan.");
+        tutupSheet(); toast(sukses, 4500); kelolaAkun();
+      }).catch(function () { tb.forEach(function (b) { if (b) b.disabled = false; }); pesanForm("Server belum menjawab. Tutup, lalu lihat daftar: bila belum berubah, coba lagi."); });
     };
+    var pin = function () { var p = $("#kP").value.trim(); if (/^\d{6}$/.test(p)) return p; pesanForm("PIN awal harus tepat 6 angka."); return ""; };
+    $("#kS").onclick = function () {
+      if (x) return kirimA("akun_ubah", { baris: x.baris, nama: x.nama, jabatan: $("#kJ").value, aktif: $("#kA").checked }, "Akun " + x.nama + " diperbarui");
+      var n = $("#kN").value.replace(/\s+/g, " ").trim(), p; if (n.length < 3) return pesanForm("Isi nama lengkap petugas.");
+      if (!$("#kJ").value) return pesanForm("Pilih jabatannya."); if (!(p = pin())) return;
+      kirimA("akun_tambah", { nama: n, jabatan: $("#kJ").value, pinAwal: p }, "Akun " + n + " siap dipakai");
+    };
+    if ($("#kR")) $("#kR").onclick = function () { var p = pin(); if (p) kirimA("akun_pin", { baris: x.baris, nama: x.nama, pinAwal: p }, "PIN awal " + x.nama + " tersimpan"); };
   }
   // ---------- menu bawah (pola OPS Bakula) ----------
-  var NAVI = { home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', pantau: '<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/>',
+  var NAVI = { akun: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M18.5 8v6M15.5 11h6"/>', home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', pantau: '<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/>',
     ver: '<path d="M9 12l2 2 4-4"/><path d="M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6z"/>', tmn: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
     tugas: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', gudang: '<path d="M3 9l9-6 9 6v11H3z"/><path d="M8 20v-6h8v6"/>',
     fisik: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/>', mikro: '<circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.5 2.5M16.5 16.5L19 19M5 19l2.5-2.5M16.5 7.5L19 5"/>',
@@ -780,8 +847,9 @@
     it.push(["rekap", "rekap", "Riwayat & Grafik"]);
     if (k) it.push(["verif", "ver", "Verifikasi & Rilis", pantau]);
     it.push(["gudang", "gudang", "Gudang & Distribusi", !pantau || !k], ["terima", "terima", "Penerimaan Bahan"], ["temuanTugas", "tmn", "Temuan", 1], ["baku", "baku", "Baku Mutu"],
-      ["gantiPin", "pin", "Ganti PIN", 0, "sep"], ["keluar", "keluar", "Keluar"]);
+      ["kelolaAkun", "akun", "Kelola Akun"], ["gantiPin", "pin", "Ganti PIN", 0, "sep"], ["keluar", "keluar", "Keluar"]);
     var pendek = { "Pantau Petugas": "Pantau", "Tugas Harian": "Tugas", "Verifikasi & Rilis": "Verifikasi", "Gudang & Distribusi": "Gudang" };
+    if (!pengawas()) it = it.filter(function (x) { return x[0] !== "kelolaAkun"; });
     n.innerHTML = '<div class="nvh">' + esc(a.nama) + "<small>" + esc(a.jabatan || a.peran || "") + "</small></div>" + it.map(function (x) {
       var c = [x[3] ? "" : "dk", x[4] || "", x[0] === aktif ? "on" : ""].join(" ").trim();
       return '<button type="button" data-act="' + x[0] + '"' + (c ? ' class="' + c + '"' : "") + ' title="' + x[2] + '"><svg viewBox="0 0 24 24">' + NAVI[x[1]] + '</svg><span class="lp">' + x[2] + '</span><span class="lm">' + (pendek[x[2]] || x[2]) + "</span></button>"; }).join("");
@@ -792,7 +860,7 @@
     document.addEventListener("click", function (e) { var b = e.target.closest("[data-act]"); if (!b || n.contains(b)) return;
       var x = b.getAttribute("data-act"); if (n.querySelector('[data-act="' + x + '"]') && !/^(gantiPin|keluar)$/.test(x)) navGambar(x); });
     n.addEventListener("click", function (e) { var b = e.target.closest("[data-act]"); if (b && !/^(gantiPin|keluar)$/.test(b.getAttribute("data-act"))) navGambar(b.getAttribute("data-act")); });
-    new MutationObserver(function () { n.classList.toggle("sembunyi", !!app.querySelector(".bar") || !akun()); n.classList.toggle("anon", !akun()); if (!akun() && n.innerHTML) { n.innerHTML = ""; document.body.classList.remove("pnav"); } if (!n.innerHTML && akun()) navGambar("beranda"); }).observe(app, { childList: true });
+    new MutationObserver(function () { n.classList.toggle("sembunyi", !!app.querySelector(".bar") || !akun() || !!app.querySelector("#pinAwal")); n.classList.toggle("anon", !akun()); if (!akun() && n.innerHTML) { n.innerHTML = ""; document.body.classList.remove("pnav"); } if (!n.innerHTML && akun()) navGambar("beranda"); }).observe(app, { childList: true });
   })();
 
   // dipakai modul gudang.js
