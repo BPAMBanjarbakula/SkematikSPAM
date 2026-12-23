@@ -184,6 +184,7 @@
     return s;
   }
   function kirim(req, ket) {
+    if (bacaSaja()) { toast(BACA_INFO, 4500); return Promise.resolve({ ok: false, err: BACA_INFO }); }
     if (PRT) { toast("Mode pratinjau: data tidak dikirim. Keluar dari pratinjau untuk mengisi sungguhan.", 4500); return Promise.resolve({ ok: false, err: "Mode pratinjau (lihat sebagai " + PRT.nama + "): data tidak dikirim." }); }
     req.id = req.id || uid();
     if (!adaSinyal()) { setTimeout(kirimAntrean, 20000); return Promise.resolve(masukAntrean(req, ket)); }
@@ -273,6 +274,9 @@
       '<p class="muted" style="margin-top:6px">Ikut tersimpan otomatis bersama logsheet jam ini. Bila debit anjlok atau muka air siaga, ikuti POS.08.TRS-09 (Penanggulangan Darurat Air Baku).</p></div>';
   }
 
+  // akun belajar (magang/tamu): hanya melihat; penolakan sesungguhnya ada di Apps Script
+  var BACA_INFO = "Akun baca saja: data tidak bisa dikirim atau diubah.";
+  function bacaSaja() { var k = ambil("ops_akun", null); return !!(k && /magang|tamu|baca saja/i.test(k.peran || "")); }
   function bolehVerif() { var k = ambil("ops_akun", null); return !!(k && /koordinator|pengawas|kepala/i.test(k.peran || "")); }
   function tile(act, ic, judul, ket, kelas, badge) {
     return '<button class="tile ' + (kelas || "") + '"' + (act ? ' data-act="' + act + '"' : " disabled") + '><span class="ic">' + ic + "</span><span><b>" + judul +
@@ -533,7 +537,7 @@
       (diPro ? '<p>Form pemeliharaan IPA, instalasi desinfeksi gas klor, dan pengolahan lumpur, serta penerimaan bahan kimia.</p><button class="btn hb" data-act="sop">Buka form Produksi ›</button>' : diDst ? '<p>Form pemeliharaan reservoir & jaringan distribusi, serta pembacaan master meter off-taker.</p><button class="btn hb" data-act="sop">Buka form Distribusi ›</button>' : diMe ? heroMe(koor) :
         koor ? "<p>Pantau logsheet operator, verifikasi harian, dan form SOP dari satu tempat.</p>" : heroOperator(utama, jam)) + "</section>" +
       (akun.pratinjau ? '<div class="note bl prtb"><span><b>Mode pratinjau</b> · Anda (' + esc(akun.asli) + ') melihat aplikasi sebagai <b>' + esc(akun.nama) + '</b>. Data tidak bisa dikirim.</span><button class="btn sm" data-act="prtKeluar">Keluar pratinjau</button></div>' : "") +
-      '<div id="infoAntrean">' + infoAntreanHtml() + '</div><div id="srhBox">' + serahBanner() + '</div><div id="pkBox">' + pkBanner() + '</div><div id="pushBox">' + pushKartu() + '</div><div id="agBox">' + agendaHtml() + "</div>" +
+      '' + (bacaSaja() ? '<div class="note"><b>👁 Akun baca saja</b> (magang/belajar). Semua logsheet dan formulir boleh dibuka, tetapi isian tidak akan dikirim.</div>' : '') + '<div id="infoAntrean">' + infoAntreanHtml() + '</div><div id="srhBox">' + serahBanner() + '</div><div id="pkBox">' + pkBanner() + '</div><div id="pushBox">' + pushKartu() + '</div><div id="agBox">' + agendaHtml() + "</div>" +
       (koor ? '<h3 class="sec">Koordinator</h3><div class="qgrid">' + qtile("verif", I.check, "Verifikasi", "Jam kosong & persetujuan", "c6") + qtile("prt", I.cal, "Lihat sebagai operator", "Uji agenda tiap nama", "c2") +
         qtile("formh", I.doc, "Form Harian", "Format kertas · PDF", "c1") + qtile("hasil", I.chart, "Hasil Pemeliharaan", "Rekap di WebGIS", "c5") + qtile("lapbln", I.doc, "Laporan Bulanan", "SOP + foto bukti · PDF", "c3") + qtile("temuan", I.warn, "Temuan & Kepatuhan", "Status temuan · % logsheet", "c4") + "</div>" : "") +
       tugasHtml() +
@@ -545,7 +549,7 @@
       ((!terpasang() && !koor) ? '<button class="pasang" data-act="unduh">' + I.unduh + '<span><b>Pasang OPS Bakula di HP</b><small>Buka dari layar utama seperti aplikasi biasa</small></span><span class="sa">›</span></button>' : "") +
       mulaiCepat(koor) +
       '<h3 class="sec">Kondisi & jadwal</h3><div id="liveBox">' + liveHtml() + '</div><div id="jdwBox">' + jadwalHtml() + "</div>" + promoHtml() + duoLogo() +
-      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.14.0 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
+      '<div class="foot"><button class="btn sec sm" data-act="akun">Akun & PIN</button><button class="btn sec sm" data-act="keluar">Keluar</button><span class="muted">OPS Bakula v7.15.0 · BGT 2 belum beroperasi · bagian dari GeoSPAM Bakula</span></div>';
     kirimAntrean(); setTimeout(kirimAntreanFoto, 2000);
     muatLive(function () { var e = $("#liveBox"); if (e) e.innerHTML = liveHtml(); });
     if (!RIW || Date.now() - RIW.t > 10 * 6e4) muatRiwayat(function () { if ($("#agBox")) beranda(); });
@@ -2080,6 +2084,7 @@
     var fotoNo = f.a.some(function (t, i) { return S.a[i] === "no" && FD["p" + i]; });
     if (tem.length && !Object.keys(FD).length && (f.t === "r" || f.t === "m")) g.push("Ada kondisi Tidak/Rusak: ambil foto kerusakannya sebagai bukti");
     if (PRT) g.push("Mode pratinjau: data tidak bisa dikirim");
+    if (bacaSaja()) g.unshift(BACA_INFO);
     if (g.length) { sheet("<h2>Belum bisa dikirim</h2><ul>" + g.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ul><button class="btn" onclick="document.getElementById(\'ov\').click()">Lengkapi</button>'); return; }
     var nOk = f.a.filter(function (t, i) { return S.a[i] === "ok" || S.a[i] === "nm"; }).length, ring = nOk + "/" + f.a.length + " " + (f.t === "k" ? "bersih" : f.t === "b" ? "selesai" : f.t === "d" ? "dilaksanakan" : "baik") + (tem.length ? " · " + tem.length + " temuan" : "");
     var isi = { a: S.a, ak: S.ak, b: S.b, c: (S.c || []).filter(function (x) { return x && (x.n || "").trim(); }), c2: S.c2, c2k: S.c2k, catatan: S.catatan, lokasiD: S.lokasiD, klas: S.klas };
@@ -2442,6 +2447,7 @@
     $("#pSimpan").onclick = function () {
       var lama = $("#pLama").value.trim(), baru = $("#pBaru").value.trim(), ul = $("#pUlang").value.trim(), b = this;
       if (PRT) { toast("Mode pratinjau: tidak bisa mengganti PIN", 3500); return; }
+      if (bacaSaja()) { toast("Akun baca saja: PIN diatur oleh pengawas", 3500); return; }
       if (lama !== String(akun.pin)) { toast("PIN sekarang salah", 3000); return; }
       if (!/^\d{4,8}$/.test(baru)) { toast("PIN baru harus 4–8 angka", 3000); return; }
       if (baru !== ul) { toast("Ulangan PIN baru tidak sama", 3000); return; }
