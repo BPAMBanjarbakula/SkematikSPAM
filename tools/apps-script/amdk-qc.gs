@@ -62,7 +62,8 @@ function tangani(p) {
     if (/^g_/.test(String(p.aksi))) return gudang(ss, p, akun);
     if (/^t_/.test(String(p.aksi))) return tugas(ss, p, akun);
     switch (p.aksi) {
-      case 'masuk': return { ok: true, nama: akun.nama, peran: akun.peran, jabatan: akun.jabatan, konfig: konfig(ss) };
+      case 'masuk': return { ok: true, nama: akun.nama, peran: akun.peran, jabatan: akun.jabatan, wajibGanti: !!akun.wajib, konfig: konfig(ss) };
+      case 'akun_daftar': case 'akun_tambah': case 'akun_pin': case 'akun_ubah': return kelolaAkun(ss, p, akun);
       case 'konfig': return { ok: true, peran: akun.peran, konfig: konfig(ss) };
       case 'kirim_fisik': return kirimUji(ss, 'fisik', p, akun);
       case 'kirim_mikro': return kirimUji(ss, 'mikro', p, akun);
@@ -89,17 +90,17 @@ function cariAkun(ss, pin) {
   if (!/^\d{4,8}$/.test(pin)) return null;
   var sh = ss.getSheetByName(TAB.akun);
   if (!sh || sh.getLastRow() < 2) return null;
-  var rg = sh.getRange(2, 1, sh.getLastRow() - 1, 4);
+  var rg = sh.getRange(2, 1, sh.getLastRow() - 1, 5);
   var v = rg.getDisplayValues(), m = rg.getValues();
   for (var i = 0; i < v.length; i++) {
-    var a = m[i][3], aktif = a === true || ['TRUE', 'YA', 'BENAR'].indexOf(String(a).toUpperCase()) >= 0;
-    if (String(v[i][1]).trim() === pin && aktif) {
+    if (String(v[i][1]).trim() === pin && akunAktif(m[i][3])) {
       var peran = /koord|kepala/i.test(v[i][2]) ? 'Koordinator' : 'Operator';
-      return { nama: v[i][0], peran: peran, jabatan: String(v[i][2] || '').trim() || peran };
+      return { nama: v[i][0], peran: peran, jabatan: String(v[i][2] || '').trim() || peran, wajib: /^ya$/i.test(String(v[i][4] || '').trim()) };
     }
   }
   return null;
 }
+function akunAktif(a) { return a === true || ['TRUE', 'YA', 'BENAR'].indexOf(String(a).toUpperCase()) >= 0; }
 
 // ---------- konfigurasi: baku mutu, titik sampel, kemasan ----------
 function konfig(ss) {
@@ -980,7 +981,63 @@ function gantiPin(ss, p, akun) {
     }
     if (baris < 0) return { ok: false, err: 'Akun tidak ditemukan' };
     sh.getRange(baris + 2, 2).setNumberFormat('@').setValue(baru);
+    sh.getRange(baris + 2, 5).setValue('');   // PIN awal sudah diganti pemiliknya
     return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+
+// ---------- Kelola Akun (khusus Pengawas): tambah petugas, atur ulang PIN, jabatan, aktif/nonaktif ----------
+// PIN tidak pernah dikirim ke aplikasi. PIN awal ditandai "Wajib Ganti PIN" = Ya: petugas harus menggantinya saat pertama masuk.
+function kelolaAkun(ss, p, akun) {
+  if (!/pengawas/i.test(akun.jabatan)) return { ok: false, err: 'Kelola Akun hanya untuk Pengawas' };
+  var pinSaya = String(p.pin || '').trim();
+  if (!/^\d{6}$/.test(pinSaya) || pinLemah(pinSaya)) return { ok: false, kode: 'PINLEMAH', err: 'PIN Anda terlalu mudah ditebak untuk mengelola akun. Ganti dulu PIN Anda.' };
+  var jabatanBoleh = GD_PERAN.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return !/pengawas/i.test(x); });
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, err: 'Server sibuk, coba lagi' };
+  try {
+    var sh = ss.getSheetByName(TAB.akun), n = Math.max(sh.getLastRow() - 1, 1), rg = sh.getRange(2, 1, n, 5), v = rg.getDisplayValues(), m = rg.getValues();
+    var daftar = function () {
+      return v.map(function (r, i) { return { baris: i + 2, nama: String(r[0]).trim(), jabatan: String(r[2]).trim() || 'Operator', aktif: akunAktif(m[i][3]), adaPin: /^\d{4,8}$/.test(String(r[1]).trim()), wajib: /^ya$/i.test(String(r[4] || '').trim()) }; })
+        .filter(function (x) { return x.nama; });
+    };
+    if (p.aksi === 'akun_daftar') return { ok: true, akun: daftar(), jabatan: jabatanBoleh };
+    var d = p.data || {}, cekPinBaru = function (pin, kecuali) {
+      if (!/^\d{6}$/.test(pin)) return 'PIN awal harus 6 angka';
+      for (var i = 0; i < v.length; i++) if (i + 2 !== kecuali && String(v[i][1]).trim() === pin) return 'PIN ini sudah dipakai akun lain. Pilih PIN lain.';
+      return kecuali && String(v[kecuali - 2][1]).trim() === pin ? 'PIN ini sama dengan PIN yang sekarang. Pilih PIN lain.' : '';
+    };
+    var tanda = function (b) {
+      if (!sh.getRange(1, 5).getValue()) sh.getRange(1, 5, 1, 2).setValues([['Wajib Ganti PIN', 'Terakhir Diatur']]);
+      sh.getRange(b, 6).setValue(akun.nama + ' · ' + Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone() || 'Asia/Makassar', 'yyyy-MM-dd HH:mm'));
+    };
+    var e, pin = String(d.pinAwal || '').trim();
+    if (p.aksi === 'akun_tambah') {
+      var nama = String(d.nama || '').replace(/\s+/g, ' ').trim();
+      if (!/^[A-Za-z][A-Za-z .,'\-]{2,59}$/.test(nama)) return { ok: false, err: 'Nama 3–60 huruf (boleh titik, koma, tanda hubung)' };
+      if (jabatanBoleh.indexOf(d.jabatan) < 0) return { ok: false, err: 'Pilih jabatan dari daftar' };
+      if (v.some(function (r) { return String(r[0]).trim().toLowerCase() === nama.toLowerCase(); })) return { ok: false, err: 'Nama ini sudah punya akun. Pakai Atur ulang PIN.' };
+      if ((e = cekPinBaru(pin, 0))) return { ok: false, err: e };
+      var kosong = 0; for (var i = 0; i < v.length; i++) if (!String(v[i][0]).trim() && !String(v[i][1]).trim()) { kosong = i + 2; break; }
+      if (!kosong) kosong = v.length + 2;
+      sh.getRange(kosong, 2).setNumberFormat('@');
+      sh.getRange(kosong, 1, 1, 5).setValues([[nama, pin, d.jabatan, true, 'Ya']]); tanda(kosong);
+      return { ok: true };
+    }
+    var b = Number(d.baris), k = b - 2;
+    if (!(k >= 0 && k < v.length) || !d.nama || String(v[k][0]).trim() !== String(d.nama).trim()) return { ok: false, err: 'Daftar akun sudah berubah. Muat ulang lalu coba lagi.' };
+    if (/pengawas/i.test(v[k][2])) return { ok: false, err: 'Akun Pengawas hanya bisa diubah pemiliknya lewat Ganti PIN' };
+    if (p.aksi === 'akun_pin') {
+      if ((e = cekPinBaru(pin, b))) return { ok: false, err: e };
+      sh.getRange(b, 2).setNumberFormat('@').setValue(pin); sh.getRange(b, 5).setValue('Ya'); tanda(b);
+      return { ok: true };
+    }
+    if (p.aksi === 'akun_ubah') {
+      if (jabatanBoleh.indexOf(d.jabatan) < 0) return { ok: false, err: 'Pilih jabatan dari daftar' };
+      sh.getRange(b, 3, 1, 2).setValues([[d.jabatan, d.aktif === true]]); tanda(b);
+      return { ok: true };
+    }
+    return { ok: false, err: 'Aksi tidak dikenal' };
   } finally { lock.releaseLock(); }
 }
 

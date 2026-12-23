@@ -520,3 +520,14 @@ h2.hjd{display:flex;align-items:center;gap:12px}
 .hik.ikn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 @media (min-width:1024px){.ic.ikn{width:56px;height:56px;border-radius:17px}.ic.ikn svg{width:29px;height:29px}.tiles .tile{min-height:92px}}
 html[data-tema=gelap] .tile .ic.ikn,html .tile .ic.ikn{background:linear-gradient(140deg,var(--g1),var(--g2))}html[data-tema=gelap] .tile:hover{border-color:var(--line)}html[data-tema=gelap] .tiles .tile:hover{border-color:#66d9e8}
+
+/* kelola akun */
+.kal{display:grid;gap:8px;margin-top:14px}
+.kai{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;color:inherit;font-family:inherit;min-height:60px}
+.kai:disabled{opacity:.75}.kai.mati .kan{opacity:.55}
+.kan{flex:1;min-width:0}.kan b{display:block;font-size:15.5px;overflow-wrap:anywhere}.kan small{display:block;font-size:13px;color:var(--mut)}
+.kai .chip{flex:none;max-width:44%;padding:5px 9px;font-size:12px;line-height:1.25}
+.kak{display:flex;align-items:center;gap:10px;margin:14px 0;font-weight:600}.kak input{width:22px;height:22px;flex:none}
+.kag{border:0;border-top:1px solid var(--line);margin:18px 0 12px}
+@media (min-width:1024px){.kal{grid-template-columns:1fr 1fr}}
+#kaIsi{margin-top:12px}#pinAwal label.f,#sheet label.f:has(#kN),#sheet label.f:has(#kJ),#sheet label.f:has(#kP){margin-top:12px}#sheet label.f:has(#kP)+.muted{margin-top:6px}
