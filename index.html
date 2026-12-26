@@ -997,7 +997,7 @@ body:not(.dark) .wxd,body:not(.dark) .wxfoot div{background:rgba(11,58,99,.06)}
 #intFile{font-size:12px;margin:4px 0 6px;max-width:100%}
 .intbox .intout{background:transparent;color:var(--muted);border:1px solid var(--line);margin-top:6px}
 .introw .cnt{font-size:11px}.intdel{margin-left:auto;background:transparent!important;color:#c92a2a!important;padding:2px 6px!important;font-size:11px!important}
-.ipop table{border-collapse:collapse;font-size:12px}.ipop td{padding:1px 8px 1px 0;vertical-align:top}.ipop td:first-child{color:var(--muted);white-space:nowrap}
+.ipop{padding:12px 14px}.ipop table{border-collapse:collapse;font-size:12px}.ipop td{padding:1px 8px 1px 0;vertical-align:top}.ipop td:first-child{color:var(--muted);white-space:nowrap}
 .ipop .src{font-size:10.5px;color:var(--muted);margin-top:5px}.ipop .tag{display:inline-block;font-size:10px;font-weight:700;color:#7a4b00;background:#fff3bf;border-radius:4px;padding:1px 5px;margin-bottom:3px}
 .pp .bkh{margin:10px 0 4px;font-size:10.5px;font-weight:700;line-height:1.3;letter-spacing:.04em;text-transform:uppercase;opacity:.75}
 .pp table.bkkor{width:100%;border-collapse:collapse;font-size:11.5px}
@@ -5298,7 +5298,7 @@ window.anlOpen = function(){ const m = document.getElementById("anl"); m.hidden 
   function popup(p){
     const tk = ["kode","patok","nama"].find(k => p[k]);
     const rows = Object.entries(p).filter(([k,v]) => k !== tk && !SKIP.has(k) && v !== null && v !== "" && typeof v !== "object")
-      .map(([k,v]) => `<tr><td>${esc(LABEL(k))}</td><td>${esc(typeof v === "number" ? NF.format(v) : v)}</td></tr>`).join("");
+      .map(([k,v]) => `<tr><td>${esc(LABEL(k))}</td><td>${typeof v === "string" && /^https:\/\/[^\s"'<>]+$/.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer">Buka ↗</a>` : esc(typeof v === "number" ? NF.format(v) : v)}</td></tr>`).join("");
     let chart = "";
     if (Array.isArray(p.seri_bulanan) && p.seri_bulanan.length > 1){
       const s = p.seri_bulanan, mx = Math.max(...s.map(v => v.maks ?? v.rata2 ?? 0)) * 1.05 || 1, w = 280, h = 90;
