@@ -46,6 +46,7 @@ function tangani(p) {
       cache.put('pin_gagal', String(gagal + 1), 600);
       return { ok: false, err: 'PIN salah atau akun tidak aktif', kode: 'PIN' };
     }
+    if (hanyaBaca(akun) && !AKSI_BACA[p.aksi]) return { ok: false, err: 'Akun baca saja: tidak bisa mengirim atau mengubah data' };
     switch (p.aksi) {
       case 'masuk': return { ok: true, nama: akun.nama, peran: akun.peran, lokasi: akun.lokasi };
       case 'status_intake': return statusUnit(ss, p, UNIT.intake);
@@ -80,6 +81,12 @@ function tangani(p) {
     return { ok: false, err: String((err && err.message) || err) };
   }
 }
+
+// Akun belajar (Peran "Magang", "Tamu", atau "Baca Saja"): server hanya melayani aksi melihat di daftar ini.
+// Aksi baru otomatis tertutup sampai ditambahkan di sini. Foto & kepatuhan petugas sengaja tidak dibuka.
+var AKSI_BACA = { masuk: 1, status_intake: 1, status_bgt: 1, status_darurat: 1, status_genset: 1, status_verif: 1, data_harian: 1, jadwal: 1,
+  riwayat_form: 1, daftar_temuan: 1, serah_terakhir: 1, lihat_pos: 1, daftar_pos: 1 };
+function hanyaBaca(akun) { return /magang|tamu|baca saja/i.test(String(akun.peran || '')); }
 
 function cariAkun(ss, pin) {
   pin = String(pin || '').trim();
