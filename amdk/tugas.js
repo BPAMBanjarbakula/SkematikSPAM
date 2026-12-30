@@ -6,7 +6,7 @@
   "use strict";
   var Q = window.QC; if (!Q) return;
   var $ = Q.$, esc = Q.esc, app = Q.app;
-  var JAM_MULAI = 8, JAM_SELESAI = 16, MULAI = "2026-12-14";   // jadwal tugas berlaku mulai Senin 14 Des 2026
+  var JAM_MULAI = 8, JAM_SELESAI = 16, MULAI = "2026-12-14", BARU = "2026-12-31";   // jadwal tugas berlaku mulai Senin 14 Des 2026
   var PERAN = { pro: "Operator Produksi", lab: "Lab / Analis / QC", mat: "Material / Gudang", dst: "Distribusi", koo: "Koordinator / Admin Produksi" };
   // p: H harian · J beberapa jam (slot) · M mingguan (hr 1=Senin…5=Jumat) · B bulanan (minggu kerja pertama, hr)
   // butir: [teks]; angka: [kunci, label, satuan, min, maks] (min/maks boleh null; "baku:xxx" ambil dari tab Baku_Mutu); link: menu yang sudah ada
@@ -33,14 +33,21 @@
     { k: "FM.AMDK-PRO-08", g: "pro", p: "B", hr: 1, jam: "09:00", j: "Pemeriksaan/penggantian cartridge filter & membran", dasar: "CPPOB butir 20 (pemeliharaan)",
       butir: ["Cartridge filter diperiksa (diganti bila kotor/jadwal)", "Kinerja membran RO dicek (TDS permeat & debit)", "Catatan penggantian ditempel di housing"],
       angka: [["ganti", "Jumlah cartridge diganti", "buah", null, null]] },
-    { k: "FM.AMDK-LAB-01", g: "lab", p: "H", jam: "08:15", j: "Verifikasi alat ukur (pH & TDS meter)", dasar: "CPPOB butir 20 (kalibrasi)",
-      butir: ["pH meter dicek dengan larutan buffer pH 7 (selisih ≤ 0,1)", "TDS/EC meter dicek dengan larutan standar", "Elektroda bersih & disimpan dalam larutan penyimpan"],
+    { k: "FM.AMDK-LAB-01", g: "lab", p: "H", jam: "08:15", j: "Verifikasi alat ukur (pH, kekeruhan & TDS)", dasar: "IK.09.LAB-18; CPPOB butir 20 (kalibrasi)",
+      butir: ["pH meter dicek dengan larutan buffer pH 7 (selisih ≤ 0,1)", "TDS/EC meter dicek dengan larutan standar", "Elektroda bersih & disimpan dalam larutan penyimpan", "pH meter dikalibrasi 2 titik (buffer 7,00 & 4,01), slope 95–105%", "Turbidimeter dicek dengan larutan standar (selisih ≤ 5%)", "Buffer & larutan standar belum kedaluwarsa"],
       angka: [["buf7", "Bacaan buffer pH 7,00", "", 6.9, 7.1]] },
     { k: "FM.AMDK-LAB-02", g: "lab", p: "J", slot: ["09:30", "13:30"], j: "Pemantauan ozon & sinar UV", dasar: "CPPOB butir 11 (titik kendali desinfeksi)",
-      butir: ["Generator ozon menyala & tidak ada alarm", "Lampu UV menyala (indikator/lihat kaca intip)"],
+      butir: ["Generator ozon menyala & tidak ada alarm", "Lampu UV menyala (indikator/lihat kaca intip)", "Sisa ozon terbaca pada alat (tidak 0)"],
       angka: [["ozon", "Sisa ozon di tangki produk", "mg/L", null, "baku:ozon"], ["jamUV", "Jam pakai lampu UV", "jam", null, null]] },
-    { k: "FM.AMDK-LAB-03", g: "lab", p: "H", jam: "10:00", j: "Uji fisik-kimia produk hari ini", dasar: "SNI air demineral; menu Uji Fisik-Kimia", link: "fisik" },
-    { k: "FM.AMDK-LAB-04", g: "lab", p: "H", jam: "10:30", j: "Uji mikrobiologi (tanam/baca sampel)", dasar: "SNI air demineral; menu Uji Mikrobiologi", link: "mikro" },
+    { k: "FM.AMDK-LAB-03", g: "lab", p: "H", jam: "10:00", j: "Uji fisik-kimia produk hari ini", dasar: "SNI air demineral; menu Uji Fisik-Kimia", link: "fisik", sampai: BARU },
+    { k: "FM.AMDK-LAB-03", g: "lab", p: "J", slot: ["10:00", "14:00"], j: "Uji fisik-kimia produk (awal & akhir produksi)", dasar: "Permenperin 96/2011 Ps. 10 (uji harian); menu Uji Fisik-Kimia", link: "fisik", sejak: BARU },
+    { k: "FM.AMDK-LAB-04", g: "lab", p: "H", jam: "10:30", j: "Uji mikrobiologi (tanam/baca sampel)", dasar: "SNI air demineral; menu Uji Mikrobiologi", link: "mikro", sampai: BARU },
+    { k: "FM.AMDK-LAB-04", g: "lab", p: "H", jam: "09:00", j: "Baca hasil uji mikrobiologi (inkubasi selesai)", dasar: "IK.09.LAB-14; menu Uji Mikrobiologi", link: "mikro", tunggu: 1, sejak: BARU },
+    { k: "FM.AMDK-LAB-07", g: "lab", p: "H", jam: "10:30", j: "Tanam sampel mikrobiologi produk", dasar: "Permenperin 96/2011 Ps. 10; IK.09.LAB-11 & LAB-14", sejak: BARU,
+      butir: ["Meja/LAF disanitasi, media & alat steril, belum kedaluwarsa", "Sampel diambil aseptis dari kemasan utuh hari ini", "ALT, coliform & P. aeruginosa ditanam", "Blanko media/pelarut ikut diinkubasi", "Cawan diberi label kode produksi, tanggal & jam tanam"],
+      angka: [["batch", "Kode produksi", "", null, null], ["suhuInk", "Suhu inkubator", "°C", 33, 37]] },
+    { k: "FM.AMDK-LAB-08", g: "lab", p: "M", hr: 1, jam: "11:00", j: "Tanam uji coliform air baku", dasar: "Permenperin 96/2011 Ps. 7 (air baku tiap minggu)", sejak: BARU,
+      butir: ["Sampel air baku diambil aseptis sebelum unit pengolahan AMDK", "Coliform ditanam, blanko ikut diinkubasi", "Hasil dicatat di menu Uji Mikrobiologi, titik sampel Air baku"] },
     { k: "FM.AMDK-LAB-05", g: "lab", p: "H", jam: "15:00", j: "Contoh arsip (retained sample) per kode produksi", dasar: "Praktik baik CPPOB (penelusuran & keluhan)",
       butir: ["Contoh arsip disimpan & diberi label kode produksi + tanggal", "Disimpan di rak arsip terpisah, terlindung sinar matahari"],
       angka: [["batch", "Kode produksi", "", null, null], ["jml", "Jumlah botol arsip", "botol", null, null]] },
@@ -89,6 +96,8 @@
     var out = [], s = tgl(d); if (!hariKerja(d) || s < MULAI) return out;
     var hr = d.getDay();
     F.forEach(function (f) {
+      if ((f.sejak && s < f.sejak) || (f.sampai && s >= f.sampai)) return;   // jadwal lama tetap dipakai untuk tanggal lama
+      if (f.tunggu && !tanamMenunggu(s).length) return;
       if (f.p === "H") out.push({ f: f, slot: "", jam: f.jam });
       else if (f.p === "J") f.slot.forEach(function (j) { out.push({ f: f, slot: j, jam: j }); });
       else if (f.p === "M" && f.hr === hr) out.push({ f: f, slot: "", jam: f.jam });
@@ -99,8 +108,26 @@
   function isian(kode, tanggal, slot) {
     return ((T && T.isi) || []).filter(function (r) { return r["Kode"] === kode && r["Tanggal"] === tanggal && String(r["Slot"] || "") === String(slot || ""); })[0];
   }
+  // sampel mikro yang sudah ditanam ≥ 2 hari sebelum tanggal ini dan belum dibaca sebelum tanggal ini
+  function hariKe(s) { return Math.round(new Date(s + "T00:00:00Z").getTime() / 864e5); }
+  function bacaanMikro(tgTanam) {
+    var isi = (Q.riwayat().mikro || []).filter(function (r) { return r["Tanggal Sampling"] === tgTanam && dinilai(r["Titik Sampel"]); }).map(function (r) { return r["Tanggal Baca"] || String(r["Waktu Kirim"]).slice(0, 10); });
+    Q.antrean().forEach(function (q) { var d = q.req.data || {}; if (q.req.aksi === "kirim_mikro" && d.tglSampling === tgTanam && dinilai(d.titik)) isi.push(d.tglBaca || tgTanam); });
+    return isi;
+  }
+  function tanamMenunggu(s) {
+    var t = {}; ((T && T.isi) || []).forEach(function (r) { if (r["Kode"] === "FM.AMDK-LAB-07") t[r["Tanggal"]] = 1; });
+    return Object.keys(t).filter(function (x) { return hariKe(s) - hariKe(x) >= 2 && !bacaanMikro(x).some(function (b) { return b < s; }); });
+  }
+  function dinilai(titik) { var x = (Q.konfig().titik || []).filter(function (y) { return y.nama === titik; })[0]; return !x || !!x.nilai; }
   function sudah(item, tanggal) {
     var f = item.f;
+    if (f.tunggu) return tanamMenunggu(tanggal).every(function (x) { return bacaanMikro(x).length > 0; });
+    if (f.link === "fisik" && item.slot) {   // uji produk: pagi (sebelum 12.00) dan siang
+      var pagi = item.slot < "12:00", cocok = function (tg, jam, titik) { return tg === tanggal && dinilai(titik) && (("0" + String(jam || "").replace(/^'/, "")).slice(-5) < "12:00") === pagi; };
+      return (Q.riwayat().fisik || []).some(function (r) { return cocok(r["Tanggal"], r["Jam"], r["Titik Sampel"]); }) ||
+        Q.antrean().some(function (q) { var d = q.req.data || {}; return q.req.aksi === "kirim_fisik" && cocok(d.tanggal, d.jam, d.titik); });
+    }
     if (f.link === "fisik" || f.link === "mikro") {
       var rw = Q.riwayat()[f.link] || [], kunci = f.link === "fisik" ? "Tanggal" : "Tanggal Sampling";
       return rw.some(function (r) { return r[kunci] === tanggal; });
@@ -290,7 +317,7 @@
     var lbl = { H: "Harian", J: "Beberapa kali sehari", M: "Mingguan", B: "Bulanan" }, HR = ["", "Senin", "Selasa", "Rabu", "Kamis", "Jumat"];
     app.innerHTML = '<button class="back" data-t="home">‹ Tugas Harian</button><h2>Daftar form tugas harian</h2><div class="note bl">Kode FM.AMDK masih <b>draf</b> (belum ada POS AMDK). Dasar: Pedoman CPPOB Permenperin 75/M-IND/PER/7/2010. Jam kerja Senin–Jumat 08.00–16.00.</div>' +
       Object.keys(PERAN).map(function (k) {
-        return "<h3 style='margin:12px 0 6px'>" + esc(PERAN[k]) + "</h3>" + F.filter(function (f) { return f.g === k; }).map(function (f) {
+        return "<h3 style='margin:12px 0 6px'>" + esc(PERAN[k]) + "</h3>" + F.filter(function (f) { return f.g === k && !(f.sampai && tgl(new Date()) >= f.sampai) && !(f.sejak && tgl(new Date()) < f.sejak); }).map(function (f) {
           var w = f.p === "J" ? "jam " + f.slot.join(", ") : f.p === "M" ? "tiap " + HR[f.hr] + " " + f.jam : f.p === "B" ? HR[f.hr] + " minggu pertama, " + f.jam : f.jam;
           return '<div class="item"><b style="font-size:14px">' + esc(f.j) + '</b><br><small class="muted">' + esc(f.k) + " · " + lbl[f.p] + " (" + esc(w) + ") · " + esc(f.dasar) + "</small></div>";
         }).join("");
