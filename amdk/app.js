@@ -277,7 +277,7 @@
     else if (/admin produksi/.test(j)) u = ["produksi", "mutasi", "stok", "pantau", "tugas", "fisik", "opname", "gudang"];
     else if (/penjualan|pemasaran/.test(j)) u = ["pesanan", "tagihan", "nonjual", "stok", "tugas", "laporan", "gudang"];
     else if (/bendahara|keuangan/.test(j)) u = ["tagihan", "laporan", "gudang"];
-    else if (/lab|analis|qc/.test(j)) u = ["fisik", "mikro", "tugas", "terima", "rekap", "temuan", "baku"];
+    else if (/lab|analis|qc/.test(j)) u = ["tugas", "fisik", "mikro", "rekap", "temuan", "baku"];
     else if (/distribusi|gudang/.test(j)) u = ["sj", "stok", "tugas", "opname", "gudang", "temuan"];
     else if (/material|bahan/.test(j)) u = ["terima", "mutasi", "stok", "tugas", "opname", "temuan"];
     else if (/produksi|^operator$/.test(j)) u = ["tugas", "fisik", "produksi", "mutasi", "rekap", "temuan", "baku"];
@@ -303,7 +303,7 @@
       '<div class="tiles">' + (pengawas() ? '<div class="note bl">Akun Pengawas: hanya melihat data dan laporan.</div>' : "") + menuPeran(k).utama + "</div>" +
       (menuPeran(k).lain ? '<details class="lain"><summary>Menu lainnya</summary><div class="tiles kecil">' + menuPeran(k).lain + "</div></details>" : "") +
       produkBpam() +
-      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.12</span></div>';
+      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.13</span></div>';
     kirimAntrean();
     if (window.Tugas) window.Tugas.ringkas($("#ringkasTugas"));
     if (window.Gudang && app.querySelector('[data-act="gd"]') && navigator.onLine) window.Gudang.muat();   // siapkan data agar menu gudang langsung terbuka
@@ -438,6 +438,10 @@
     if (fis && (!F.tanggal || !F.jam)) return toast("Tanggal dan jam wajib diisi");
     if (!fis && !F.tglSampling) return toast("Tanggal sampling wajib diisi");
     if (!c.isi) return toast("Isi minimal satu parameter");
+    if (/produk jadi/i.test(F.titik) && !String(F.batch || "").trim()) { $("#batch").focus(); return toast("Kode produksi wajib diisi untuk produk jadi (sama persis dengan di kemasan)", 4500); }
+    if (!fis && !F.tglBaca) return toast("Tanggal baca hasil wajib diisi");
+    if (!fis && F.tglBaca < F.tglSampling) return toast("Tanggal baca tidak boleh sebelum tanggal tanam");
+    if (!fis && F.coli === "Positif" && ["Negatif", "Positif"].indexOf(F.ecoli) < 0) return toast("Coliform positif: uji dan isi juga hasil E. coli", 4500);
     var salah = (fis ? FISIK : MIKRO).filter(function (p) { return p[2] === "n" && F[p[0]] !== "" && F[p[0]] != null && isNaN(num(F[p[0]])); });
     if (salah.length) return toast("Angka tidak valid: " + salah.map(function (p) { return p[1]; }).join(", "));
     if (c.dinilai && c.tms.length && !String(F.tindakan || "").trim()) { $("#tindakan").focus(); return toast("Ada parameter tidak memenuhi: isi tindakan koreksi", 4000); }

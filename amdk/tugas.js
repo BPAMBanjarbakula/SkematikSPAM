@@ -6,7 +6,7 @@
   "use strict";
   var Q = window.QC; if (!Q) return;
   var $ = Q.$, esc = Q.esc, app = Q.app;
-  var JAM_MULAI = 8, JAM_SELESAI = 16, MULAI = "2026-12-14";   // jadwal tugas berlaku mulai Senin 14 Des 2026
+  var JAM_MULAI = 8, JAM_SELESAI = 16, MULAI = "2026-12-14", BARU = "2026-12-31";   // jadwal tugas berlaku mulai Senin 14 Des 2026
   var PERAN = { pro: "Operator Produksi", lab: "Lab / Analis / QC", mat: "Material / Gudang", dst: "Distribusi", koo: "Koordinator / Admin Produksi" };
   // p: H harian · J beberapa jam (slot) · M mingguan (hr 1=Senin…5=Jumat) · B bulanan (minggu kerja pertama, hr)
   // butir: [teks]; angka: [kunci, label, satuan, min, maks] (min/maks boleh null; "baku:xxx" ambil dari tab Baku_Mutu); link: menu yang sudah ada
@@ -33,14 +33,25 @@
     { k: "FM.AMDK-PRO-08", g: "pro", p: "B", hr: 1, jam: "09:00", j: "Pemeriksaan/penggantian cartridge filter & membran", dasar: "CPPOB butir 20 (pemeliharaan)",
       butir: ["Cartridge filter diperiksa (diganti bila kotor/jadwal)", "Kinerja membran RO dicek (TDS permeat & debit)", "Catatan penggantian ditempel di housing"],
       angka: [["ganti", "Jumlah cartridge diganti", "buah", null, null]] },
-    { k: "FM.AMDK-LAB-01", g: "lab", p: "H", jam: "08:15", j: "Verifikasi alat ukur (pH & TDS meter)", dasar: "CPPOB butir 20 (kalibrasi)",
-      butir: ["pH meter dicek dengan larutan buffer pH 7 (selisih ≤ 0,1)", "TDS/EC meter dicek dengan larutan standar", "Elektroda bersih & disimpan dalam larutan penyimpan"],
+    { k: "FM.AMDK-LAB-01", g: "lab", p: "H", jam: "08:15", j: "Verifikasi alat ukur (pH, kekeruhan & TDS)", dasar: "IK.09.LAB-18; CPPOB butir 20 (kalibrasi)",
+      butir: ["pH meter dicek dengan larutan buffer pH 7 (selisih ≤ 0,1)", "TDS/EC meter dicek dengan larutan standar", "Elektroda bersih & disimpan dalam larutan penyimpan", "pH meter dikalibrasi 2 titik (buffer 7,00 & 4,01), slope 95–105%", "Turbidimeter dicek dengan larutan standar (selisih ≤ 5%)", "Buffer & larutan standar belum kedaluwarsa"],
       angka: [["buf7", "Bacaan buffer pH 7,00", "", 6.9, 7.1]] },
-    { k: "FM.AMDK-LAB-02", g: "lab", p: "J", slot: ["09:30", "13:30"], j: "Pemantauan ozon & sinar UV", dasar: "CPPOB butir 11 (titik kendali desinfeksi)",
-      butir: ["Generator ozon menyala & tidak ada alarm", "Lampu UV menyala (indikator/lihat kaca intip)"],
-      angka: [["ozon", "Sisa ozon di tangki produk", "mg/L", null, "baku:ozon"], ["jamUV", "Jam pakai lampu UV", "jam", null, null]] },
-    { k: "FM.AMDK-LAB-03", g: "lab", p: "H", jam: "10:00", j: "Uji fisik-kimia produk hari ini", dasar: "SNI air demineral; menu Uji Fisik-Kimia", link: "fisik" },
-    { k: "FM.AMDK-LAB-04", g: "lab", p: "H", jam: "10:30", j: "Uji mikrobiologi (tanam/baca sampel)", dasar: "SNI air demineral; menu Uji Mikrobiologi", link: "mikro" },
+    { k: "FM.AMDK-LAB-02", g: "lab", p: "J", slot: ["09:30", "13:30"], j: "Pemantauan ozon & sinar UV", dasar: "Permenperin 96/2011 Lamp. 2.1.1.3; CPPOB butir 11",
+      butir: ["Generator ozon menyala & tidak ada alarm", "Lampu UV menyala (indikator/lihat kaca intip)", "Sisa ozon terbaca pada alat (tidak 0)"],
+      angka: [["ozon", "Kadar ozon di tangki pencampur", "mg/L", 0.2, 0.6], ["ozonIsi", "Sisa ozon sesaat setelah pengisian", "mg/L", "baku:ozon", "baku:ozon"], ["jamUV", "Jam pakai lampu UV", "jam", null, null]] },
+    { k: "FM.AMDK-LAB-03", g: "lab", p: "H", jam: "10:00", j: "Uji fisik-kimia produk hari ini", dasar: "SNI air demineral; menu Uji Fisik-Kimia", link: "fisik", sampai: BARU },
+    { k: "FM.AMDK-LAB-03", g: "lab", p: "J", slot: ["10:00", "14:00"], j: "Uji fisik-kimia produk (awal & akhir produksi)", dasar: "Permenperin 96/2011 Ps. 10 (uji harian); menu Uji Fisik-Kimia", link: "fisik", sejak: BARU },
+    { k: "FM.AMDK-LAB-04", g: "lab", p: "H", jam: "10:30", j: "Uji mikrobiologi (tanam/baca sampel)", dasar: "SNI air demineral; menu Uji Mikrobiologi", link: "mikro", sampai: BARU },
+    // Baca hasil muncul menurut masa inkubasi: coliform 21-24 jam, ALT 48 jam & P. aeruginosa 44±4 jam.
+    { k: "FM.AMDK-LAB-04", g: "lab", p: "H", jam: "09:00", j: "Baca coliform produk (inkubasi 24 jam)", dasar: "ISO 9308-1 (21–24 jam); menu Uji Mikrobiologi", link: "mikro", baca: { kode: "FM.AMDK-LAB-07", hari: 1, kol: "Coliform", d: "coli", produk: true }, sejak: BARU },
+    { k: "FM.AMDK-LAB-04", g: "lab", p: "H", jam: "09:15", j: "Baca coliform air baku (inkubasi 24 jam)", dasar: "Permenperin 96/2011 Ps. 7; menu Uji Mikrobiologi", link: "mikro", baca: { kode: "FM.AMDK-LAB-08", hari: 1, kol: "Coliform", d: "coli", produk: false }, sejak: BARU },
+    { k: "FM.AMDK-LAB-04", g: "lab", p: "H", jam: "10:00", j: "Baca ALT & P. aeruginosa (inkubasi 48 jam)", dasar: "Standard Methods 9215; ISO 16266; menu Uji Mikrobiologi", link: "mikro", baca: { kode: "FM.AMDK-LAB-07", hari: 2, kol: "ALT (koloni/mL)", d: "alt", produk: true }, sejak: BARU },
+    // Tanam terjadwal Senin-Rabu agar hasil 48 jam terbaca Rabu-Jumat; Kamis/Jumat hanya bila ada produksi.
+    { k: "FM.AMDK-LAB-07", g: "lab", p: "H", jam: "10:30", j: "Tanam sampel mikrobiologi produk", dasar: "Permenperin 96/2011 Ps. 10; IK.09.LAB-11 & LAB-14", bilaPerlu: [4, 5], sejak: BARU,
+      butir: ["Meja/LAF disanitasi, media & alat steril, belum kedaluwarsa", "Sampel diambil aseptis dari kemasan utuh hari ini", "ALT ditanam 1 mL (cawan tuang)", "Coliform & P. aeruginosa disaring membran 0,45 µm, masing-masing 250 mL", "Blanko media/pelarut ikut diinkubasi", "Cawan diberi label kode produksi, tanggal & jam tanam"],
+      angka: [["batch", "Kode produksi", "", null, null], ["suhuInk", "Suhu inkubator", "°C", 34, 37]] },
+    { k: "FM.AMDK-LAB-08", g: "lab", p: "M", hr: 1, jam: "11:00", j: "Tanam uji coliform air baku", dasar: "Permenperin 96/2011 Ps. 7 (air baku tiap minggu)", sejak: BARU,
+      butir: ["Sampel air baku diambil aseptis sebelum unit pengolahan AMDK", "Coliform ditanam, blanko ikut diinkubasi", "Cawan diberi label Air baku, tanggal & jam tanam"] },
     { k: "FM.AMDK-LAB-05", g: "lab", p: "H", jam: "15:00", j: "Contoh arsip (retained sample) per kode produksi", dasar: "Praktik baik CPPOB (penelusuran & keluhan)",
       butir: ["Contoh arsip disimpan & diberi label kode produksi + tanggal", "Disimpan di rak arsip terpisah, terlindung sinar matahari"],
       angka: [["batch", "Kode produksi", "", null, null], ["jml", "Jumlah botol arsip", "botol", null, null]] },
@@ -85,10 +96,14 @@
   function tgl(d) { return Q.isoTgl(d); }
   function hariKerja(d) { var w = d.getDay(); return w >= 1 && w <= 5; }
   function mingguPertama(d) { return d.getDate() <= 7; }
-  function jadwalHari(d) {   // daftar tugas (form + slot) untuk tanggal d
-    var out = [], s = tgl(d); if (!hariKerja(d) || s < MULAI) return out;
-    var hr = d.getDay();
+  function jadwalHari(d, semua) {   // daftar tugas (form + slot) untuk tanggal d; semua = termasuk tugas "bila ada produksi"
+    var out = [], s = tgl(d); if (s < MULAI) return out;
+    var hr = d.getDay(), libur = !hariKerja(d);
     F.forEach(function (f) {
+      if ((f.sejak && s < f.sejak) || (f.sampai && s >= f.sampai)) return;   // jadwal lama tetap dipakai untuk tanggal lama
+      if (libur && !f.baca) return;   // Sabtu/Minggu hanya memunculkan hasil uji yang memang jatuh tempo
+      if (f.baca && !menunggu(f.baca, s).length) return;
+      if (f.bilaPerlu && f.bilaPerlu.indexOf(hr) >= 0) { var o = { f: f, slot: "", jam: f.jam, opsi: true }; if (semua || sudah(o, s)) out.push(o); return; }
       if (f.p === "H") out.push({ f: f, slot: "", jam: f.jam });
       else if (f.p === "J") f.slot.forEach(function (j) { out.push({ f: f, slot: j, jam: j }); });
       else if (f.p === "M" && f.hr === hr) out.push({ f: f, slot: "", jam: f.jam });
@@ -99,8 +114,27 @@
   function isian(kode, tanggal, slot) {
     return ((T && T.isi) || []).filter(function (r) { return r["Kode"] === kode && r["Tanggal"] === tanggal && String(r["Slot"] || "") === String(slot || ""); })[0];
   }
+  // tanggal tanam yang masa inkubasinya selesai pada tanggal s dan belum dibaca sebelum s (maks. 7 hari ke belakang)
+  function hariKe(s) { return Math.round(new Date(s + "T00:00:00Z").getTime() / 864e5); }
+  function bacaan(b, tgTanam) {   // tanggal baca yang sudah ada untuk sampel yang ditanam tgTanam
+    var cocok = function (titik) { return b.produk ? dinilai(titik) : /air baku/i.test(titik || ""); }, isi = function (v) { return v != null && v !== ""; };
+    var a = (Q.riwayat().mikro || []).filter(function (r) { return r["Tanggal Sampling"] === tgTanam && cocok(r["Titik Sampel"]) && isi(r[b.kol]); }).map(function (r) { return r["Tanggal Baca"] || String(r["Waktu Kirim"]).slice(0, 10); });
+    Q.antrean().forEach(function (q) { var d = q.req.data || {}; if (q.req.aksi === "kirim_mikro" && d.tglSampling === tgTanam && cocok(d.titik) && isi(d[b.d])) a.push(d.tglBaca || tgTanam); });
+    return a;
+  }
+  function menunggu(b, s) {
+    var t = {}; ((T && T.isi) || []).forEach(function (r) { if (r["Kode"] === b.kode) t[r["Tanggal"]] = 1; });
+    return Object.keys(t).filter(function (x) { var n = hariKe(s) - hariKe(x); return n >= b.hari && n <= 7 && !bacaan(b, x).some(function (y) { return y < s; }); });
+  }
+  function dinilai(titik) { var x = (Q.konfig().titik || []).filter(function (y) { return y.nama === titik; })[0]; return !x || !!x.nilai; }
   function sudah(item, tanggal) {
     var f = item.f;
+    if (f.baca) return menunggu(f.baca, tanggal).every(function (x) { return bacaan(f.baca, x).length > 0; });
+    if (f.link === "fisik" && item.slot) {   // uji produk: pagi (sebelum 12.00) dan siang
+      var pagi = item.slot < "12:00", cocok = function (tg, jam, titik) { return tg === tanggal && dinilai(titik) && (("0" + String(jam || "").replace(/^'/, "")).slice(-5) < "12:00") === pagi; };
+      return (Q.riwayat().fisik || []).some(function (r) { return cocok(r["Tanggal"], r["Jam"], r["Titik Sampel"]); }) ||
+        Q.antrean().some(function (q) { var d = q.req.data || {}; return q.req.aksi === "kirim_fisik" && cocok(d.tanggal, d.jam, d.titik); });
+    }
     if (f.link === "fisik" || f.link === "mikro") {
       var rw = Q.riwayat()[f.link] || [], kunci = f.link === "fisik" ? "Tanggal" : "Tanggal Sampling";
       return rw.some(function (r) { return r[kunci] === tanggal; });
@@ -112,6 +146,7 @@
   }
   function status(item, tanggal) {
     if (sudah(item, tanggal)) return "ok";
+    if (item.opsi) return "opsi";
     var kini = new Date(), s = tgl(kini);
     if (tanggal < s) return "late";
     if (tanggal > s) return "nanti";
@@ -120,7 +155,7 @@
     if (nm <= m + 60) return "now";
     return "late";
   }
-  var STL = { ok: ["Sudah", "ok"], now: ["Sekarang", "wr"], late: ["Terlewat", "er"], nanti: ["Nanti", ""] };
+  var STL = { ok: ["Sudah", "ok"], now: ["Sekarang", "wr"], late: ["Terlewat", "er"], nanti: ["Nanti", ""], opsi: ["Bila produksi", ""] };
 
   function muat(paksa) {
     if (!navigator.onLine || (!paksa && T && Date.now() - MUAT < 30000)) return Promise.resolve(T);
@@ -131,7 +166,7 @@
   function ringkasBeranda(el) {
     if (!el) return;
     var g = grupSaya(), hari = new Date(), list = jadwalHari(hari).filter(function (x) { return g.indexOf(x.f.g) >= 0; });
-    if (!hariKerja(hari)) { el.innerHTML = ""; return; }
+    if (!hariKerja(hari) && !list.length) { el.innerHTML = ""; return; }
     var st = list.map(function (x) { return status(x, tgl(hari)); }), ok = st.filter(function (s) { return s === "ok"; }).length, late = st.filter(function (s) { return s === "late"; }).length;
     var berikut = list.filter(function (x, i) { return st[i] === "now" || st[i] === "late"; }).slice(0, 3);
     var hs = tgl(hari), pertama = berikut[0];
@@ -142,10 +177,18 @@
 
   // ---------- agenda ----------
   var TGL = null;
+  // nama analis yang mengerjakan tugas uji (agar rekan satu lab tahu sudah dikerjakan siapa)
+  function pelaku(x, s) {
+    var rw = Q.riwayat(), l = [];
+    if (x.f.baca) menunggu(x.f.baca, s).forEach(function (t) { (rw.mikro || []).forEach(function (r) { var v = r[x.f.baca.kol]; if (r["Tanggal Sampling"] === t && v != null && v !== "" && (x.f.baca.produk ? dinilai(r["Titik Sampel"]) : /air baku/i.test(r["Titik Sampel"]))) l.push(r["Operator"]); }); });
+    else if (x.f.link === "fisik" && x.slot) (rw.fisik || []).forEach(function (r) { if (r["Tanggal"] === s && dinilai(r["Titik Sampel"]) && ((("0" + String(r["Jam"] || "").replace(/^'/, "")).slice(-5) < "12:00") === (x.slot < "12:00"))) l.push(r["Operator"]); });
+    return l.filter(function (n, i) { return n && l.indexOf(n) === i; }).join(", ");
+  }
+  function f2(x, s) { return x.f.baca ? " · tanam " + menunggu(x.f.baca, s).map(function (t) { return Q.tglIndo(t); }).join(", ") : ""; }
   function home() {
     app.oninput = null;
     var d = TGL ? new Date(TGL + "T00:00:00") : new Date(), s = tgl(d), g = grupSaya();
-    var list = jadwalHari(d).filter(function (x) { return g.indexOf(x.f.g) >= 0; });
+    var list = jadwalHari(d, true).filter(function (x) { return g.indexOf(x.f.g) >= 0; });
     var nav = '<div class="row" style="justify-content:space-between;margin-bottom:10px"><button class="btn sec sm" data-t="geser" data-n="-1" aria-label="Hari sebelumnya">‹</button><b>' + ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][d.getDay()] + ", " + Q.tglIndo(s) + '</b><button class="btn sec sm" data-t="geser" data-n="1" aria-label="Hari berikutnya">›</button></div>';
     var isi;
     if (!g.length) isi = '<div class="note wr">Peran Anda (' + esc(jab() || "-") + ") belum punya tugas harian. Minta koordinator mengisi peran di tab Akun: Operator Produksi, Operator Lab, Operator Material, atau Operator Distribusi.</div>";
@@ -155,11 +198,11 @@
       var per = {}; list.forEach(function (x) { (per[x.f.g] = per[x.f.g] || []).push(x); });
       isi = Object.keys(PERAN).filter(function (k) { return per[k]; }).map(function (k) {
         var l = per[k], ok = l.filter(function (x) { return status(x, s) === "ok"; }).length;
-        return '<h3 style="margin:14px 0 6px">' + esc(PERAN[k]) + ' <small class="muted">' + ok + "/" + l.length + "</small></h3>" + l.map(function (x) {
+        return '<h3 style="margin:14px 0 6px">' + esc(PERAN[k]) + ' <small class="muted">' + ok + "/" + l.filter(function (x) { return status(x, s) !== "opsi"; }).length + "</small></h3>" + l.map(function (x) {
           var st = status(x, s), r = isian(x.f.k, s, x.slot);
           return '<button class="item ' + (st === "ok" ? "ms" : st === "late" ? "tms" : "") + '" data-t="buka" data-k="' + esc(x.f.k) + '" data-s="' + esc(x.slot) + '" data-d="' + s + '">' +
             '<div class="row" style="justify-content:space-between;gap:8px"><b style="font-size:14.5px">' + esc(x.jam) + " · " + esc(x.f.j) + '</b><span class="pill ' + STL[st][1] + '">' + STL[st][0] + "</span></div>" +
-            '<small class="muted">' + esc(x.f.k) + (r ? " · " + esc(r["Petugas"]) + (r["Tidak Sesuai"] ? ' · <b style="color:var(--er)">ada tidak sesuai</b>' : "") + (r["Status Verifikasi"] === "Diverifikasi" ? " · ✔ diverifikasi" : "") : "") + "</small></button>";
+            '<small class="muted">' + esc(x.f.k) + (st === "opsi" ? (d.getDay() === 4 ? " · hanya bila ada produksi; ALT dibaca Sabtu" : " · hanya bila ada produksi; dibaca Sabtu & Minggu") : f2(x, s) + (st === "ok" && !r && pelaku(x, s) ? " · " + esc(pelaku(x, s)) : "")) + (r ? " · " + esc(r["Petugas"]) + (r["Tidak Sesuai"] ? ' · <b style="color:var(--er)">ada tidak sesuai</b>' : "") + (r["Status Verifikasi"] === "Diverifikasi" ? " · ✔ diverifikasi" : "") : "") + "</small></button>";
         }).join("");
       }).join("");
     }
@@ -290,8 +333,8 @@
     var lbl = { H: "Harian", J: "Beberapa kali sehari", M: "Mingguan", B: "Bulanan" }, HR = ["", "Senin", "Selasa", "Rabu", "Kamis", "Jumat"];
     app.innerHTML = '<button class="back" data-t="home">‹ Tugas Harian</button><h2>Daftar form tugas harian</h2><div class="note bl">Kode FM.AMDK masih <b>draf</b> (belum ada POS AMDK). Dasar: Pedoman CPPOB Permenperin 75/M-IND/PER/7/2010. Jam kerja Senin–Jumat 08.00–16.00.</div>' +
       Object.keys(PERAN).map(function (k) {
-        return "<h3 style='margin:12px 0 6px'>" + esc(PERAN[k]) + "</h3>" + F.filter(function (f) { return f.g === k; }).map(function (f) {
-          var w = f.p === "J" ? "jam " + f.slot.join(", ") : f.p === "M" ? "tiap " + HR[f.hr] + " " + f.jam : f.p === "B" ? HR[f.hr] + " minggu pertama, " + f.jam : f.jam;
+        return "<h3 style='margin:12px 0 6px'>" + esc(PERAN[k]) + "</h3>" + F.filter(function (f) { return f.g === k && !(f.sampai && tgl(new Date()) >= f.sampai) && !(f.sejak && tgl(new Date()) < f.sejak); }).map(function (f) {
+          var w = f.p === "J" ? "jam " + f.slot.join(", ") : f.p === "M" ? "tiap " + HR[f.hr] + " " + f.jam : f.p === "B" ? HR[f.hr] + " minggu pertama, " + f.jam : f.baca ? (f.baca.hari * 24) + " jam setelah tanam" : f.bilaPerlu ? "Senin–Rabu " + f.jam + "; Kamis–Jumat bila ada produksi" : f.jam;
           return '<div class="item"><b style="font-size:14px">' + esc(f.j) + '</b><br><small class="muted">' + esc(f.k) + " · " + lbl[f.p] + " (" + esc(w) + ") · " + esc(f.dasar) + "</small></div>";
         }).join("");
       }).join("");
