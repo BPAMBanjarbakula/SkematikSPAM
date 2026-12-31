@@ -10,10 +10,10 @@
 import { getStore } from "@netlify/blobs";
 import webpush from "web-push";
 
-const AKSI = new Set(["kirim_serah", "serah_terakhir", "daftar_temuan", "ubah_temuan", "kepatuhan", "masuk", "status_intake", "kirim_intake", "status_bgt", "kirim_bgt", "data_harian", "kirim_kejadian", "kirim_genset", "status_genset", "verifikasi", "status_verif", "jadwal", "kirim_form", "riwayat_form", "rekap_publik", "unggah_foto", "lihat_foto", "ganti_pin", "status_darurat", "kirim_darurat", "lihat_pos", "daftar_pos"]);
+const AKSI = new Set(["kirim_serah", "serah_terakhir", "daftar_temuan", "ubah_temuan", "kepatuhan", "masuk", "status_intake", "kirim_intake", "status_bgt", "kirim_bgt", "data_harian", "kirim_kejadian", "kirim_genset", "status_genset", "verifikasi", "status_verif", "jadwal", "kirim_form", "riwayat_form", "rekap_publik", "unggah_foto", "lihat_foto", "ganti_pin", "status_darurat", "kirim_darurat", "status_ipa", "kirim_ipa", "lihat_pos", "daftar_pos"]);
 const AKSI_LOKAL = new Set(["push_kunci", "push_daftar", "push_hapus", "push_uji", "notif_daftar"]);
 const KOOR = /koordinator|pengawas|kepala/i;
-const UNIT_NAMA = { kirim_intake: "Intake", kirim_bgt: "BGT 1", kirim_darurat: "Intake Darurat" };
+const UNIT_NAMA = { kirim_intake: "Intake", kirim_bgt: "BGT 1", kirim_darurat: "Intake Darurat", kirim_ipa: "IPA (Produksi)" };
 
 const json = (status, obj) => new Response(JSON.stringify(obj), {
   status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }

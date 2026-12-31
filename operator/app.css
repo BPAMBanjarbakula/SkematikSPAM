@@ -614,3 +614,14 @@ body.pnav #navb{display:grid}#navb.sembunyi{display:none!important}
 body.pnav .bar{bottom:0}
 
 .note.pshk b,.note.pshk small{display:block}
+
+/* v7.16: logsheet IPA */
+.sg2{display:flex;flex-wrap:wrap;gap:6px}
+.sg2 button{flex:1 1 90px;min-height:46px;padding:8px 10px;border-radius:11px;border:1.5px solid var(--line);background:color-mix(in srgb,var(--fg) 4%,transparent);color:var(--fg);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.sg2 button.on{background:#b45309;border-color:#b45309;color:#fff}
+.sg2 button.on.baik,.sg2[data-k=bw] button.on{background:#1c6fb8;border-color:#1c6fb8;color:#fff}
+.sg2 button:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.ipu .ips{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:16px 0 8px;font-weight:700;font-size:14px}
+.ipu .lnk{border:0;background:none;color:var(--ac);font:inherit;font-size:13px;font-weight:600;padding:12px 0;text-align:right;cursor:pointer}
+.ipt{margin:0 0 12px}.ipt>b{display:block;font-size:13.5px;margin-bottom:6px}
+.iptip .note{margin:8px 0 0}.iptip small{opacity:.8;white-space:nowrap}
