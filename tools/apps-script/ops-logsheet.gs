@@ -55,7 +55,9 @@ function tangani(p) {
       case 'kirim_bgt': return sesudahLog(kirimUnit(ss, p, akun, UNIT.bgt), p, akun, 'BGT 1');
       case 'status_darurat': return statusUnit(ss, p, UNIT.darurat);
       case 'kirim_darurat': return sesudahLog(kirimUnit(ss, p, akun, UNIT.darurat), p, akun, 'Intake Darurat');
-      case 'data_harian': return dataHarian(ss, p, UNIT[p.unit] || UNIT.intake);
+      case 'status_ipa': return statusIpa(ss, p);
+      case 'kirim_ipa': return sesudahLog(kirimIpa(ss, p, akun), p, akun, 'IPA (Produksi)');
+      case 'data_harian': if (p.unit === 'ipa') return dataIpa(ss, p); return dataHarian(ss, p, UNIT[p.unit] || UNIT.intake);
       case 'kirim_kejadian': return sesudahKejadian(kirimKejadian(ss, p, akun), p, akun);
       case 'kirim_genset': return kirimGenset(ss, p, akun);
       case 'status_genset': return statusGenset(ss, p);
@@ -84,7 +86,7 @@ function tangani(p) {
 
 // Akun belajar (Peran "Magang", "Tamu", atau "Baca Saja"): server hanya melayani aksi melihat di daftar ini.
 // Aksi baru otomatis tertutup sampai ditambahkan di sini. Foto & kepatuhan petugas sengaja tidak dibuka.
-var AKSI_BACA = { masuk: 1, status_intake: 1, status_bgt: 1, status_darurat: 1, status_genset: 1, status_verif: 1, data_harian: 1, jadwal: 1,
+var AKSI_BACA = { masuk: 1, status_intake: 1, status_bgt: 1, status_darurat: 1, status_genset: 1, status_ipa: 1, status_verif: 1, data_harian: 1, jadwal: 1,
   riwayat_form: 1, daftar_temuan: 1, serah_terakhir: 1, lihat_pos: 1, daftar_pos: 1 };
 function hanyaBaca(akun) { return /magang|tamu|baca saja/i.test(String(akun.peran || '')); }
 
@@ -295,6 +297,7 @@ function kirimKejadian(ss, p, akun) {
     var r = 2;
     for (var i = col.length - 1; i >= 0; i--) if (col[i][0] !== '' && col[i][0] !== null) { r = i + 3; break; }
     var jamKe = function (s) { if (!/^\d{1,2}:\d{2}$/.test(String(s || ''))) return ''; var t = s.split(':'); return (Number(t[0]) * 60 + Number(t[1])) / 1440; };
+    sh.getRange(r, 4).clearDataValidations();   // daftar lokasi di sheet belum memuat BGT 1/Intake Darurat/IPA; tanpa ini laporan bisa ditolak
     sh.getRange(r, 1, 1, 11).setValues([[
       keTanggal(ss, d.tanggal), jamKe(d.mulai), jamKe(d.selesai), d.lokasi || 'Intake Mandi Kapau', d.aset || '',
       d.jenis, String(d.uraian).slice(0, 1000), String(d.tindakan || '').slice(0, 1000), akun.nama, false, String(p.id || '')
@@ -338,6 +341,67 @@ function statusGenset(ss, p) {
     terakhir = { tanggal: t, jam: j, hm: r[3], solar: r[10] };
   });
   return { ok: true, terisi: terisi, terakhir: terakhir };
+}
+// ---------- logsheet per jam IPA, operator Produksi (FM.08-PRO-01 + FM.08-PRO-13), hari laporan mulai 08.00 ----------
+var TAB_IPA = 'Input_IPA', IPA_W = ['250', '500'], IPA_F = ['op', 'bak', 'stroke', 'kons', 'scu', 'level', 'koag', 'flok', 'sed', 'filt', 'head', 'bw'];
+var IPA_NF = { op: 'Status', bak: 'No. bak', stroke: 'Stroke/skala', kons: 'Kons PAC (%)', scu: 'Nilai SCU', level: 'Level reservoir', koag: 'Koagulasi', flok: 'Flokulasi', sed: 'Sedimentasi', filt: 'Filtrasi', head: 'Headloss', bw: 'Backwash' };
+var IPA_PILIH = { op: ['Jalan', 'Berhenti'], koag: ['Normal', 'Gangguan'], flok: ['Baik', 'Halus', 'Terapung'], sed: ['Jernih', 'Keruh', 'Buang lumpur'], filt: ['Normal', 'Perlu backwash', 'Gangguan'], bw: ['Tidak', 'Ya'] };
+var KOL_IPA = ['Tanggal laporan', 'Jam', 'Operator', 'Stan flowmeter (m3)', 'Debit (L/dtk)', 'Tekanan intake (Hz)']
+  .concat([].concat.apply([], IPA_W.map(function (w) { return IPA_F.map(function (f) { return 'WTP ' + w + ' ' + IPA_NF[f]; }); })))
+  .concat(['Catatan', 'Peringatan', 'Debit DN900 logger (L/dtk)', 'Waktu kirim', 'ID']);
+function kirimIpa(ss, p, akun) {
+  var d = p.data || {}, jam = Number(d.jam);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d.tanggal || ''))) return { ok: false, err: 'Tanggal laporan tidak valid' };
+  if (d.jam === '' || d.jam == null || !(jam >= 0 && jam <= 23 && Math.floor(jam) === jam)) return { ok: false, err: 'Jam tidak valid' };
+  if (!d.u || !d.u['250'] || !d.u['500']) return { ok: false, err: 'Data WTP tidak lengkap' };
+  for (var i = 0; i < IPA_W.length; i++) {
+    var x = d.u[IPA_W[i]];
+    for (var k in IPA_PILIH) if (!(x.op === 'Berhenti' && k !== 'op') && IPA_PILIH[k].indexOf(x[k]) < 0) return { ok: false, err: 'WTP ' + IPA_W[i] + ': ' + IPA_NF[k] + ' belum dipilih' };
+  }
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, err: 'Server sibuk, coba kirim lagi' };
+  try {
+    var sh = tabLog(ss, TAB_IPA, KOL_IPA), n = sh.getLastRow() - 1, z = zona(ss);
+    if (n > 0) {
+      var v = sh.getRange(2, 1, n, 3).getValues(), ids = sh.getRange(2, KOL_IPA.length, n, 1).getValues();
+      for (var a = 0; a < n; a++) if (p.id && ids[a][0] === p.id) return { ok: true, ulang: true };
+      for (var b = 0; b < n; b++) if (v[b][0] instanceof Date && Utilities.formatDate(v[b][0], z, 'yyyy-MM-dd') === d.tanggal && Number(v[b][1]) === jam)
+        return { ok: false, err: 'Jam ' + ('0' + jam).slice(-2) + '.00 tanggal ini sudah diisi oleh ' + (v[b][2] || 'operator lain') + '. Hubungi koordinator bila perlu koreksi.', kode: 'DUPLIKAT' };
+    }
+    var r = [keTanggal(ss, d.tanggal), jam, akun.nama, angka(d.stan), angka(d.debit), angka(d.hz)];
+    IPA_W.forEach(function (w) {
+      var x = d.u[w], jalan = x.op !== 'Berhenti';
+      IPA_F.forEach(function (f) { r.push(f === 'op' ? x.op : !jalan ? '' : IPA_PILIH[f] ? x[f] : f === 'bak' ? String(x[f] == null ? '' : x[f]).slice(0, 20) : angka(x[f])); });
+    });
+    r.push(String(d.catatan || '').slice(0, 500), (Array.isArray(d.peringatan) ? d.peringatan : []).join('; ').slice(0, 500), angka((d.otomatis || {}).dn900), new Date(), String(p.id || ''));
+    sh.appendRow(r); sh.getRange(sh.getLastRow(), 1).setNumberFormat('dd/MM/yyyy');
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+function barisIpa(z, r) {
+  var o = { tanggal: Utilities.formatDate(r[0], z, 'yyyy-MM-dd'), jam: Number(r[1]), operator: r[2], stan: r[3], debit: r[4], hz: r[5], u: {} }, c = 6;
+  IPA_W.forEach(function (w) { var x = {}; IPA_F.forEach(function (f) { x[f] = r[c++]; }); o.u[w] = x; });
+  o.catatan = r[c]; o.peringatan = String(r[c + 1] || ''); return o;
+}
+function urutIpa(o) { return Number(o.tanggal.replace(/-/g, '')) * 100 + (o.jam < 8 ? o.jam + 24 : o.jam); }
+function semuaIpa(ss, maks) {
+  var sh = ss.getSheetByName(TAB_IPA); if (!sh || sh.getLastRow() < 2) return [];
+  var n = Math.min(maks, sh.getLastRow() - 1), z = zona(ss);
+  return sh.getRange(sh.getLastRow() - n + 1, 1, n, KOL_IPA.length).getValues().filter(function (r) { return r[0] instanceof Date; }).map(function (r) { return barisIpa(z, r); });
+}
+function statusIpa(ss, p) {
+  var out = { ok: true, terisi: [], terakhir: null }, ka = -1;
+  semuaIpa(ss, 1500).forEach(function (o) {
+    if (urutIpa(o) > ka) { ka = urutIpa(o); out.terakhir = o; }
+    if (o.tanggal === String(p.tanggal || '')) out.terisi.push({ jam: o.jam, operator: o.operator, cekStan: /stan/i.test(o.peringatan) ? 'Periksa' : 'OK', cekArus: o.peringatan ? 'Periksa' : 'OK' });
+  });
+  return out;
+}
+function dataIpa(ss, p) {
+  var hari = Math.min(8, Math.max(1, Number(p.hari) || 1)), t1 = String(p.tanggal || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t1)) return { ok: true, unit: 'ipa', baris: [] };
+  var t0 = Utilities.formatDate(new Date(keTanggal(ss, t1).getTime() - (hari - 1) * 864e5), zona(ss), 'yyyy-MM-dd');
+  return { ok: true, unit: 'ipa', baris: semuaIpa(ss, 12000).filter(function (o) { return o.tanggal >= t0 && o.tanggal <= t1; }).sort(function (a, b) { return urutIpa(a) - urutIpa(b); }) };
 }
 // ---------- verifikasi harian oleh koordinator / pengawas ----------
 var TAB_VERIF = 'Verifikasi';
@@ -860,7 +924,7 @@ function daftarPos(p) {
 // ---------- Versi 6 (Des 2026): serah terima shift, status temuan, kepatuhan logsheet ----------
 var TAB_SERAH = 'Serah_Terima';
 var KOL_SERAH = ['Waktu', 'Unit', 'Shift', 'Jenis', 'Nama', 'Perlu perhatian', 'Kondisi umum', 'Sudah beres', 'Ref', 'ID'];
-var UNIT_SERAH = { intake: 1, bgt: 1, me: 1, darurat: 1 };
+var UNIT_SERAH = { intake: 1, bgt: 1, me: 1, darurat: 1, pro: 1 };
 function kirimSerah(ss, p, akun) {
   var d = p.data || {};
   if (!UNIT_SERAH[d.unit]) return { ok: false, err: 'Unit tidak dikenal' };
@@ -1002,5 +1066,16 @@ function kepatuhan(ss, p, akun) {
     }
     out[k] = hasil;
   });
+  // IPA: dihitung sejak hari pertama logsheet IPA terisi, supaya masa sebelum dipakai tidak dianggap bolong
+  var ip = semuaIpa(ss, 12000);
+  if (ip.length) {
+    var ada = {}, mulai = '9999'; ip.forEach(function (o) { ada[o.tanggal + '|' + o.jam] = 1; if (o.tanggal < mulai) mulai = o.tanggal; });
+    var hs = { P: { isi: 0, target: 0 }, S: { isi: 0, target: 0 }, M: { isi: 0, target: 0 } }, d0 = mulai > dari ? mulai : dari;
+    for (var e = new Date(d0 + 'T12:00:00'); Utilities.formatDate(e, z, 'yyyy-MM') === bln; e = new Date(e.getTime() + 864e5)) {
+      var te = Utilities.formatDate(e, z, 'yyyy-MM-dd'), aw = Utilities.parseDate(te + ' 00:00', z, 'yyyy-MM-dd HH:mm').getTime(); if (aw > kini) break;
+      for (var g = 8; g < 32; g++) { if (aw + (g + 1) * 36e5 > kini) break; var sf = shiftJam(g % 24); hs[sf].target++; if (ada[te + '|' + (g % 24)]) hs[sf].isi++; }
+    }
+    out.ipa = hs;
+  }
   return { ok: true, bulan: bln, dari: dari, unit: out };
 }
