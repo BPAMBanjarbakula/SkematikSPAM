@@ -295,7 +295,11 @@
   }
   // shift kalender yang mencakup jam h pada tanggal kalender tgl
   function shiftDari(tgl, h) { if (h < 7) return { t: tglPlus(tgl, -1), k: "M" }; if (h >= 23) return { t: tgl, k: "M" }; return { t: tgl, k: h >= 15 ? "S" : "P" }; }
-  function petugasShift(unit, t, k) { return (JAD ? JAD.rows : []).filter(function (r) { return r.u === unit && r.t === t && r.k === k; }).map(function (r) { return r.n; }); }
+  // Jadwal resmi Kepala Seksi Distribusi menyebut operator Intake sebagai "Operator Transmisi".
+  // Di aplikasi unitnya tetap Intake (logsheet & form SOP Intake), jadi nama itu dipadankan.
+  var UPAD = { "Transmisi": "Intake", "Transmisi Air Baku": "Intake" };
+  function padanUnit(u) { return UPAD[String(u || "").trim()] || String(u || "").trim(); }
+  function petugasShift(unit, t, k) { var q = padanUnit(unit); return (JAD ? JAD.rows : []).filter(function (r) { return padanUnit(r.u) === q && r.t === t && r.k === k; }).map(function (r) { return r.n; }); }
   // jam pada logsheet (tanggal laporan + jam) → nama petugas terjadwal
   function petugas(kode, tglLap, jam) { var u = UNITS[kode] || U, kal = jam < u.jamMulai ? tglPlus(tglLap, 1) : tglLap, s = shiftDari(kal, jam); return petugasShift(UNAMA[kode], s.t, s.k); }
   function petugasTeks(kode, tglLap, jam) { var p = petugas(kode, tglLap, jam); return p.length ? p.join(", ") : (JAD ? "tidak ada di jadwal" : "memuat jadwal…"); }
@@ -303,13 +307,13 @@
     var akun = ambil("ops_akun", null) || {}, now = new Date(), tgl = isoTgl(now), h = now.getHours(), cur = shiftDari(tgl, h);
     if (!JAD) return "";
     if (!JAD.rows.length) return bolehVerif() ? '<div class="note wr" style="margin-bottom:12px">Jadwal shift bulan ini belum diisi di tab Jadwal_Shift.</div>' : "";
-    var URUT = ["Produksi", "Intake", "BGT 1", "M&E"], ada = {}; JAD.rows.forEach(function (r) { ada[r.u] = 1; });
+    var URUT = ["Produksi", "Intake", "BGT 1", "M&E"], ada = {}; JAD.rows.forEach(function (r) { ada[padanUnit(r.u)] = 1; });
     var units = URUT.filter(function (u) { return ada[u]; }).concat(Object.keys(ada).filter(function (u) { return URUT.indexOf(u) < 0; }));
     var unitSaya = /m&e|mekanik|elektrik/i.test(akun.lokasi || "") ? "M&E" : /bgt/i.test(akun.lokasi || "") && !/intake/i.test(akun.lokasi || "") ? "BGT 1" : /intake/i.test(akun.lokasi || "") && !/bgt/i.test(akun.lokasi || "") ? "Intake" : "";
     var kol = [[cur.k, cur.t]]; while (kol.length < 3) { var l = kol[kol.length - 1]; kol.push(l[0] === "P" ? ["S", l[1]] : l[0] === "S" ? ["M", l[1]] : ["P", tglPlus(l[1], 1)]); }
     var lblK = function (c) { return (c[1] === tgl ? "" : "besok ") + KODE[c[0]]; };
     var tab = '<table class="jdw"><tr><th></th>' + kol.map(function (c) { return '<th class="' + (c[0] === cur.k && c[1] === cur.t ? "now" : "") + '">' + (c === kol[0] ? "Sekarang" : lblK(c)) + "<small>" + (c[0] === "P" ? "07–15" : c[0] === "S" ? "15–23" : "23–07") + "</small></th>"; }).join("") + "</tr>" +
-      units.map(function (u) { return '<tr class="' + (u === unitSaya ? "unit-saya" : "") + '"><td>' + u + (u === "M&E" ? "<small>shift I/II</small>" : "") + "</td>" + kol.map(function (c) { var n = petugasShift(u, c[1], c[0]); return '<td class="' + (c[0] === cur.k && c[1] === cur.t ? "now" : "") + '">' + (n.length ? n.map(function (x) { return x === akun.nama ? "<b>" + esc(x) + "</b>" : esc(x); }).join("<br>") : "–") + "</td>"; }).join("") + "</tr>"; }).join("") + "</table>";
+      units.map(function (u) { return '<tr class="' + (u === unitSaya ? "unit-saya" : "") + '"><td>' + u + (u === "M&E" ? "<small>shift I/II</small>" : u === "Intake" ? "<small>transmisi</small>" : "") + "</td>" + kol.map(function (c) { var n = petugasShift(u, c[1], c[0]); return '<td class="' + (c[0] === cur.k && c[1] === cur.t ? "now" : "") + '">' + (n.length ? n.map(function (x) { return x === akun.nama ? "<b>" + esc(x) + "</b>" : esc(x); }).join("<br>") : "–") + "</td>"; }).join("") + "</tr>"; }).join("") + "</table>";
     var bertugas = units.map(function (u) { var n = petugasShift(u, cur.t, cur.k); return u + ": <b>" + (n.length ? esc(n.join(", ")) : "–") + "</b>"; }).join(" · ");
     var saya = "";
     if (false) {
