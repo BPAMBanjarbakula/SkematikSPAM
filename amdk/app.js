@@ -303,7 +303,7 @@
       '<div class="tiles">' + (pengawas() ? '<div class="note bl">Akun Pengawas: hanya melihat data dan laporan.</div>' : "") + menuPeran(k).utama + "</div>" +
       (menuPeran(k).lain ? '<details class="lain"><summary>Menu lainnya</summary><div class="tiles kecil">' + menuPeran(k).lain + "</div></details>" : "") +
       produkBpam() +
-      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.13</span></div>';
+      '<div style="margin-top:22px" class="row"><button class="btn sec sm" data-act="keluar">Keluar</button><button class="btn sec sm" data-act="gantiPin">Ganti PIN</button><span class="muted">QC Bakula Water · versi 1.13.1</span></div>';
     kirimAntrean();
     if (window.Tugas) window.Tugas.ringkas($("#ringkasTugas"));
     if (window.Gudang && app.querySelector('[data-act="gd"]') && navigator.onLine) window.Gudang.muat();   // siapkan data agar menu gudang langsung terbuka

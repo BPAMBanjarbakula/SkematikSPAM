@@ -126,7 +126,14 @@
     var t = {}; ((T && T.isi) || []).forEach(function (r) { if (r["Kode"] === b.kode) t[r["Tanggal"]] = 1; });
     return Object.keys(t).filter(function (x) { var n = hariKe(s) - hariKe(x); return n >= b.hari && n <= 7 && !bacaan(b, x).some(function (y) { return y < s; }); });
   }
-  function dinilai(titik) { var x = (Q.konfig().titik || []).filter(function (y) { return y.nama === titik; })[0]; return !x || !!x.nilai; }
+  // Titik yang dinilai terhadap baku mutu produk. Bila daftar titik belum termuat (HP baru/cache
+  // dibersihkan), jangan menganggap semua titik dinilai: cukup yang namanya produk, supaya uji air
+  // baku tidak pernah menandai uji produk selesai.
+  function dinilai(titik) {
+    var l = Q.konfig().titik || [], x = l.filter(function (y) { return y.nama === titik; })[0];
+    if (x) return !!x.nilai;
+    return l.length ? false : /produk/i.test(titik || "");
+  }
   function sudah(item, tanggal) {
     var f = item.f;
     if (f.baca) return menunggu(f.baca, tanggal).every(function (x) { return bacaan(f.baca, x).length > 0; });
